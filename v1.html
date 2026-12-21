@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agenda da Banda — Gestão de Produção</title>
+  <style>
+    :root {
+      --cor-primaria: #1F3864;
+      --cor-primaria-hover: #16294B;
+      --cor-destaque: #D97706;
+      --cor-fundo: #F4F6FA;
+      --cor-superficie: #FFFFFF;
+      --cor-borda: #DCE3EE;
+      --cor-texto: #1E293B;
+      --cor-texto-suave: #64748B;
+      --cor-sucesso: #15803D;
+      --cor-perigo: #DC2626;
+      --raio: 10px;
+      --sombra: 0 2px 10px rgba(31, 56, 100, 0.08);
+      --largura-sidebar: 260px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+      background: var(--cor-fundo);
+      color: var(--cor-texto);
+      line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+
+    /* LOGIN */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, var(--cor-primaria) 0%, #2B508E 100%);
+    }
+    .login-card {
+      background: var(--cor-superficie);
+      width: 100%;
+      max-width: 410px;
+      padding: 32px 26px;
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+      text-align: center;
+    }
+    .brand-badge { font-size: 2.6rem; margin-bottom: 6px; }
+    .subtitle { color: var(--cor-texto-suave); font-size: 0.92rem; margin-bottom: 22px; }
+
+    /* SHELL PRINCIPAL */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: var(--largura-sidebar);
+      background: var(--cor-primaria);
+      color: #FFF;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 1000;
+      transition: transform 0.25s ease;
+    }
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .logo-text { font-size: 1.15rem; font-weight: 700; }
+    .user-pill {
+      padding: 14px 20px;
+      background: rgba(255,255,255,0.08);
+      display: flex;
+      flex-direction: column;
+    }
+    .user-pill small { color: #CBD5E1; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.4px; }
+    .nav-menu {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-item {
+      background: transparent;
+      color: #E2E8F0;
+      border: none;
+      text-align: left;
+      padding: 13px 14px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: background 0.15s;
+    }
+    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.18); color: #FFF; font-weight: 600; }
+    .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.12); }
+
+    .main-area {
+      flex: 1;
+      margin-left: var(--largura-sidebar);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .topbar {
+      background: var(--cor-superficie);
+      border-bottom: 1px solid var(--cor-borda);
+      padding: 14px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 900;
+    }
+    .content-container { padding: 22px; max-width: 1280px; width: 100%; margin: 0 auto; }
+
+    /* CARDS E GRIDS */
+    .card {
+      background: var(--cor-superficie);
+      border: 1px solid var(--cor-borda);
+      border-radius: var(--raio);
+      padding: 20px;
+      box-shadow: var(--sombra);
+      margin-bottom: 18px;
+    }
+    .card h3 { margin-bottom: 14px; color: var(--cor-primaria); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+
+    /* FORMULÁRIOS E BOTÕES */
+    .form-group { margin-bottom: 12px; text-align: left; }
+    .form-group label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--cor-borda);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #FFF;
+      color: var(--cor-texto);
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--cor-primaria); border-color: transparent; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 44px;
+      text-decoration: none;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--cor-primaria); color: #FFF; }
+    .btn-primary:hover { background: var(--cor-primaria-hover); }
+    .btn-accent { background: var(--cor-destaque); color: #FFF; }
+    .btn-success { background: var(--cor-sucesso); color: #FFF; }
+    .btn-danger { background: var(--cor-perigo); color: #FFF; }
+    .btn-outline { background: transparent; border: 1px solid var(--cor-borda); color: inherit; }
+    .btn-sm { padding: 7px 11px; font-size: 0.84rem; min-height: 36px; }
+    .btn-lg { padding: 13px 20px; font-size: 1rem; }
+    .btn-block { width: 100%; }
+    .btn-icon { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: inherit; padding: 4px 8px; }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* TABELAS */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.91rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--cor-borda); text-align: left; }
+    th { background: var(--cor-primaria); color: #FFF; font-weight: 600; }
+    tr:hover td { background: #F8FAFC; }
+
+    /* BADGES E ALERTAS */
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #E0E7FF;
+      color: var(--cor-primaria);
+    }
+    .alert { padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.9rem; text-align: left; }
+    .alert-danger { background: #FEE2E2; color: #991B1B; }
+    .alert-warn { background: #FEF3C7; color: #92400E; }
+
+    /* EDITOR A4 */
+    .editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .folha-a4 {
+      background: #FFF;
+      border: 1px solid #CBD5E1;
+      padding: 24px;
+      min-height: 440px;
+      border-radius: 6px;
+    }
+    .banner-placeholder {
+      border: 2px dashed #94A3B8;
+      padding: 18px;
+      text-align: center;
+      color: var(--cor-texto-suave);
+      margin-bottom: 18px;
+      border-radius: 6px;
+    }
+    .banner-placeholder img { max-height: 110px; max-width: 100%; object-fit: contain; }
+    .editor-area { min-height: 300px; outline: none; padding: 12px; border: 1px solid #E2E8F0; border-radius: 6px; }
+
+    /* PRESONUS 32R */
+    .mixer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px; }
+    .canal-card { border: 1px solid var(--cor-borda); border-radius: 8px; padding: 10px; background: #F8FAFC; }
+    .canal-header { font-weight: 700; color: var(--cor-primaria); margin-bottom: 6px; }
+
+    /* MAPA DE ILUMINAÇÃO */
+    .palco-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
+    .palco-canvas {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      background: #0F172A;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    .palco-label {
+      position: absolute;
+      top: 8px; left: 10px;
+      color: #94A3B8;
+      font-size: 0.76rem;
+      pointer-events: none;
+    }
+    .luz-item {
+      position: absolute;
+      width: 38px; height: 38px;
+      margin-left: -19px; margin-top: -19px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 700;
+      color: #0F172A;
+      cursor: grab;
+      border: 2px solid #FFF;
+      box-shadow: 0 0 12px rgba(255,255,255,0.45);
+    }
+    .luz-item.selected { outline: 3px solid #38BDF8; z-index: 10; }
+
+    /* MODAL, LOADER E TOAST */
+    .modal {
+      position: fixed; inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 2000; padding: 16px;
+    }
+    .modal-content {
+      background: #FFF; padding: 26px; border-radius: 12px;
+      width: 100%; max-width: 440px;
+    }
+    .loader-overlay {
+      position: fixed; inset: 0;
+      background: rgba(255,255,255,0.74);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 3000; gap: 10px; font-weight: 600; color: var(--cor-primaria);
+    }
+    .spinner {
+      width: 38px; height: 38px;
+      border: 4px solid #CBD5E1;
+      border-top-color: var(--cor-primaria);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: #1E293B; color: #FFF;
+      padding: 12px 18px; border-radius: 8px;
+      z-index: 3500; box-shadow: 0 4px 16px rgba(0,0,0,0.28);
+      max-width: 90vw;
+    }
+
+    /* RESPONSIVO MOBILE */
+    .mobile-only { display: none; }
+    @media (max-width: 860px) {
+      .mobile-only { display: inline-flex; }
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 950; }
+      .main-area { margin-left: 0; }
+      .content-container { padding: 14px; }
+    }
+
+    /* IMPRESSÃO A4 */
+    @page { size: A4; margin: 15mm; }
+    @media print {
+      body { background: #FFF; }
+      .sidebar, .topbar, .no-print, .editor-toolbar, .sidebar-overlay { display: none !important; }
+      .main-area { margin-left: 0 !important; }
+      .content-container { padding: 0 !important; max-width: none !important; }
+      .card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+      .folha-a4 { border: none !important; padding: 0 !important; }
+      .editor-area { border: none !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TELA DE LOGIN -->
+  <div id="view-login" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-badge">🎸</div>
+      <h1 id="login-titulo-banda">Agenda da Banda</h1>
+      <p class="subtitle">Gestão de shows, equipes, som, iluminação e cachês</p>
+      <div id="aviso-url-gas" class="alert alert-warn hidden">
+        Configure a constante <strong>GAS_WEBAPP_URL</strong> no código do <code>index.html</code> com a URL <code>/exec</code> do seu Google Apps Script.
+      </div>
+      <form id="form-login" style="margin-top:14px;">
+        <div class="form-group">
+          <label for="login-cpf">CPF</label>
+          <input type="text" id="login-cpf" placeholder="000.000.000-00" maxlength="14" required autocomplete="username" />
+        </div>
+        <div class="form-group">
+          <label for="login-senha">Senha</label>
+          <input type="password" id="login-senha" placeholder="Digite sua senha" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Entrar</button>
+      </form>
+      <div id="login-erro" class="alert alert-danger hidden"></div>
+    </div>
+  </div>
+
+  <!-- MODAL OBRIGATÓRIO DE TROCA DE SENHA -->
+  <div id="modal-troca-senha" class="modal hidden">
+    <div class="modal-content">
+      <h2 style="margin-bottom:8px;">🔒 Troca Obrigatória de Senha</h2>
+      <p style="font-size:0.92rem; color:#475569; margin-bottom:14px;">
+        No primeiro acesso, escolha uma nova senha pessoal com no mínimo 6 caracteres.
+      </p>
+      <form id="form-troca-senha">
+        <div class="form-group">
+          <label for="nova-senha">Nova Senha</label>
+          <input type="password" id="nova-senha" minlength="6" required />
+        </div>
+        <div class="form-group">
+          <label for="confirma-senha">Confirmar Nova Senha</label>
+          <input type="password" id="confirma-senha" minlength="6" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block">Salvar Nova Senha</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SHELL PRINCIPAL -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <span class="logo-text" id="sidebar-banda">🎸 Agenda da Banda</span>
+        <button class="btn-icon mobile-only" onclick="toggleMenu(false)" aria-label="Fechar menu">✕</button>
+      </div>
+      <div class="user-pill">
+        <strong id="user-nome">-</strong>
+        <small id="user-perfil">-</small>
+      </div>
+      <nav id="nav-menu" class="nav-menu"></nav>
+      <div class="sidebar-footer">
+        <button class="btn btn-outline btn-block" onclick="fazerLogout()">Sair</button>
+      </div>
+    </aside>
+
+    <div id="sidebar-overlay" class="sidebar-overlay hidden" onclick="toggleMenu(false)"></div>
+
+    <div class="main-area">
+      <header class="topbar">
+        <button class="btn-icon mobile-only" onclick="toggleMenu()" aria-label="Abrir menu">☰</button>
+        <h2 id="page-title">Dashboard</h2>
+        <span class="badge" id="status-sessao">Sessão ativa</span>
+      </header>
+      <main id="main-content" class="content-container"></main>
+    </div>
+  </div>
+
+  <div id="loader" class="loader-overlay hidden">
+    <div class="spinner"></div>
+    <span>Carregando...</span>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    /* ========================================================================
+     * CONFIGURAÇÃO PRINCIPAL — COLE AQUI A URL /exec DO GOOGLE APPS SCRIPT
+     * ======================================================================== */
+    const GAS_WEBAPP_URL = 'COLE_AQUI_A_URL_DO_SEU_WEBAPP_GAS';
+    const IDLE_LIMIT_PADRAO_MS = 3600000; // 1 hora
+
+    const STATE = {
+      token: localStorage.getItem('banda_token') || sessionStorage.getItem('banda_token') || '',
+      usuario: null,
+      config: {},
+      eventos: [],
+      usuarios: [],
+      telaAtual: 'dashboard',
+      ultimaAcao: Number(localStorage.getItem('banda_ultima_acao') || Date.now()),
+      luzItens: [],
+      luzSelecionadoId: null,
+      luzEventoId: '',
+      equipesEstado: { '1': [], '2': [], '3': [] },
+      reunioesLista: [],
+      editandoEventoId: ''
+    };
+
+    const ITENS_MENU = [
+      { id: 'dashboard', label: '🏠 Dashboard', perfis: ['*'] },
+      { id: 'agenda', label: '📅 Agenda de Shows', perfis: ['*'] },
+      { id: 'equipes', label: '👥 Equipes e Horários', perfis: ['master', 'produtor_evento'] },
+      { id: 'despesas', label: '⛽ Despesas', perfis: ['master', 'produtor_evento'] },
+      { id: 'reunioes', label: '📄 Reuniões / Contratos', perfis: ['master', 'produtor_evento', 'produtor_musical'] },
+      { id: 'contatos', label: '📞 Contatos & Subs', perfis: ['master', 'produtor_evento', 'produtor_musical'] },
+      { id: 'caches', label: '💰 Cachês e Ganhos', perfis: ['master'] },
+      { id: 'arquivos', label: '📁 Arquivos (Drive)', perfis: ['*'] },
+      { id: 'som', label: '🎛️ Mapa de Som (32R)', perfis: ['master', 'tecnico_som', 'roadie'] },
+      { id: 'luz', label: '💡 Mapa de Iluminação', perfis: ['master', 'tecnico_luz', 'roadie'] },
+      { id: 'config', label: '⚙️ Configurações', perfis: ['master'] }
+    ];
+
+    const ADICIONAIS_OPCOES = [
+      'Saxofone', 'Trombone', 'Percussão', 'Sanfona', 'Teclado',
+      'Dançarino(a) 1', 'Dançarino(a) 2', 'Dançarino(a) 3', 'Dançarino(a) 4'
+    ];
+
+    /* ================= UTILITÁRIOS E COMUNICAÇÃO COM O GAS ================= */
+
+    function esc(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function moeda(val) {
+      return 'R$ ' + Number(val || 0).toFixed(2).replace('.', ',');
+    }
+
+    function mostrarLoader(ativo) {
+      document.getElementById('loader').classList.toggle('hidden', !ativo);
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+    }
+
+    function registrarAtividade() {
+      STATE.ultimaAcao = Date.now();
+      localStorage.setItem('banda_ultima_acao', String(STATE.ultimaAcao));
+    }
+
+    function usandoGasNativo() {
+      return typeof google !== 'undefined' && google.script && google.script.run;
+    }
+
+    async function api(action, data = {}) {
+      registrarAtividade();
+      mostrarLoader(true);
+      try {
+        if (usandoGasNativo()) {
+          return await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(res => {
+                if (res && res.sessaoExpirada) encerrarSessaoLocal(res.erro);
+                resolve(res);
+              })
+              .withFailureHandler(err => reject(new Error(err.message || 'Erro no servidor GAS')))
+              .rotearAcao(action, STATE.token, data);
+          });
+        }
+
+        if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1) {
+          return { ok: false, erro: 'Configure GAS_WEBAPP_URL no index.html com a URL /exec do Apps Script.' };
+        }
+
+        const resp = await fetch(GAS_WEBAPP_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, token: STATE.token, data })
+        });
+        const json = await resp.json();
+        if (json && json.sessaoExpirada) {
+          encerrarSessaoLocal(json.erro || 'Sessão expirada. Faça login novamente.');
+        }
+        return json;
+      } catch (err) {
+        toast('Falha de comunicação: ' + err.message);
+        return { ok: false, erro: err.message };
+      } finally {
+        mostrarLoader(false);
+      }
+    }
+
+    /* ================= SESSÃO, LOGIN E IDLE TIMEOUT (1H) ================= */
+
+    ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => {
+      window.addEventListener(ev, registrarAtividade, { passive: true });
+    });
+
+    setInterval(() => {
+      if (!STATE.token) return;
+      const limite = Number(STATE.config.IDLE_TIMEOUT || IDLE_LIMIT_PADRAO_MS);
+      if (Date.now() - STATE.ultimaAcao > limite) {
+        fazerLogout('Sessão encerrada automaticamente após 1 hora de inatividade.');
+      }
+    }, 30000);
+
+    document.getElementById('login-cpf').addEventListener('input', e => {
+      let v = e.target.value.replace(/\D/g, '').slice(0, 11);
+      v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      e.target.value = v;
+    });
+
+    document.getElementById('form-login').addEventListener('submit', async e => {
+      e.preventDefault();
+      const errBox = document.getElementById('login-erro');
+      errBox.classList.add('hidden');
+
+      const res = await api('autenticar', {
+        cpf: document.getElementById('login-cpf').value,
+        senha: document.getElementById('login-senha').value
+      });
+
+      if (!res.ok) {
+        errBox.textContent = res.erro || 'Erro ao autenticar.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      STATE.token = res.token;
+      STATE.usuario = res.usuario;
+      STATE.config = res.config || {};
+      localStorage.setItem('banda_token', res.token);
+      sessionStorage.setItem('banda_token', res.token);
+      registrarAtividade();
+
+      iniciarApp();
+      if (res.trocaObrigatoria) {
+        document.getElementById('modal-troca-senha').classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('form-troca-senha').addEventListener('submit', async e => {
+      e.preventDefault();
+      const s1 = document.getElementById('nova-senha').value;
+      const s2 = document.getElementById('confirma-senha').value;
+      if (s1 !== s2) return toast('As senhas digitadas não coincidem.');
+
+      const res = await api('trocarSenha', { novaSenha: s1 });
+      if (!res.ok) return toast(res.erro);
+
+      document.getElementById('modal-troca-senha').classList.add('hidden');
+      document.getElementById('nova-senha').value = '';
+      document.getElementById('confirma-senha').value = '';
+      toast('Senha atualizada com sucesso!');
+    });
+
+    async function fazerLogout(motivo) {
+      if (STATE.token) await api('logout', {});
+      encerrarSessaoLocal(motivo || 'Você saiu do sistema.');
+    }
+
+    function encerrarSessaoLocal(msg) {
+      STATE.token = '';
+      STATE.usuario = null;
+      localStorage.removeItem('banda_token');
+      sessionStorage.removeItem('banda_token');
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('modal-troca-senha').classList.add('hidden');
+      document.getElementById('view-login').classList.remove('hidden');
+      if (msg) toast(msg);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (!usandoGasNativo() && (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1)) {
+        document.getElementById('aviso-url-gas').classList.remove('hidden');
+      }
+      if (!STATE.token) return;
+      const res = await api('validarToken', {});
+      if (res.ok) {
+        STATE.usuario = res.usuario;
+        STATE.config = res.config || {};
+        iniciarApp();
+        if (STATE.usuario.SenhaProvisoria) {
+          document.getElementById('modal-troca-senha').classList.remove('hidden');
+        }
+      } else {
+        encerrarSessaoLocal();
+      }
+    });
+
+    /* ================= NAVEGAÇÃO E DASHBOARD ================= */
+
+    function iniciarApp() {
+      document.getElementById('view-login').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('user-nome').textContent = STATE.usuario.Nome;
+      document.getElementById('user-perfil').textContent = STATE.usuario.Perfil.replace(/_/g, ' ');
+      if (STATE.config.NOME_BANDA) {
+        document.getElementById('sidebar-banda').textContent = '🎸 ' + STATE.config.NOME_BANDA;
+      }
+      montarMenu();
+      navegar('dashboard');
+    }
+
+    function montarMenu() {
+      const nav = document.getElementById('nav-menu');
+      const perfil = STATE.usuario.Perfil;
+      nav.innerHTML = '';
+      ITENS_MENU.forEach(item => {
+        if (item.perfis.includes('*') || item.perfis.includes(perfil)) {
+          const btn = document.createElement('button');
+          btn.className = 'nav-item';
+          btn.dataset.id = item.id;
+          btn.textContent = item.label;
+          btn.onclick = () => {
+            navegar(item.id);
+            if (window.innerWidth <= 860) toggleMenu(false);
+          };
+          nav.appendChild(btn);
+        }
+      });
+    }
+
+    function toggleMenu(forcar) {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('sidebar-overlay');
+      const abrir = typeof forcar === 'boolean' ? forcar : !sb.classList.contains('open');
+      sb.classList.toggle('open', abrir);
+      ov.classList.toggle('hidden', !abrir);
+    }
+
+    async function navegar(tela) {
+      STATE.telaAtual = tela;
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.id === tela));
+      const item = ITENS_MENU.find(i => i.id === tela);
+      document.getElementById('page-title').textContent = item ? item.label : tela;
+
+      const rotas = {
+        dashboard: renderDashboard,
+        agenda: renderAgenda,
+        equipes: renderEquipes,
+        despesas: renderDespesas,
+        reunioes: renderReunioes,
+        contatos: renderContatos,
+        caches: renderCaches,
+        arquivos: renderArquivos,
+        som: renderMapaSom,
+        luz: renderMapaLuz,
+        config: renderConfig
+      };
+      if (rotas[tela]) await rotas[tela]();
+    }
+
+    async function carregarEventosCache(filtros = {}) {
+      const res = await api('listarEventos', { filtros });
+      if (res.ok) STATE.eventos = res.eventos || [];
+      return STATE.eventos;
+    }
+
+    async function renderDashboard() {
+      const res = await api('dashboard', {});
+      const box = document.getElementById('main-content');
+      if (!res.ok) return (box.innerHTML = `<div class="card">${esc(res.erro)}</div>`);
+
+      const shows = res.proximosShows || [];
+      if (!shows.length) {
+        box.innerHTML = `<div class="card"><h3>Próximos 4 Shows</h3><p>Nenhum show futuro agendado até o momento.</p></div>`;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="card">
+          <h3>Próximos 4 Shows — Programação da Sua Função</h3>
+          <div class="grid-4">
+            ${shows.map(s => `
+              <div class="card" style="margin:0; border-left:4px solid var(--cor-primaria);">
+                <span class="badge">${esc(s.Data)} • ${esc(s.Status)}</span>
+                <h4 style="margin:8px 0 4px;">${esc(s.Local)}</h4>
+                <p style="color:var(--cor-texto-suave); margin-bottom:10px;">📍 ${esc(s.Cidade)}</p>
+                <p><strong>Sua Equipe:</strong> ${esc(s.Minha_Equipe)}</p>
+                <p><strong>Saída:</strong> ${esc(s.Minha_Saida)}</p>
+                <p><strong>Montagem:</strong> ${esc(s.Minha_Montagem_Inicio)} às ${esc(s.Minha_Montagem_Fim)}</p>
+                <hr style="margin:8px 0; border:0; border-top:1px solid #E2E8F0;" />
+                <p><small>Início: ${esc(s.Horario_Inicio_Evento || '-')} | Acústico: ${esc(s.Horario_Show_Acustico || '-')} | Banda: ${esc(s.Horario_Show_Banda || '-')}</small></p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ================= AGENDA (CRUD + GOOGLE CALENDAR + .ICS) ================= */
+
+    async function renderAgenda() {
+      STATE.editandoEventoId = '';
+      const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+      const eventos = await carregarEventosCache();
+      const box = document.getElementById('main-content');
+
+      box.innerHTML = `
+        <div class="card">
+          <h3>Filtrar Agenda</h3>
+          <div class="grid-4">
+            <div class="form-group"><label>Mês</label><input type="month" id="flt-mes" /></div>
+            <div class="form-group"><label>Status</label>
+              <select id="flt-status">
+                <option value="">Todos</option>
+                <option>Confirmado</option><option>Orçamento</option><option>Cancelado</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Cidade</label><input type="text" id="flt-cidade" placeholder="Digite a cidade" /></div>
+            <div class="form-group" style="display:flex; align-items:flex-end;">
+              <button class="btn btn-primary btn-block" onclick="aplicarFiltrosAgenda()">Filtrar</button>
+            </div>
+          </div>
+        </div>
+
+        ${podeEditar ? `
+        <div class="card">
+          <h3 id="titulo-form-evento">Cadastrar Novo Show</h3>
+          <form id="form-evento" class="grid-4">
+            <div class="form-group"><label>Data *</label><input type="date" id="ev-data" required /></div>
+            <div class="form-group"><label>Cidade *</label><input type="text" id="ev-cidade" required /></div>
+            <div class="form-group"><label>Local *</label><input type="text" id="ev-local" required /></div>
+            <div class="form-group"><label>CEP</label><input type="text" id="ev-cep" placeholder="00000-000" /></div>
+            <div class="form-group"><label>Endereço</label><input type="text" id="ev-end" /></div>
+            <div class="form-group"><label>Início Evento</label><input type="time" id="ev-h-ini" /></div>
+            <div class="form-group"><label>Show Acústico</label><input type="time" id="ev-h-acu" /></div>
+            <div class="form-group"><label>Show Banda</label><input type="time" id="ev-h-ban" /></div>
+            <div class="form-group"><label>Cachê Total (R$)</label><input type="number" step="0.01" id="ev-cache" /></div>
+            <div class="form-group"><label>Status</label>
+              <select id="ev-status"><option>Confirmado</option><option>Orçamento</option><option>Cancelado</option></select>
+            </div>
+            <div class="form-group"><label>Observações</label><input type="text" id="ev-obs" /></div>
+            <div class="form-group" style="display:flex; align-items:flex-end; gap:6px;">
+              <button type="submit" class="btn btn-success btn-block" id="btn-salvar-ev">+ Salvar Show</button>
+              <button type="button" class="btn btn-outline hidden" id="btn-cancelar-edicao" onclick="cancelarEdicaoEvento()">Cancelar</button>
+            </div>
+          </form>
+        </div>` : ''}
+
+        <div class="card">
+          <h3>Shows Agendados</h3>
+          <div id="lista-agenda-container"></div>
+        </div>
+      `;
+
+      if (podeEditar) {
+        document.getElementById('form-evento').addEventListener('submit', async e => {
+          e.preventDefault();
+          const dados = {
+            ID_Evento: STATE.editandoEventoId,
+            Data: document.getElementById('ev-data').value,
+            Cidade: document.getElementById('ev-cidade').value,
+            Local: document.getElementById('ev-local').value,
+            CEP: document.getElementById('ev-cep').value,
+            Endereco: document.getElementById('ev-end').value,
+            Horario_Inicio_Evento: document.getElementById('ev-h-ini').value,
+            Horario_Show_Acustico: document.getElementById('ev-h-acu').value,
+            Horario_Show_Banda: document.getElementById('ev-h-ban').value,
+            Cache_Total: document.getElementById('ev-cache').value,
+            Status: document.getElementById('ev-status').value,
+            Observacoes: document.getElementById('ev-obs').value
+          };
+          const acao = STATE.editandoEventoId ? 'atualizarEvento' : 'criarEvento';
+          const res = await api(acao, dados);
+          if (res.ok) { toast(res.mensagem); renderAgenda(); }
+          else toast(res.erro);
+        });
+      }
+
+      desenharListaAgenda(eventos, podeEditar);
+    }
+
+    function editarEventoUI(idEvento) {
+      const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
+      if (!ev) return;
+      STATE.editandoEventoId = ev.ID_Evento;
+      document.getElementById('titulo-form-evento').textContent = 'Editando Show: ' + ev.Local;
+      document.getElementById('ev-data').value = ev.Data;
+      document.getElementById('ev-cidade').value = ev.Cidade;
+      document.getElementById('ev-local').value = ev.Local;
+      document.getElementById('ev-cep').value = ev.CEP;
+      document.getElementById('ev-end').value = ev.Endereco;
+      document.getElementById('ev-h-ini').value = ev.Horario_Inicio_Evento;
+      document.getElementById('ev-h-acu').value = ev.Horario_Show_Acustico;
+      document.getElementById('ev-h-ban').value = ev.Horario_Show_Banda;
+      document.getElementById('ev-cache').value = ev.Cache_Total;
+      document.getElementById('ev-status').value = ev.Status;
+      document.getElementById('ev-obs').value = ev.Observacoes;
+      document.getElementById('btn-salvar-ev').textContent = 'Atualizar Show';
+      document.getElementById('btn-cancelar-edicao').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelarEdicaoEvento() {
+      renderAgenda();
+    }
+
+    async function aplicarFiltrosAgenda() {
+      const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+      const eventos = await carregarEventosCache({
+        mes: document.getElementById('flt-mes').value,
+        status: document.getElementById('flt-status').value,
+        cidade: document.getElementById('flt-cidade').value
+      });
+      desenharListaAgenda(eventos, podeEditar);
+    }
+
+    function desenharListaAgenda(eventos, podeEditar) {
+      const c = document.getElementById('lista-agenda-container');
+      if (!eventos.length) {
+        c.innerHTML = '<p>Nenhum evento encontrado.</p>';
+        return;
+      }
+      c.innerHTML = eventos.map(ev => `
+        <div class="card" style="background:#F8FAFC;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div>
+              <span class="badge">${esc(ev.Data)} • ${esc(ev.Status)}</span>
+              <h4 style="margin-top:6px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
+              <p><small>${esc(ev.Endereco)} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
+              <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
+              ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
+            </div>
+            <div class="actions-row">
+              <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
+              <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
+              ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
+              ${podeEditar ? `<button class="btn btn-danger btn-sm" onclick="excluirEvento('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function syncGoogleCal(idEvento) {
+      const res = await api('sincronizarGoogleCalendar', { idEvento });
+      toast(res.ok ? res.mensagem : res.erro);
+    }
+
+    async function baixarICS(idEvento) {
+      const res = await api('gerarICS', { idEvento });
+      if (!res.ok) return toast(res.erro);
+      const blob = new Blob([res.conteudoICS], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = res.nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast('Arquivo .ics baixado com lembretes (7d, 2d, 1d).');
+    }
+
+    async function excluirEvento(idEvento) {
+      if (!confirm('Confirma a exclusão definitiva deste show?')) return;
+      const res = await api('deletarEvento', { idEvento });
+      if (res.ok) { toast(res.mensagem); renderAgenda(); }
+      else toast(res.erro);
+    }
+
+    /* ================= EQUIPES (COM BLOQUEIO AUTOMÁTICO) ================= */
+
+    async function renderEquipes() {
+      const [eventos, uRes] = await Promise.all([carregarEventosCache(), api('listarUsuariosAtivos', {})]);
+      STATE.usuarios = uRes.ok ? (uRes.usuarios || []) : [];
+      document.getElementById('main-content').innerHTML = `
+        <div class="card">
+          <h3>Selecionar Evento</h3>
+          <select id="eq-evento" onchange="carregarEquipesEvento(this.value)">
+            <option value="">-- Escolha um show --</option>
+            ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
+          </select>
+        </div>
+        <div id="equipes-blocos" class="grid-2"></div>
+      `;
+    }
+
+    async function carregarEquipesEvento(idEvento) {
+      const container = document.getElementById('equipes-blocos');
+      if (!idEvento) return (container.innerHTML = '');
+
+      const res = await api('listarEquipes', { idEvento });
+      const regs = res.ok ? (res.equipes || []) : [];
+      STATE.equipesEstado = { '1': [], '2': [], '3': [] };
+      const horariosMap = { '1': {}, '2': {}, '3': {} };
+
+      regs.forEach(r => {
+        const eq = String(r.Equipe);
+        if (STATE.equipesEstado[eq]) {
+          STATE.equipesEstado[eq].push(r['Músico_ID']);
+          horariosMap[eq] = {
+            saida: r['Horário_Saída'] || '',
+            montagemInicio: r['Horário_Montagem_Início'] || '',
+            montagemFim: r['Horário_Montagem_Fim'] || ''
+          };
+        }
+      });
+
+      desenharBlocosEquipes(idEvento, horariosMap);
+    }
+
+    function desenharBlocosEquipes(idEvento, horariosMap = { '1': {}, '2': {}, '3': {} }) {
+      const container = document.getElementById('equipes-blocos');
+      const titulos = {
+        '1': 'Equipe 1 — Saída (Obrigatória)',
+        '2': 'Equipe 2 (Opcional)',
+        '3': 'Equipe 3 (Opcional)'
+      };
+
+      container.innerHTML = ['1', '2', '3'].map(num => {
+        const h = horariosMap[num] || {};
+        return `
+          <div class="card">
+            <h3>${titulos[num]}</h3>
+            <div class="grid-2">
+              <div class="form-group"><label>Horário de Saída</label><input type="time" id="eq-${num}-saida" value="${esc(h.saida || '')}" /></div>
+              <div class="form-group"><label>Montagem Início</label><input type="time" id="eq-${num}-mini" value="${esc(h.montagemInicio || '')}" /></div>
+              <div class="form-group"><label>Montagem Fim</label><input type="time" id="eq-${num}-mfim" value="${esc(h.montagemFim || '')}" /></div>
+            </div>
+            <div style="margin:10px 0 14px;">
+              <strong>Integrantes (bloqueio automático):</strong>
+              <div style="margin-top:8px; display:flex; flex-direction:column; gap:7px;">
+                ${STATE.usuarios.map(u => {
+                  const nesta = STATE.equipesEstado[num].includes(u.ID);
+                  const emOutra = ['1', '2', '3'].some(k => k !== num && STATE.equipesEstado[k].includes(u.ID));
+                  return `
+                    <label style="display:flex; align-items:center; gap:8px; opacity:${emOutra ? 0.45 : 1}; cursor:${emOutra ? 'not-allowed' : 'pointer'};">
+                      <input type="checkbox" style="width:auto;" ${nesta ? 'checked' : ''} ${emOutra ? 'disabled' : ''}
+                        onchange="alternarMembroEquipe('${esc(idEvento)}','${num}','${esc(u.ID)}',this.checked)" />
+                      <span>${esc(u.Nome)} <small>(${esc(u.Perfil)})</small>${emOutra ? ' — indisponível' : ''}</span>
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <button class="btn btn-primary btn-block" onclick="salvarEquipeUI('${esc(idEvento)}','${num}')">Salvar Equipe ${num}</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function alternarMembroEquipe(idEvento, num, uid, marcado) {
+      const horariosAtuais = {};
+      ['1', '2', '3'].forEach(k => {
+        horariosAtuais[k] = {
+          saida: document.getElementById(`eq-${k}-saida`)?.value || '',
+          montagemInicio: document.getElementById(`eq-${k}-mini`)?.value || '',
+          montagemFim: document.getElementById(`eq-${k}-mfim`)?.value || ''
+        };
+      });
+
+      if (marcado) {
+        if (!STATE.equipesEstado[num].includes(uid)) STATE.equipesEstado[num].push(uid);
+      } else {
+        STATE.equipesEstado[num] = STATE.equipesEstado[num].filter(id => id !== uid);
+      }
+      desenharBlocosEquipes(idEvento, horariosAtuais);
+    }
+
+    async function salvarEquipeUI(idEvento, num) {
+      const res = await api('salvarEquipe', {
+        idEvento,
+        equipe: num,
+        usuarios: STATE.equipesEstado[num],
+        horarios: {
+          saida: document.getElementById(`eq-${num}-saida`).value,
+          montagemInicio: document.getElementById(`eq-${num}-mini`).value,
+          montagemFim: document.getElementById(`eq-${num}-mfim`).value
+        }
+      });
+      toast(res.ok ? res.mensagem : res.erro);
+    }
+
+    /* ================= DESPESAS (VIACEP + MAPS) ================= */
+
+    async function renderDespesas() {
+      const [eventos, dRes] = await Promise.all([carregarEventosCache(), api('listarDespesas', {})]);
+      document.getElementById('main-content').innerHTML = `
+        <div class="card">
+          <h3>Calcular Gasolina e Pedágio por CEP / Endereço</h3>
+          <form id="form-despesa" class="grid-2">
+            <div class="form-group"><label>Evento *</label>
+              <select id="desp-ev" required onchange="preencherCepDestino(this.value)">
+                <option value="">-- Selecione --</option>
+                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group"><label>CEP ou Endereço de Origem *</label><input id="desp-origem" placeholder="Ex.: 14700-000 ou Bebedouro, SP" required /></div>
+            <div class="form-group"><label>CEP ou Endereço de Destino *</label><input id="desp-destino" placeholder="Preenchido pelo evento ou digite" required /></div>
+            <div class="form-group"><label>Hotel (R$ — valor manual)</label><input type="number" step="0.01" id="desp-hotel" value="0" /></div>
+            <div class="form-group"><label>Observações</label><input id="desp-obs" /></div>
+            <div class="form-group" style="display:flex; align-items:flex-end;">
+              <button type="submit" class="btn btn-primary btn-block">Calcular e Salvar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Total Consolidado por Evento</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Evento</th><th>Gasolina</th><th>Pedágio</th><th>Hotel</th><th>Total</th><th>Detalhes da Rota</th></tr></thead>
+              <tbody>
+                ${(dRes.despesas || []).map(d => `
+                  <tr>
+                    <td>${esc(d.ID_Evento)}</td>
+                    <td>${moeda(d.Gasolina)}</td>
+                    <td>${moeda(d['Pedágio'])}</td>
+                    <td>${moeda(d.Hotel)}</td>
+                    <td><strong>${moeda(d.Total)}</strong></td>
+                    <td><small>${esc(d['Observações'])}</small></td>
+                  </tr>
+                `).join('') || '<tr><td colspan="6">Nenhuma despesa lançada ainda.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('form-despesa').addEventListener('submit', async e => {
+        e.preventDefault();
+        const res = await api('calcularDespesas', {
+          idEvento: document.getElementById('desp-ev').value,
+          origemCEP: document.getElementById('desp-origem').value,
+          destinoCEP: document.getElementById('desp-destino').value,
+          hotel: document.getElementById('desp-hotel').value,
+          observacoes: document.getElementById('desp-obs').value
+        });
+        if (res.ok) { toast('Despesas calculadas e salvas!'); renderDespesas(); }
+        else toast(res.erro);
+      });
+    }
+
+    function preencherCepDestino(idEvento) {
+      const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
+      if (ev) document.getElementById('desp-destino').value = ev.CEP || ((ev.Endereco || ev.Local) + ', ' + ev.Cidade);
+    }
+
+    /* ================= REUNIÕES / CONTRATOS (A4) ================= */
+
+    async function renderReunioes() {
+      const [eventos, rRes] = await Promise.all([carregarEventosCache(), api('listarReunioes', {})]);
+      STATE.reunioesLista = rRes.reunioes || [];
+      const banner = STATE.config.BANNER_URL
+        ? `<img src="${esc(STATE.config.BANNER_URL)}" alt="Banner da Banda" />`
+        : '<span>[ Espaço reservado para Banner de Cabeçalho da Banda — configure em Configurações ]</span>';
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="card">
+          <div class="no-print">
+            <h3>Editor de Reuniões / Contratos (Impressão A4)</h3>
+            <div class="grid-2">
+              <div class="form-group"><label>Evento Vinculado</label>
+                <select id="reu-ev">
+                  <option value="GERAL">Geral / Sem evento específico</option>
+                  ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group"><label>Título do Documento</label><input id="reu-titulo" placeholder="Ex.: Contrato Show / Ata de Reunião" /></div>
+            </div>
+            <div class="editor-toolbar">
+              <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('bold')"><b>Negrito</b></button>
+              <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('italic')"><i>Itálico</i></button>
+              <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('formatBlock', false, 'H2')">Título</button>
+              <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('insertUnorderedList')">• Lista</button>
+              <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('insertOrderedList')">1. Lista</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="salvarReuniaoUI()">💾 Salvar</button>
+              <button type="button" class="btn btn-accent btn-sm" onclick="window.print()">🖨️ Imprimir A4</button>
+            </div>
+          </div>
+
+          <div class="folha-a4">
+            <div class="banner-placeholder">${banner}</div>
+            <div id="editor-reuniao" class="editor-area" contenteditable="true">
+              <h2>Pauta / Contrato</h2>
+              <p>Escreva aqui os termos do contrato ou o resumo da reunião...</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card no-print">
+          <h3>Documentos Salvos</h3>
+          ${STATE.reunioesLista.map((r, i) => `
+            <div style="padding:10px 0; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div><strong>${esc(r.Titulo)}</strong> <small>(${esc(r.Data)} — ${esc(r.Autor)})</small></div>
+              <button class="btn btn-outline btn-sm" onclick="carregarReuniaoNoEditor(${i})">Abrir</button>
+            </div>
+          `).join('') || '<p>Nenhum documento salvo ainda.</p>'}
+        </div>
+      `;
+    }
+
+    function carregarReuniaoNoEditor(idx) {
+      const r = STATE.reunioesLista[idx];
+      if (!r) return;
+      document.getElementById('reu-titulo').value = r.Titulo;
+      document.getElementById('editor-reuniao').innerHTML = r.Conteudo_HTML;
+    }
+
+    async function salvarReuniaoUI() {
+      const res = await api('salvarReuniao', {
+        idEvento: document.getElementById('reu-ev').value,
+        titulo: document.getElementById('reu-titulo').value,
+        html: document.getElementById('editor-reuniao').innerHTML
+      });
+      if (res.ok) { toast(res.mensagem); renderReunioes(); }
+      else toast(res.erro);
+    }
+
+    /* ================= CONTATOS E SUBS ================= */
+
+    async function renderContatos() {
+      const res = await api('listarContatos', {});
+      const isMaster = STATE.usuario.Perfil === 'master';
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="card">
+          <h3>Contatos da Banda</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nome</th><th>Telefone</th><th>Email</th><th>Emergência</th></tr></thead>
+              <tbody>
+                ${(res.contatos || []).map(c => `
+                  <tr><td>${esc(c.Nome)}</td><td>${esc(c.Telefone)}</td><td>${esc(c.Email)}</td><td>${esc(c['Emergência'] || '-')}</td></tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ${isMaster ? `
+        <div class="card">
+          <h3>Músicos Substitutos (SUBS — Exclusivo Master)</h3>
+          <form id="form-sub" class="grid-4" style="margin-bottom:14px;">
+            <input id="sub-nome" placeholder="Nome *" required />
+            <input id="sub-inst" placeholder="Instrumento *" required />
+            <input id="sub-tel" placeholder="Telefone" />
+            <input id="sub-email" placeholder="Email" />
+            <input id="sub-val" type="number" step="0.01" placeholder="Valor Sugerido (R$)" />
+            <button type="submit" class="btn btn-success">+ Cadastrar Sub</button>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nome</th><th>Instrumento</th><th>Telefone</th><th>Email</th><th>Valor Sugerido</th></tr></thead>
+              <tbody>
+                ${(res.subs || []).map(s => `
+                  <tr><td>${esc(s.Nome)}</td><td>${esc(s.Instrumento)}</td><td>${esc(s.Telefone)}</td><td>${esc(s.Email)}</td><td>${moeda(s.Valor_Sugerido)}</td></tr>
+                `).join('') || '<tr><td colspan="5">Nenhum substituto cadastrado.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>` : ''}
+      `;
+
+      if (isMaster) {
+        document.getElementById('form-sub').addEventListener('submit', async e => {
+          e.preventDefault();
+          const r = await api('salvarSub', {
+            Nome: document.getElementById('sub-nome').value,
+            Instrumento: document.getElementById('sub-inst').value,
+            Telefone: document.getElementById('sub-tel').value,
+            Email: document.getElementById('sub-email').value,
+            Valor_Sugerido: document.getElementById('sub-val').value
+          });
+          if (r.ok) { toast(r.mensagem); renderContatos(); }
+          else toast(r.erro);
+        });
+      }
+    }
+
+    /* ================= CACHÊS E GANHOS (MASTER) ================= */
+
+    async function renderCaches() {
+      const [eventos, uRes, gRes] = await Promise.all([
+        carregarEventosCache(),
+        api('listarUsuariosAtivos', {}),
+        api('calcularGanhos', {})
+      ]);
+      const usuarios = uRes.ok ? (uRes.usuarios || []) : [];
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="grid-2">
+          <div class="card">
+            <h3>Cachê Base — Integrante Fixo</h3>
+            <div class="form-group"><label>Integrante</label>
+              <select id="cache-user">${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(u.Nome)} (Atual: ${moeda(u.Cache)})</option>`).join('')}</select>
+            </div>
+            <div class="form-group"><label>Novo Valor (R$)</label><input type="number" step="0.01" id="cache-val" /></div>
+            <button class="btn btn-primary btn-block" onclick="salvarCacheBaseUI()">Atualizar Cachê Base</button>
+          </div>
+
+          <div class="card">
+            <h3>Lançar Cachê de Adicional por Evento</h3>
+            <div class="form-group"><label>Evento</label>
+              <select id="add-ev">${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)}</option>`).join('')}</select>
+            </div>
+            <div class="form-group"><label>Função Adicional</label>
+              <select id="add-inst">${ADICIONAIS_OPCOES.map(o => `<option>${esc(o)}</option>`).join('')}</select>
+            </div>
+            <div class="form-group"><label>Nome do Profissional</label><input id="add-nome" placeholder="Nome completo" /></div>
+            <div class="form-group"><label>Valor (R$)</label><input type="number" step="0.01" id="add-val" /></div>
+            <button class="btn btn-success btn-block" onclick="salvarCacheAdicionalUI()">+ Lançar Adicional</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Ganhos Automáticos por Integrante</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nome</th><th>Perfil</th><th>Shows Escalados</th><th>Cachê Base</th><th>Total Acumulado</th></tr></thead>
+              <tbody>
+                ${(gRes.porMusico || []).map(m => `
+                  <tr><td>${esc(m.Nome)}</td><td>${esc(m.Perfil)}</td><td>${m.Shows}</td><td>${moeda(m.CacheBase)}</td><td><strong>${moeda(m.Total)}</strong></td></tr>
+                `).join('') || '<tr><td colspan="5">Escale os integrantes em Equipes para calcular os ganhos automaticamente.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Resumo Financeiro por Evento</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Data / Local</th><th>Cachê Bruto</th><th>Fixos</th><th>Adicionais</th><th>Despesas</th><th>Saldo Líquido</th></tr></thead>
+              <tbody>
+                ${(gRes.porEvento || []).map(ev => `
+                  <tr>
+                    <td>${esc(ev.Data)} — ${esc(ev.Local)}</td>
+                    <td>${moeda(ev.Cache_Bruto)}</td>
+                    <td>${moeda(ev.Total_Fixos)}</td>
+                    <td>${moeda(ev.Total_Adicionais)}</td>
+                    <td>${moeda(ev.Total_Despesas)}</td>
+                    <td><strong>${moeda(ev.Saldo_Liquido)}</strong></td>
+                  </tr>
+                `).join('') || '<tr><td colspan="6">Nenhum evento cadastrado.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function salvarCacheBaseUI() {
+      const res = await api('salvarCache', {
+        musicoID: document.getElementById('cache-user').value,
+        valor: document.getElementById('cache-val').value
+      });
+      if (res.ok) { toast(res.mensagem); renderCaches(); }
+      else toast(res.erro);
+    }
+
+    async function salvarCacheAdicionalUI() {
+      const res = await api('salvarCache', {
+        idEvento: document.getElementById('add-ev').value,
+        valor: document.getElementById('add-val').value,
+        adicional: {
+          instrumento: document.getElementById('add-inst').value,
+          nomeAdicional: document.getElementById('add-nome').value
+        }
+      });
+      if (res.ok) { toast(res.mensagem); renderCaches(); }
+      else toast(res.erro);
+    }
+
+    /* ================= ARQUIVOS (GOOGLE DRIVE) ================= */
+
+    async function renderArquivos() {
+      const [eventos, aRes] = await Promise.all([carregarEventosCache(), api('listarArquivos', {})]);
+      document.getElementById('main-content').innerHTML = `
+        <div class="card">
+          <h3>Upload para o Google Drive (Compartilhamento Automático com a Banda)</h3>
+          <div class="grid-2">
+            <div class="form-group"><label>Evento</label>
+              <select id="arq-ev">
+                <option value="GERAL">Geral da Banda</option>
+                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group"><label>Selecionar Arquivo</label><input type="file" id="arq-input" /></div>
+          </div>
+          <button class="btn btn-primary" onclick="enviarArquivoUI()">⬆️ Enviar para o Drive</button>
+        </div>
+
+        <div class="card">
+          <h3>Arquivos Disponíveis</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Evento</th><th>Arquivo</th><th>Autor</th><th>Data</th><th>Ação</th></tr></thead>
+              <tbody>
+                ${(aRes.arquivos || []).map(a => `
+                  <tr>
+                    <td>${esc(a.ID_Evento)}</td>
+                    <td>${esc(a.Nome_Arquivo)}</td>
+                    <td>${esc(a.Autor)}</td>
+                    <td>${esc(a.Data_Upload)}</td>
+                    <td><a href="${esc(a.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Abrir no Drive</a></td>
+                  </tr>
+                `).join('') || '<tr><td colspan="5">Nenhum arquivo enviado ainda.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function enviarArquivoUI() {
+      const file = document.getElementById('arq-input').files[0];
+      if (!file) return toast('Selecione um arquivo primeiro.');
+      if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado: arquivos de até 15 MB.');
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const res = await api('uploadArquivo', {
+          base64: reader.result,
+          nome: file.name,
+          mimeType: file.type,
+          idEvento: document.getElementById('arq-ev').value
+        });
+        if (res.ok) { toast(res.mensagem); renderArquivos(); }
+        else toast(res.erro);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* ================= MAPA DE SOM: PRESONUS STUDIOLIVE 32R ================= */
+
+    async function renderMapaSom() {
+      const res = await api('listarCanaisSom', {});
+      const somenteLeitura = STATE.usuario.Perfil === 'roadie';
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="card">
+          <h3>PreSonus StudioLive 32R — 32 Canais de Entrada ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
+          <div class="mixer-grid">
+            ${(res.canais || []).map((c, idx) => `
+              <div class="canal-card">
+                <div class="canal-header">${esc(c['Canal#'])}</div>
+                <input id="ch-inst-${idx}" value="${esc(c.Instrumento)}" placeholder="Instrumento" ${somenteLeitura ? 'disabled' : ''} style="margin-bottom:6px;" />
+                <select id="ch-cabo-${idx}" ${somenteLeitura ? 'disabled' : ''} style="margin-bottom:6px;">
+                  <option value="XLR" ${c.Tipo_Cabo === 'XLR' ? 'selected' : ''}>XLR</option>
+                  <option value="P10" ${c.Tipo_Cabo === 'P10' ? 'selected' : ''}>P10</option>
+                </select>
+                <input id="ch-obs-${idx}" value="${esc(c['Observação'])}" placeholder="Observação" ${somenteLeitura ? 'disabled' : ''} style="margin-bottom:6px;" />
+                ${somenteLeitura ? '' : `<button class="btn btn-primary btn-sm btn-block" onclick="salvarCanalUI('${esc(c['Canal#'])}', ${idx})">Salvar</button>`}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Saídas de Retorno (Aux / Mix)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Saída</th><th>Destinatário</th><th>Instrumento</th><th>Cabo</th>${somenteLeitura ? '' : '<th>Ação</th>'}</tr></thead>
+              <tbody>
+                ${(res.retornos || []).map((r, idx) => `
+                  <tr>
+                    <td><strong>${esc(r['Saída#'])}</strong></td>
+                    <td><input id="ret-dest-${idx}" value="${esc(r['Destinatário'])}" ${somenteLeitura ? 'disabled' : ''} /></td>
+                    <td><input id="ret-inst-${idx}" value="${esc(r.Instrumento)}" ${somenteLeitura ? 'disabled' : ''} /></td>
+                    <td>
+                      <select id="ret-cabo-${idx}" ${somenteLeitura ? 'disabled' : ''}>
+                        <option value="XLR" ${r.Cabo === 'XLR' ? 'selected' : ''}>XLR</option>
+                        <option value="P10" ${r.Cabo === 'P10' ? 'selected' : ''}>P10</option>
+                      </select>
+                    </td>
+                    ${somenteLeitura ? '' : `<td><button class="btn btn-primary btn-sm" onclick="salvarRetornoUI('${esc(r['Saída#'])}', ${idx})">Salvar</button></td>`}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function salvarCanalUI(canal, idx) {
+      const res = await api('salvarCanalSom', {
+        canal,
+        instrumento: document.getElementById(`ch-inst-${idx}`).value,
+        cabo: document.getElementById(`ch-cabo-${idx}`).value,
+        obs: document.getElementById(`ch-obs-${idx}`).value
+      });
+      toast(res.ok ? res.mensagem : res.erro);
+    }
+
+    async function salvarRetornoUI(saida, idx) {
+      const res = await api('salvarRetornoSom', {
+        saida,
+        destinatario: document.getElementById(`ret-dest-${idx}`).value,
+        instrumento: document.getElementById(`ret-inst-${idx}`).value,
+        cabo: document.getElementById(`ret-cabo-${idx}`).value
+      });
+      toast(res.ok ? res.mensagem : res.erro);
+    }
+
+    /* ================= MAPA DE PALCO — ILUMINAÇÃO (FRENTE + TOPO) ================= */
+
+    async function renderMapaLuz() {
+      const eventos = await carregarEventosCache();
+      const somenteLeitura = STATE.usuario.Perfil === 'roadie';
+      STATE.luzItens = [];
+      STATE.luzSelecionadoId = null;
+      STATE.luzEventoId = '';
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="card">
+          <h3>Mapa de Palco — Iluminação (Frente + Topo Sincronizados) ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
+          <div class="grid-2" style="margin-bottom:12px;">
+            <div class="form-group">
+              <label>Evento</label>
+              <select id="luz-evento" onchange="carregarLuzEvento(this.value)">
+                <option value="">-- Selecione o evento --</option>
+                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+              </select>
+            </div>
+            ${somenteLeitura ? '' : `
+            <div class="actions-row" style="align-items:flex-end;">
+              <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Strobe')">+ Strobe</button>
+              <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Moving')">+ Moving</button>
+              <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Espelho')">+ Esfera</button>
+              <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Painel')">+ Painel LED</button>
+              <button class="btn btn-success btn-sm" onclick="salvarLuzUI()">💾 Salvar</button>
+            </div>`}
+          </div>
+
+          ${somenteLeitura ? '' : `
+          <div class="actions-row" style="margin-bottom:12px; padding:10px; background:#F8FAFC; border-radius:8px;">
+            <span style="font-size:0.88rem;">Selecionado: <strong id="luz-sel-nome">Nenhum</strong></span>
+            <label style="display:flex; align-items:center; gap:6px;">Cor: <input type="color" id="luz-cor" style="width:46px; padding:2px;" onchange="alterarPropLuz('cor', this.value)" /></label>
+            <label style="display:flex; align-items:center; gap:6px;">Rotação (°): <input type="number" id="luz-rot" style="width:82px;" step="15" onchange="alterarPropLuz('rotacao', Number(this.value))" /></label>
+            <button class="btn btn-danger btn-sm" onclick="removerLuzSelecionada()">Remover</button>
+          </div>`}
+
+          <div class="palco-grid">
+            <div class="palco-canvas" id="canvas-topo"><span class="palco-label">VISTA DE TOPO (X = Largura | Y = Profundidade)</span></div>
+            <div class="palco-canvas" id="canvas-frente"><span class="palco-label">VISTA FRONTAL (X = Largura | Z = Altura)</span></div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function carregarLuzEvento(idEvento) {
+      STATE.luzEventoId = idEvento;
+      STATE.luzSelecionadoId = null;
+      if (!idEvento) {
+        STATE.luzItens = [];
+        redesenharPalcoLuz();
+        return;
+      }
+      const res = await api('carregarMapaLuz', { idEvento });
+      STATE.luzItens = res.ok ? (res.itens || []) : [];
+      redesenharPalcoLuz();
+    }
+
+    function adicionarLuz(tipo) {
+      if (!STATE.luzEventoId) return toast('Selecione um evento primeiro.');
+      const cores = { Strobe: '#FFFFFF', Moving: '#38BDF8', Espelho: '#E2E8F0', Painel: '#F59E0B' };
+      const novo = {
+        id: 'LUZ_' + Date.now(),
+        tipo,
+        x: 50,
+        y: 40,
+        z: 25,
+        rotacao: 0,
+        cor: cores[tipo] || '#FFD700'
+      };
+      STATE.luzItens.push(novo);
+      STATE.luzSelecionadoId = novo.id;
+      redesenharPalcoLuz();
+    }
+
+    function alterarPropLuz(prop, valor) {
+      const it = STATE.luzItens.find(i => i.id === STATE.luzSelecionadoId);
+      if (!it) return;
+      it[prop] = valor;
+      redesenharPalcoLuz();
+    }
+
+    function removerLuzSelecionada() {
+      if (!STATE.luzSelecionadoId) return;
+      STATE.luzItens = STATE.luzItens.filter(i => i.id !== STATE.luzSelecionadoId);
+      STATE.luzSelecionadoId = null;
+      redesenharPalcoLuz();
+    }
+
+    function redesenharPalcoLuz() {
+      const cTopo = document.getElementById('canvas-topo');
+      const cFrente = document.getElementById('canvas-frente');
+      if (!cTopo || !cFrente) return;
+
+      const somenteLeitura = STATE.usuario.Perfil === 'roadie';
+      const siglas = { Strobe: 'STR', Moving: 'MOV', Espelho: 'ESP', Painel: 'LED' };
+
+      [cTopo, cFrente].forEach(c => {
+        Array.from(c.querySelectorAll('.luz-item')).forEach(el => el.remove());
+      });
+
+      STATE.luzItens.forEach(item => {
+        const criarNo = (vista) => {
+          const el = document.createElement('div');
+          el.className = 'luz-item' + (item.id === STATE.luzSelecionadoId ? ' selected' : '');
+          el.style.left = item.x + '%';
+          el.style.top = (vista === 'topo' ? item.y : item.z) + '%';
+          el.style.background = item.cor;
+          el.style.transform = `rotate(${item.rotacao}deg)`;
+          el.textContent = siglas[item.tipo] || 'LUZ';
+          el.title = `${item.tipo} (${item.rotacao}°)`;
+          if (!somenteLeitura) el.onpointerdown = ev => iniciarArrasteLuz(ev, item, vista);
+          return el;
+        };
+        cTopo.appendChild(criarNo('topo'));
+        cFrente.appendChild(criarNo('frente'));
+      });
+
+      const sel = STATE.luzItens.find(i => i.id === STATE.luzSelecionadoId);
+      const nomeEl = document.getElementById('luz-sel-nome');
+      if (nomeEl) {
+        nomeEl.textContent = sel ? `${sel.tipo} (X:${Math.round(sel.x)}% Y:${Math.round(sel.y)}% Z:${Math.round(sel.z)}%)` : 'Nenhum';
+        if (sel) {
+          document.getElementById('luz-cor').value = sel.cor;
+          document.getElementById('luz-rot').value = sel.rotacao;
+        }
+      }
+    }
+
+    function iniciarArrasteLuz(ev, item, vista) {
+      ev.preventDefault();
+      STATE.luzSelecionadoId = item.id;
+      const canvas = ev.currentTarget.parentElement;
+      const rect = canvas.getBoundingClientRect();
+
+      const onMove = (e) => {
+        const xPct = Math.max(4, Math.min(96, ((e.clientX - rect.left) / rect.width) * 100));
+        const yPct = Math.max(6, Math.min(94, ((e.clientY - rect.top) / rect.height) * 100));
+        item.x = Number(xPct.toFixed(1));
+        if (vista === 'topo') item.y = Number(yPct.toFixed(1));
+        else item.z = Number(yPct.toFixed(1));
+        redesenharPalcoLuz();
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      redesenharPalcoLuz();
+    }
+
+    async function salvarLuzUI() {
+      if (!STATE.luzEventoId) return toast('Selecione um evento.');
+      const res = await api('salvarMapaLuz', {
+        idEvento: STATE.luzEventoId,
+        itensJson: JSON.stringify(STATE.luzItens)
+      });
+      toast(res.ok ? res.mensagem : res.erro);
+    }
+
+    /* ================= CONFIGURAÇÕES E RESET DE SENHA (MASTER) ================= */
+
+    async function renderConfig() {
+      const uRes = await api('listarUsuariosAtivos', {});
+      const usuarios = uRes.ok ? (uRes.usuarios || []) : [];
+      const c = STATE.config;
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="card">
+          <h3>Parâmetros Gerais da Banda</h3>
+          <form id="form-config" class="grid-2">
+            <div class="form-group"><label>Nome da Banda</label><input id="cfg-nome" value="${esc(c.NOME_BANDA || '')}" /></div>
+            <div class="form-group"><label>URL do Banner (Contratos A4)</label><input id="cfg-banner" value="${esc(c.BANNER_URL || '')}" placeholder="https://..." /></div>
+            <div class="form-group"><label>Preço Gasolina (R$/L)</label><input type="number" step="0.01" id="cfg-gas" value="${esc(c.PRECO_GASOLINA || '6.10')}" /></div>
+            <div class="form-group"><label>Consumo Veículo (km/L)</label><input type="number" step="0.1" id="cfg-kml" value="${esc(c.CONSUMO_KM_L || '9.5')}" /></div>
+            <div class="form-group"><label>Tarifa Pedágio (R$/km)</label><input type="number" step="0.01" id="cfg-ped" value="${esc(c.TARIFA_PEDAGIO_KM || '0.14')}" /></div>
+            <div class="form-group"><label>Timeout de Inatividade (ms)</label><input type="number" id="cfg-idle" value="${esc(c.IDLE_TIMEOUT || '3600000')}" /></div>
+            <div class="form-group"><button type="submit" class="btn btn-primary">Salvar Configurações</button></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Redefinir Senha de Usuário (para senha padrão)</h3>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Usuário</label>
+              <select id="reset-user">${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(u.Nome)} (${esc(u.Perfil)})</option>`).join('')}</select>
+            </div>
+            <div class="form-group" style="display:flex; align-items:flex-end;">
+              <button class="btn btn-danger btn-block" onclick="resetarSenhaUI()">Resetar Senha</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('form-config').addEventListener('submit', async e => {
+        e.preventDefault();
+        const dados = {
+          NOME_BANDA: document.getElementById('cfg-nome').value,
+          BANNER_URL: document.getElementById('cfg-banner').value,
+          PRECO_GASOLINA: document.getElementById('cfg-gas').value,
+          CONSUMO_KM_L: document.getElementById('cfg-kml').value,
+          TARIFA_PEDAGIO_KM: document.getElementById('cfg-ped').value,
+          IDLE_TIMEOUT: document.getElementById('cfg-idle').value
+        };
+        const res = await api('salvarConfig', dados);
+        if (res.ok) {
+          STATE.config = Object.assign(STATE.config, dados);
+          toast(res.mensagem);
+        } else toast(res.erro);
+      });
+    }
+
+    async function resetarSenhaUI() {
+      const musicoID = document.getElementById('reset-user').value;
+      if (!confirm('Confirma a redefinição de senha deste usuário para a senha padrão?')) return;
+      const res = await api('resetarSenhaUsuario', { musicoID });
+      toast(res.ok ? res.mensagem : res.erro);
+    }
+  </script>
+</body>
+</html>
