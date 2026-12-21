@@ -1,812 +1,407 @@
-<script>
-/* ============================================================
-   AGENDA BANDA — FRONTEND JS
-   ============================================================ */
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="theme-color" content="#1F3864">
+  <meta name="description" content="Agenda e produção de shows da banda — WebApp">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Agenda Banda">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Agenda Banda</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎸%3C/text%3E%3C/svg%3E">
 
-let TOKEN = null;
-let USUARIO = null;
-let TIMER_IDLE = null;
-let TELA_ATUAL = 'dashboard';
+  <style>
+    /* ===== RESET ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-/* ============ COMUNICAÇÃO COM BACKEND ============ */
-
-function chamar(fn, ...args) {
-  return new Promise((resolve, reject) => {
-    google.script.run
-      .withSuccessHandler(r => resolve(r))
-      .withFailureHandler(e => reject(e))
-      [fn](...args);
-  });
-}
-
-/* ============ LOGIN ============ */
-
-document.getElementById('form-login').addEventListener('submit', async e => {
-  e.preventDefault();
-  const cpf = document.getElementById('input-cpf').value;
-  const senha = document.getElementById('input-senha').value;
-  const msg = document.getElementById('login-msg');
-  msg.textContent = 'Entrando...';
-  try {
-    const r = await chamar('autenticar', cpf, senha);
-    if (!r.ok) { msg.textContent = r.erro || 'Erro'; return; }
-    TOKEN = r.token;
-    USUARIO = r.usuario;
-    localStorage.setItem('agenda_token', TOKEN);
-    localStorage.setItem('agenda_usuario', JSON.stringify(USUARIO));
-    msg.textContent = '';
-    if (USUARIO.SenhaProvisoria) {
-      document.getElementById('modal-trocar-senha').classList.remove('hidden');
-    } else {
-      entrarApp();
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1F3864;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      color: #fff;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
-  } catch(err) { msg.textContent = 'Erro: ' + err.message; }
-});
 
-document.getElementById('btn-trocar-senha').addEventListener('click', async () => {
-  const s1 = document.getElementById('nova-senha-1').value;
-  const s2 = document.getElementById('nova-senha-2').value;
-  const msg = document.getElementById('troca-msg');
-  if (s1.length < 6) { msg.textContent = 'Mínimo 6 caracteres'; return; }
-  if (s1 !== s2) { msg.textContent = 'Senhas não conferem'; return; }
-  const r = await chamar('trocarSenha', USUARIO.CPF, s1);
-  if (r.ok) {
-    USUARIO.SenhaProvisoria = false;
-    localStorage.setItem('agenda_usuario', JSON.stringify(USUARIO));
-    document.getElementById('modal-trocar-senha').classList.add('hidden');
-    entrarApp();
-  } else { msg.textContent = r.erro; }
-});
-
-/* ============ SESSÃO ============ */
-
-async function recuperarSessao() {
-  const tok = localStorage.getItem('agenda_token');
-  const us = localStorage.getItem('agenda_usuario');
-  if (!tok || !us) return;
-  try {
-    const r = await chamar('validarToken', tok);
-    if (r.ok) {
-      TOKEN = tok; USUARIO = r.usuario;
-      entrarApp();
-    } else {
-      localStorage.removeItem('agenda_token');
-      localStorage.removeItem('agenda_usuario');
+    /* ===== LOADER ===== */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #1F3864 0%, #2E75B6 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity .4s ease, visibility .4s ease;
     }
-  } catch(e) { console.error(e); }
-}
-
-function entrarApp() {
-  document.getElementById('tela-login').classList.add('hidden');
-  document.getElementById('app').classList.remove('hidden');
-  document.getElementById('user-info').innerHTML =
-    `<b>${USUARIO.Nome}</b><br><small>${USUARIO.Perfil.replace('_',' ')}</small>`;
-  montarMenu();
-  carregarTela('dashboard');
-  iniciarIdleTimer();
-}
-
-function sair() {
-  chamar('logout', TOKEN);
-  localStorage.removeItem('agenda_token');
-  localStorage.removeItem('agenda_usuario');
-  location.reload();
-}
-
-function iniciarIdleTimer() {
-  if (TIMER_IDLE) clearInterval(TIMER_IDLE);
-  let ultima = Date.now();
-  ['click','keydown','mousemove','touchstart'].forEach(ev => {
-    document.addEventListener(ev, () => {
-      ultima = Date.now();
-    }, {passive: true});
-  });
-  TIMER_IDLE = setInterval(async () => {
-    if (Date.now() - ultima > 3600000) {
-      alert('Sessão expirada por inatividade.');
-      sair();
-    } else {
-      chamar('renovarSessao', TOKEN).then(r => {
-        if (!r.ok) sair();
-      });
+    #loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
     }
-  }, 60000);
-}
-
-/* ============ MENU ============ */
-
-const MENU_POR_PERFIL = {
-  master: [
-    ['dashboard','Dashboard','fa-gauge'],
-    ['agenda','Agenda','fa-calendar-days'],
-    ['equipes','Equipes','fa-users'],
-    ['despesas','Despesas','fa-money-bill'],
-    ['reunioes','Reuniões/Contratos','fa-file-contract'],
-    ['contatos','Contatos','fa-address-book'],
-    ['caches','Cachês','fa-coins'],
-    ['arquivos','Arquivos','fa-cloud-upload-alt'],
-    ['som','Mapa de Som','fa-sliders'],
-    ['luz','Mapa de Luz','fa-lightbulb'],
-    ['usuarios','Usuários','fa-user-shield'],
-    ['kpis','KPIs','fa-chart-line']
-  ],
-  produtor_evento: [
-    ['dashboard','Dashboard','fa-gauge'],
-    ['agenda','Agenda','fa-calendar-days'],
-    ['equipes','Equipes','fa-users'],
-    ['despesas','Despesas','fa-money-bill'],
-    ['reunioes','Reuniões/Contratos','fa-file-contract'],
-    ['contatos','Contatos','fa-address-book'],
-    ['arquivos','Arquivos','fa-cloud-upload-alt']
-  ],
-  produtor_musical: [
-    ['dashboard','Dashboard','fa-gauge'],
-    ['agenda','Agenda','fa-calendar-days'],
-    ['arquivos','Arquivos','fa-cloud-upload-alt']
-  ],
-  musico: [
-    ['dashboard','Dashboard','fa-gauge'],
-    ['agenda','Agenda','fa-calendar-days'],
-    ['arquivos','Arquivos','fa-cloud-upload-alt']
-  ],
-  tecnico_som: [
-    ['dashboard','Dashboard','fa-gauge'],
-    ['agenda','Agenda','fa-calendar-days'],
-    ['som','Mapa de Som','fa-sliders'],
-    ['luz','Mapa de Luz','fa-lightbulb']
-  ],
-  tecnico_luz: [
-    ['dashboard','Dashboard','fa-gauge'],
-    ['agenda','Agenda','fa-calendar-days'],
-    ['luz','Mapa de Luz','fa-lightbulb'],
-    ['som','Mapa de Som','fa-sliders']
-  ],
-  roadie: [
-    ['dashboard','Dashboard','fa-gauge'],
-    ['agenda','Agenda','fa-calendar-days'],
-    ['som','Mapa de Som','fa-sliders'],
-    ['luz','Mapa de Luz','fa-lightbulb']
-  ]
-};
-
-function montarMenu() {
-  const menu = MENU_POR_PERFIL[USUARIO.Perfil] || MENU_POR_PERFIL.musico;
-  const nav = document.getElementById('nav-menu');
-  nav.innerHTML = menu.map(([id,txt,ic]) =>
-    `<a data-tela="${id}" class="${id===TELA_ATUAL?'ativo':''}">
-       <i class="fa-solid ${ic}"></i><span>${txt}</span></a>`).join('');
-  nav.querySelectorAll('a').forEach(a => {
-    a.addEventListener('click', () => {
-      TELA_ATUAL = a.dataset.tela;
-      nav.querySelectorAll('a').forEach(x => x.classList.remove('ativo'));
-      a.classList.add('ativo');
-      document.getElementById('sidebar').classList.remove('aberta');
-      carregarTela(TELA_ATUAL);
-    });
-  });
-}
-
-/* ============ HAMBURGER ============ */
-
-document.getElementById('btn-hamburger').addEventListener('click', () => {
-  document.getElementById('sidebar').classList.add('aberta');
-});
-document.getElementById('btn-fechar-menu').addEventListener('click', () => {
-  document.getElementById('sidebar').classList.remove('aberta');
-});
-
-/* ============ ROTEADOR DE TELAS ============ */
-
-function carregarTela(tela) {
-  const c = document.getElementById('view-container');
-  c.innerHTML = '<p>Carregando...</p>';
-  switch(tela) {
-    case 'dashboard': return telaDashboard(c);
-    case 'agenda': return telaAgenda(c);
-    case 'equipes': return telaEquipes(c);
-    case 'despesas': return telaDespesas(c);
-    case 'reunioes': return telaReunioes(c);
-    case 'contatos': return telaContatos(c);
-    case 'caches': return telaCaches(c);
-    case 'arquivos': return telaArquivos(c);
-    case 'som': return telaSom(c);
-    case 'luz': return telaLuz(c);
-    case 'usuarios': return telaUsuarios(c);
-    case 'kpis': return telaKpis(c);
-    default: c.innerHTML = '<p>Tela indisponível.</p>';
-  }
-}
-
-/* ============ DASHBOARD ============ */
-
-async function telaDashboard(c) {
-  try {
-    const r = await chamar('dashboard', USUARIO.ID);
-    if (!r.ok) { c.innerHTML = `<p class="msg-erro">${r.erro}</p>`; return; }
-    let html = `<h1 class="page-title">📊 Dashboard</h1>`;
-    if (!r.eventos.length) {
-      html += `<div class="card"><p>Nenhum show futuro cadastrado.</p></div>`;
-    } else {
-      html += `<div class="grid grid-2">`;
-      r.eventos.forEach(e => {
-        const horarios = (e.MinhaEquipe||[]).map(m =>
-          `<span><b>Equipe ${m.Equipe}:</b> Saída ${m.Saída||'-'} | Montagem ${m.Montagem_Inicio||'-'}–${m.Montagem_Fim||'-'}</span>`
-        ).join('');
-        html += `
-          <div class="card evento-card">
-            <h3>${e.Cidade} — ${e.Local}</h3>
-            <div class="meta"><i class="fa-solid fa-calendar"></i> ${e.Data}</div>
-            <div class="horarios">
-              <span><b>Evento:</b> ${e.Horário_Início_Evento||'-'}</span>
-              <span><b>Acústico:</b> ${e.Horário_Show_Acústico||'-'}</span>
-              <span><b>Banda:</b> ${e.Horário_Show_Banda||'-'}</span>
-            </div>
-            <div class="horarios">${horarios}</div>
-          </div>`;
-      });
-      html += `</div>`;
+    .loader-logo {
+      font-size: 4rem;
+      margin-bottom: 20px;
+      animation: pulse 1.6s ease-in-out infinite;
     }
-    c.innerHTML = html;
-  } catch(e) { c.innerHTML = `<p class="msg-erro">Erro: ${e.message}</p>`; }
-}
+    .loader-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: .5px;
+      margin-bottom: 8px;
+    }
+    .loader-sub {
+      font-size: .9rem;
+      opacity: .8;
+      margin-bottom: 28px;
+    }
+    .loader-spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid rgba(255,255,255,.25);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
 
-/* ============ AGENDA ============ */
+    /* ===== IFRAME ===== */
+    #app-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #fff;
+      opacity: 0;
+      transition: opacity .3s ease;
+    }
+    #app-frame.ready {
+      opacity: 1;
+    }
 
-async function telaAgenda(c) {
-  const podeEditar = ['master','produtor_evento'].includes(USUARIO.Perfil);
-  let html = `<h1 class="page-title">📅 Agenda</h1>
-    <div class="card">
-      <div class="grid grid-2">
-        <div class="form-group"><label>Mês (AAAA-MM)</label><input id="f-mes" type="month"></div>
-        <div class="form-group"><label>Status</label>
-          <select id="f-status"><option value="">Todos</option>
-          <option>Confirmado</option><option>Pendente</option><option>Cancelado</option></select>
-        </div>
-        <div class="form-group"><label>Cidade</label><input id="f-cidade" placeholder="Filtrar por cidade"></div>
-        <div class="form-group" style="display:flex;align-items:flex-end">
-          <button class="btn btn-primary-sm" id="btn-filtrar">Filtrar</button>
-        </div>
-      </div>
-    </div>`;
-  if (podeEditar) {
-    html += `<div class="card">
-      <h3>➕ Novo Evento</h3>
-      <div class="grid grid-2">
-        <div class="form-group"><label>Data</label><input type="date" id="e-data"></div>
-        <div class="form-group"><label>Cidade</label><input id="e-cidade"></div>
-        <div class="form-group"><label>Local</label><input id="e-local"></div>
-        <div class="form-group"><label>Endereço</label><input id="e-end"></div>
-        <div class="form-group"><label>CEP</label><input id="e-cep"></div>
-        <div class="form-group"><label>Horário Início Evento</label><input id="e-hi" type="time"></div>
-        <div class="form-group"><label>Horário Acústico</label><input id="e-ha" type="time"></div>
-        <div class="form-group"><label>Horário Banda</label><input id="e-hb" type="time"></div>
-        <div class="form-group"><label>Cachê Total</label><input id="e-cache" type="number"></div>
-        <div class="form-group"><label>Status</label>
-          <select id="e-status"><option>Confirmado</option><option>Pendente</option><option>Cancelado</option></select>
-        </div>
-      </div>
-      <button class="btn btn-primary-sm" id="btn-criar-evento">Criar Evento</button>
-    </div>`;
-  }
-  html += `<div id="lista-eventos"></div>`;
-  c.innerHTML = html;
+    /* ===== FALLBACK ===== */
+    #fallback {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #1F3864 0%, #2E75B6 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 9998;
+    }
+    #fallback.show {
+      display: flex;
+    }
+    #fallback h1 {
+      font-size: 1.8rem;
+      margin-bottom: 12px;
+    }
+    #fallback p {
+      font-size: 1rem;
+      opacity: .9;
+      max-width: 480px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    #fallback a {
+      display: inline-block;
+      background: #fff;
+      color: #1F3864;
+      padding: 14px 28px;
+      border-radius: 12px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1rem;
+      box-shadow: 0 6px 20px rgba(0,0,0,.25);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    #fallback a:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(0,0,0,.35);
+    }
+    #fallback a:active {
+      transform: translateY(0);
+    }
+    #fallback .hint {
+      margin-top: 20px;
+      font-size: .8rem;
+      opacity: .7;
+    }
 
-  async function carregar(filtros) {
-    const r = await chamar('listarEventos', filtros || {});
-    if (!r.ok) { document.getElementById('lista-eventos').innerHTML = `<p class="msg-erro">${r.erro}</p>`; return; }
-    let evHtml = `<div class="grid grid-2">`;
-    r.eventos.forEach(e => {
-      evHtml += `
-        <div class="card evento-card">
-          <h3>${e.Cidade||''} — ${e.Local||''}</h3>
-          <div class="meta"><b>Data:</b> ${e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '-'}</div>
-          <div class="meta"><b>Status:</b> ${e.Status||''}</div>
-          <div class="horarios">
-            <span>Início: ${e['Horário_Início_Evento']||'-'}</span>
-            <span>Acústico: ${e['Horário_Show_Acústico']||'-'}</span>
-            <span>Banda: ${e['Horário_Show_Banda']||'-'}</span>
-          </div>
-          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-outline" onclick="addGoogleCalendar('${e.ID_Evento}')">📆 Google Calendar</button>
-            <button class="btn btn-outline" onclick="baixarICS('${e.ID_Evento}')">📥 .ics</button>
-          </div>
-        </div>`;
-    });
-    evHtml += `</div>`;
-    document.getElementById('lista-eventos').innerHTML = evHtml;
-  }
+    /* ===== BOTÃO FLUTUANTE (abrir em nova aba) ===== */
+    #open-external {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 9997;
+      background: rgba(255,255,255,.95);
+      color: #1F3864;
+      border: none;
+      border-radius: 50%;
+      width: 46px;
+      height: 46px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,.3);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    #open-external.show {
+      display: flex;
+    }
+    #open-external:hover {
+      transform: scale(1.08);
+      box-shadow: 0 6px 18px rgba(0,0,0,.4);
+    }
 
-  document.getElementById('btn-filtrar').addEventListener('click', () => {
-    carregar({
-      mes: document.getElementById('f-mes').value,
-      status: document.getElementById('f-status').value,
-      cidade: document.getElementById('f-cidade').value
-    });
-  });
+    /* ===== BOTÃO "TENTAR NOVAMENTE" (dentro do fallback) ===== */
+    #retry-btn {
+      margin-top: 10px;
+      background: transparent;
+      color: #fff;
+      border: 1.5px solid rgba(255,255,255,.5);
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: .9rem;
+      transition: background .15s ease;
+    }
+    #retry-btn:hover {
+      background: rgba(255,255,255,.15);
+    }
 
-  if (podeEditar) {
-    document.getElementById('btn-criar-evento').addEventListener('click', async () => {
-      const r = await chamar('criarEvento', {
-        Data: document.getElementById('e-data').value,
-        Cidade: document.getElementById('e-cidade').value,
-        Local: document.getElementById('e-local').value,
-        Endereço: document.getElementById('e-end').value,
-        CEP: document.getElementById('e-cep').value,
-        'Horário_Início_Evento': document.getElementById('e-hi').value,
-        'Horário_Show_Acústico': document.getElementById('e-ha').value,
-        'Horário_Show_Banda': document.getElementById('e-hb').value,
-        'Cachê_Total': document.getElementById('e-cache').value,
-        Status: document.getElementById('e-status').value,
-        Observações: ''
-      });
-      if (r.ok) { alert('Evento criado!'); carregar(); }
-      else alert('Erro: ' + r.erro);
-    });
-  }
+    /* ===== RESPONSIVO ===== */
+    @media (max-width: 480px) {
+      .loader-logo { font-size: 3rem; }
+      .loader-title { font-size: 1.3rem; }
+      #fallback h1 { font-size: 1.4rem; }
+      #fallback p { font-size: .95rem; }
+    }
 
-  carregar();
-}
+    @media (prefers-reduced-motion: reduce) {
+      .loader-logo { animation: none; }
+      .loader-spinner { animation: none; border-top-color: rgba(255,255,255,.25); }
+      #app-frame, #loader { transition: none; }
+    }
+  </style>
+</head>
+<body>
 
-async function addGoogleCalendar(idEvento) {
-  const r = await chamar('sincronizarGoogleCalendar', idEvento);
-  if (r.ok) alert('Evento adicionado ao Google Calendar!');
-  else alert('Erro: ' + r.erro);
-}
+  <!-- ============ LOADER ============ -->
+  <div id="loader" role="status" aria-live="polite" aria-label="Carregando aplicativo">
+    <div class="loader-logo">🎸</div>
+    <div class="loader-title">Agenda Banda</div>
+    <div class="loader-sub">Carregando aplicativo...</div>
+    <div class="loader-spinner"></div>
+  </div>
 
-async function baixarICS(idEvento) {
-  const r = await chamar('gerarICS', idEvento);
-  if (!r.ok) { alert('Erro: ' + r.erro); return; }
-  const blob = new Blob([r.ics], {type: 'text/calendar'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `show_${idEvento}.ics`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+  <!-- ============ IFRAME COM O WEB APP ============ -->
+  <iframe
+    id="app-frame"
+    title="Agenda Banda — Aplicativo"
+    src="https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec"
+    allow="clipboard-write; clipboard-read; fullscreen; accelerometer; camera; encrypted-media; gyroscope; microphone; midi; payment; picture-in-picture; publickey-credentials-get; screen-wake-lock; serial; usb; web-share; xr-spatial-tracking"
+    referrerpolicy="no-referrer-when-downgrade"
+    allowfullscreen>
+  </iframe>
 
-/* ============ EQUIPES ============ */
-
-async function telaEquipes(c) {
-  let html = `<h1 class="page-title">👥 Equipes</h1>
-    <div class="card">
-      <div class="form-group"><label>Selecione o Evento</label>
-        <select id="eq-evento"></select>
-      </div>
+  <!-- ============ FALLBACK SE IFRAME FALHAR ============ -->
+  <div id="fallback" role="alert">
+    <h1>🎸 Agenda Banda</h1>
+    <p>
+      Não foi possível carregar o aplicativo aqui (talvez seu navegador
+      esteja bloqueando iframes). Use o botão abaixo para abrir
+      diretamente no Google Apps Script.
+    </p>
+    <a id="direct-link"
+       href="https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec"
+       target="_blank"
+       rel="noopener noreferrer">
+      Abrir aplicativo
+    </a>
+    <button id="retry-btn" type="button">Tentar novamente</button>
+    <div class="hint">
+      Dica: adicione este site à tela inicial para acesso rápido.
     </div>
-    <div id="eq-area"></div>`;
-  c.innerHTML = html;
-  const evs = await chamar('listarEventos', {});
-  const sel = document.getElementById('eq-evento');
-  sel.innerHTML = evs.eventos.map(e =>
-    `<option value="${e.ID_Evento}">${e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : ''} — ${e.Cidade}</option>`).join('');
-  sel.addEventListener('change', () => montarEquipes(sel.value));
-  if (evs.eventos.length) montarEquipes(evs.eventos[0].ID_Evento);
-}
+  </div>
 
-async function montarEquipes(idEvento) {
-  const area = document.getElementById('eq-area');
-  const users = await chamar('listarUsuarios');
-  const eq = await chamar('listarEquipes', idEvento);
-  const equipes = eq.equipes || {};
-  const usados = {};
-  Object.keys(equipes).forEach(k => equipes[k].forEach(m => usados[m['Músico_ID']] = k));
+  <!-- ============ BOTÃO "ABRIR EM NOVA ABA" ============ -->
+  <button id="open-external"
+          type="button"
+          title="Abrir em nova aba"
+          aria-label="Abrir em nova aba"
+          onclick="window.open('https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec', '_blank', 'noopener,noreferrer')">
+    ⤢
+  </button>
 
-  let html = '';
-  ['1','2','3'].forEach(num => {
-    const lista = equipes[num] || [];
-    html += `<div class="card">
-      <h3><span class="eq-badge">${num}</span> Equipe ${num} ${num==='1'?'(obrigatória)':'(opcional)'}</h3>
-      <div class="form-group"><label>Horário de Saída</label>
-        <input type="time" id="eq${num}-saida" value="${lista[0]?lista[0]['Horário_Saída']:''}"></div>
-      <div class="form-group"><label>Montagem Início</label>
-        <input type="time" id="eq${num}-mi" value="${lista[0]?lista[0]['Horário_Montagem_Início']:''}"></div>
-      <div class="form-group"><label>Montagem Fim</label>
-        <input type="time" id="eq${num}-mf" value="${lista[0]?lista[0]['Horário_Montagem_Fim']:''}"></div>
-      <div class="form-group"><label>Músicos</label>
-        <select id="eq${num}-add">
-          <option value="">-- selecione --</option>
-          ${users.usuarios.filter(u => !usados[u.ID] || usados[u.ID]===num).map(u =>
-            `<option value="${u.ID}">${u.Nome} (${u.Perfil})</option>`).join('')}
-        </select>
-      </div>
-      <div id="eq${num}-lista">
-        ${lista.map(m => `<span class="musico-chip">${m.Nome}
-          <button onclick="removerMusicoEq('${idEvento}','${num}','${m['Músico_ID']}')">×</button></span>`).join('')}
-      </div>
-      <button class="btn btn-primary-sm" onclick="salvarEquipeUI('${idEvento}','${num}')">Salvar Equipe ${num}</button>
-    </div>`;
-  });
-  area.innerHTML = html;
-}
+  <!-- ============ SCRIPT DE ORQUESTRAÇÃO ============ -->
+  <script>
+    (function () {
+      'use strict';
 
-async function salvarEquipeUI(idEvento, num) {
-  const add = document.getElementById(`eq${num}-add`).value;
-  const eq = await chamar('listarEquipes', idEvento);
-  const lista = (eq.equipes[num] || []).map(m => m['Músico_ID']);
-  if (add && !lista.includes(add)) lista.push(add);
-  const r = await chamar('salvarEquipe', idEvento, num, lista, {
-    'Horário_Saída': document.getElementById(`eq${num}-saida`).value,
-    'Horário_Montagem_Início': document.getElementById(`eq${num}-mi`).value,
-    'Horário_Montagem_Fim': document.getElementById(`eq${num}-mf`).value
-  });
-  if (r.ok) { alert('Equipe salva!'); montarEquipes(idEvento); }
-  else alert('Erro: ' + r.erro);
-}
+      var WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
 
-async function removerMusicoEq(idEvento, num, musicoID) {
-  const eq = await chamar('listarEquipes', idEvento);
-  const lista = (eq.equipes[num] || []).map(m => m['Músico_ID']).filter(id => id !== musicoID);
-  await chamar('salvarEquipe', idEvento, num, lista, {
-    'Horário_Saída': document.getElementById(`eq${num}-saida`).value,
-    'Horário_Montagem_Início': document.getElementById(`eq${num}-mi`).value,
-    'Horário_Montagem_Fim': document.getElementById(`eq${num}-mf`).value
-  });
-  montarEquipes(idEvento);
-}
+      var iframe   = document.getElementById('app-frame');
+      var loader   = document.getElementById('loader');
+      var fallback = document.getElementById('fallback');
+      var openBtn  = document.getElementById('open-external');
+      var retryBtn = document.getElementById('retry-btn');
 
-/* ============ DESPESAS ============ */
+      var carregou  = false;
+      var timeoutId = null;
 
-async function telaDespesas(c) {
-  c.innerHTML = `<h1 class="page-title">💰 Despesas</h1>
-    <div class="card">
-      <div class="form-group"><label>Evento</label><select id="desp-evento"></select></div>
-      <div class="grid grid-2">
-        <div class="form-group"><label>CEP Origem</label><input id="desp-cep-o" placeholder="00000-000"></div>
-        <div class="form-group"><label>CEP Destino</label><input id="desp-cep-d" placeholder="00000-000"></div>
-      </div>
-      <button class="btn btn-primary-sm" id="btn-calc-desp">Calcular Despesas</button>
-      <div id="desp-result" style="margin-top:16px"></div>
-    </div>`;
-  const evs = await chamar('listarEventos', {});
-  const sel = document.getElementById('desp-evento');
-  sel.innerHTML = evs.eventos.map(e =>
-    `<option value="${e.ID_Evento}">${e.Data?new Date(e.Data).toLocaleDateString('pt-BR'):''} — ${e.Cidade} (CEP: ${e.CEP||'-'})</option>`).join('');
-  sel.addEventListener('change', () => {
-    const ev = evs.eventos.find(x => x.ID_Evento === sel.value);
-    if (ev) document.getElementById('desp-cep-d').value = ev.CEP || '';
-  });
-  document.getElementById('btn-calc-desp').addEventListener('click', async () => {
-    const r = await chamar('calcularDespesas',
-      document.getElementById('desp-cep-o').value,
-      document.getElementById('desp-cep-d').value,
-      sel.value);
-    if (!r.ok) { document.getElementById('desp-result').innerHTML = `<p class="msg-erro">${r.erro}</p>`; return; }
-    document.getElementById('desp-result').innerHTML = `
-      <div class="card">
-        <h4>Resultado</h4>
-        <p><b>Distância estimada:</b> ${r.distancia.toFixed(1)} km</p>
-        <p><b>Gasolina:</b> R$ ${r.gasolina}</p>
-        <p><b>Pedágio:</b> R$ ${r.pedagio}</p>
-        <p><b>Hotel:</b> R$ ${r.hotel}</p>
-        <p><b>Total:</b> R$ ${r.total}</p>
-      </div>`;
-  });
-}
-
-/* ============ REUNIÕES / CONTRATOS ============ */
-
-async function telaReunioes(c) {
-  c.innerHTML = `<h1 class="page-title">📝 Reuniões / Contratos</h1>
-    <div class="card">
-      <div class="form-group"><label>Evento</label><select id="reun-evento"></select></div>
-      <div class="form-group"><label>Título</label><input id="reun-titulo" placeholder="Título da reunião/contrato"></div>
-      <div class="banner-placeholder">[ Banner de cabeçalho — reservado ]</div>
-      <div class="editor-toolbar">
-        <button onclick="execCmd('bold')"><b>B</b></button>
-        <button onclick="execCmd('italic')"><i>I</i></button>
-        <button onclick="execCmd('insertUnorderedList')">• Lista</button>
-        <button onclick="execCmd('insertOrderedList')">1. Lista</button>
-        <button onclick="execCmd('formatBlock','<h2>')">H2</button>
-        <button onclick="execCmd('formatBlock','<h3>')">H3</button>
-        <button onclick="window.print()">🖨 Imprimir A4</button>
-      </div>
-      <div class="editor-content" id="editor" contenteditable="true"></div>
-      <button class="btn btn-primary-sm" id="btn-salvar-reuniao" style="margin-top:12px">Salvar</button>
-    </div>
-    <div id="lista-reunioes"></div>`;
-  const evs = await chamar('listarEventos', {});
-  const sel = document.getElementById('reun-evento');
-  sel.innerHTML = evs.eventos.map(e =>
-    `<option value="${e.ID_Evento}">${e.Data?new Date(e.Data).toLocaleDateString('pt-BR'):''} — ${e.Cidade}</option>`).join('');
-  sel.addEventListener('change', () => carregarReunioes(sel.value));
-  document.getElementById('btn-salvar-reuniao').addEventListener('click', async () => {
-    const html = document.getElementById('editor').innerHTML;
-    const r = await chamar('salvarReuniao', sel.value, html, document.getElementById('reun-titulo').value, USUARIO.Nome);
-    if (r.ok) { alert('Salvo!'); carregarReunioes(sel.value); }
-    else alert('Erro: ' + r.erro);
-  });
-  if (evs.eventos.length) carregarReunioes(evs.eventos[0].ID_Evento);
-}
-
-function execCmd(cmd, val) { document.execCommand(cmd, false, val || null); }
-
-async function carregarReunioes(idEvento) {
-  const r = await chamar('listarReunioes', idEvento);
-  const el = document.getElementById('lista-reunioes');
-  if (!r.ok || !r.reunioes.length) { el.innerHTML = `<div class="card"><p>Nenhuma reunião cadastrada.</p></div>`; return; }
-  el.innerHTML = r.reunioes.map(x => `
-    <div class="card">
-      <h4>${x.Título}</h4>
-      <p><small>${x.Data} — ${x.Autor}</small></p>
-      <div>${x.Conteúdo_HTML}</div>
-    </div>`).join('');
-}
-
-/* ============ CONTATOS ============ */
-
-async function telaContatos(c) {
-  const r = await chamar('listarContatos', USUARIO.Perfil, USUARIO.ID);
-  if (!r.ok) { c.innerHTML = `<p class="msg-erro">${r.erro}</p>`; return; }
-  let html = `<h1 class="page-title">📇 Contatos</h1>`;
-  html += `<div class="card"><h3>Músicos</h3>`;
-  html += (r.contatos||[]).map(x =>
-    `<p><b>${x.Nome}</b> — ${x.Telefone||'-'} — ${x.Email||'-'}</p>`).join('');
-  html += `</div>`;
-  if (r.subs) {
-    html += `<div class="card"><h3>Subs</h3>`;
-    html += r.subs.map(x =>
-      `<p><b>${x.Nome}</b> (${x.Instrumento}) — ${x.Telefone||'-'} — ${x.Email||'-'}</p>`).join('');
-    html += `</div>`;
-  }
-  c.innerHTML = html;
-}
-
-/* ============ CACHÊS ============ */
-
-async function telaCaches(c) {
-  c.innerHTML = `<h1 class="page-title">💵 Cachês</h1>
-    <div class="card">
-      <div class="form-group"><label>Evento</label><select id="cac-evento"></select></div>
-      <div id="cac-area"></div>
-    </div>`;
-  const evs = await chamar('listarEventos', {});
-  const sel = document.getElementById('cac-evento');
-  sel.innerHTML = evs.eventos.map(e =>
-    `<option value="${e.ID_Evento}">${e.Data?new Date(e.Data).toLocaleDateString('pt-BR'):''} — ${e.Cidade}</option>`).join('');
-  sel.addEventListener('change', () => carregarGanhos(sel.value));
-  if (evs.eventos.length) carregarGanhos(evs.eventos[0].ID_Evento);
-}
-
-async function carregarGanhos(idEvento) {
-  const r = await chamar('calcularGanhos', idEvento);
-  const el = document.getElementById('cac-area');
-  if (!r.ok) { el.innerHTML = `<p class="msg-erro">${r.erro}</p>`; return; }
-  let html = `<table style="width:100%;border-collapse:collapse">
-    <tr style="background:#1F3864;color:#fff"><th style="padding:8px">Nome</th><th style="padding:8px">Valor</th></tr>`;
-  Object.entries(r.ganhos).forEach(([n,v]) => {
-    html += `<tr><td style="padding:8px;border-bottom:1px solid #eee">${n}</td><td style="padding:8px;border-bottom:1px solid #eee">R$ ${v.toFixed(2)}</td></tr>`;
-  });
-  html += `<tr><td style="padding:8px;font-weight:700">Total</td><td style="padding:8px;font-weight:700">R$ ${r.total.toFixed(2)}</td></tr></table>`;
-  el.innerHTML = html;
-}
-
-/* ============ ARQUIVOS ============ */
-
-async function telaArquivos(c) {
-  c.innerHTML = `<h1 class="page-title">☁️ Arquivos</h1>
-    <div class="card">
-      <div class="form-group"><label>Evento</label><select id="arq-evento"></select></div>
-      <div class="form-group"><label>Arquivo</label><input type="file" id="arq-file"></div>
-      <button class="btn btn-primary-sm" id="btn-upload">Enviar</button>
-    </div>
-    <div id="arq-lista"></div>`;
-  const evs = await chamar('listarEventos', {});
-  const sel = document.getElementById('arq-evento');
-  sel.innerHTML = evs.eventos.map(e =>
-    `<option value="${e.ID_Evento}">${e.Data?new Date(e.Data).toLocaleDateString('pt-BR'):''} — ${e.Cidade}</option>`).join('');
-  sel.addEventListener('change', () => listarArquivosUI(sel.value));
-  document.getElementById('btn-upload').addEventListener('click', async () => {
-    const f = document.getElementById('arq-file').files[0];
-    if (!f) { alert('Selecione um arquivo'); return; }
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const base64 = reader.result.split(',')[1];
-      const r = await chamar('uploadArquivo', base64, f.name, sel.value, USUARIO.Nome);
-      if (r.ok) { alert('Enviado!'); listarArquivosUI(sel.value); }
-      else alert('Erro: ' + r.erro);
-    };
-    reader.readAsDataURL(f);
-  });
-  if (evs.eventos.length) listarArquivosUI(evs.eventos[0].ID_Evento);
-}
-
-async function listarArquivosUI(idEvento) {
-  const r = await chamar('listarArquivos', idEvento);
-  const el = document.getElementById('arq-lista');
-  if (!r.ok || !r.arquivos.length) { el.innerHTML = `<div class="card"><p>Nenhum arquivo.</p></div>`; return; }
-  el.innerHTML = `<div class="card">` + r.arquivos.map(a =>
-    `<p><a href="${a.URL_Drive}" target="_blank">${a.Nome_Arquivo}</a> — <small>${a.Autor}</small></p>`).join('') + `</div>`;
-}
-
-/* ============ MESA DE SOM ============ */
-
-async function telaSom(c) {
-  const somenteLeitura = USUARIO.Perfil === 'roadie';
-  const r = await chamar('listarCanaisSom');
-  let html = `<h1 class="page-title">🎛️ Mapa de Som — PreSonus StudioLive 32R</h1>
-    <div class="card">
-      <h3>Canais de Entrada (1 a 32)</h3>
-      <div id="canais-som"></div>
-    </div>
-    <div class="card">
-      <h3>Saídas de Retorno (Aux/Mix)</h3>
-      <div id="retornos-som"></div>
-    </div>`;
-  c.innerHTML = html;
-  const areaC = document.getElementById('canais-som');
-  const existentes = {};
-  (r.canais||[]).forEach(x => existentes[x.Canal] = x);
-  for (let i=1; i<=32; i++) {
-    const ex = existentes[i] || {};
-    areaC.innerHTML += `
-      <div class="canal-linha">
-        <div class="canal-num">Canal ${i}</div>
-        <input placeholder="Instrumento" id="som-inst-${i}" value="${ex.Instrumento||''}" ${somenteLeitura?'disabled':''}>
-        <select id="som-cabo-${i}" ${somenteLeitura?'disabled':''}>
-          <option value="XLR" ${ex.Tipo_Cabo==='XLR'?'selected':''}>XLR</option>
-          <option value="P10" ${ex.Tipo_Cabo==='P10'?'selected':''}>P10</option>
-        </select>
-        <input placeholder="Observação" id="som-obs-${i}" value="${ex.Observação||''}" ${somenteLeitura?'disabled':''}>
-      </div>`;
-  }
-  if (!somenteLeitura) {
-    const btn = document.createElement('button');
-    btn.className = 'btn btn-primary-sm';
-    btn.style.marginTop = '12px';
-    btn.textContent = 'Salvar Canais';
-    btn.onclick = async () => {
-      for (let i=1; i<=32; i++) {
-        const inst = document.getElementById(`som-inst-${i}`).value;
-        const cabo = document.getElementById(`som-cabo-${i}`).value;
-        const obs = document.getElementById(`som-obs-${i}`).value;
-        if (inst || obs) await chamar('salvarCanalSom', i, inst, cabo, obs);
+      /**
+       * Exibe o iframe e some com o loader.
+       */
+      function mostrarApp() {
+        if (carregou) return;
+        carregou = true;
+        if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
+        iframe.classList.add('ready');
+        loader.classList.add('hidden');
+        fallback.classList.remove('show');
+        openBtn.classList.add('show');
+        // Remove o loader do DOM após a transição
+        setTimeout(function () {
+          if (loader && loader.parentNode) {
+            loader.parentNode.removeChild(loader);
+          }
+        }, 500);
       }
-      alert('Canais salvos!');
-    };
-    areaC.appendChild(btn);
-  }
-}
 
-/* ============ MAPA DE LUZ ============ */
+      /**
+       * Exibe o fallback (iframe bloqueado / falhou).
+       */
+      function mostrarFallback() {
+        if (carregou) return;
+        if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
+        loader.classList.add('hidden');
+        fallback.classList.add('show');
+        openBtn.classList.add('show');
+      }
 
-async function telaLuz(c) {
-  const somenteLeitura = USUARIO.Perfil === 'roadie';
-  c.innerHTML = `<h1 class="page-title">💡 Mapa de Palco — Iluminação</h1>
-    <div class="card">
-      <div class="form-group"><label>Evento</label><select id="luz-evento"></select></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <button class="btn btn-primary-sm" onclick="adicionarLuz('strobe')">+ Strobe</button>
-        <button class="btn btn-primary-sm" onclick="adicionarLuz('moving')">+ Moving</button>
-        <button class="btn btn-primary-sm" onclick="adicionarLuz('espelho')">+ Espelho</button>
-        <button class="btn btn-primary-sm" onclick="adicionarLuz('painel')">+ Painel LED</button>
-        <button class="btn btn-success" onclick="salvarMapaLuzUI()">Salvar Layout</button>
-      </div>
-      <div id="mapa-luz" class="mapa-palco"></div>
-    </div>`;
-  const evs = await chamar('listarEventos', {});
-  const sel = document.getElementById('luz-evento');
-  sel.innerHTML = evs.eventos.map(e =>
-    `<option value="${e.ID_Evento}">${e.Data?new Date(e.Data).toLocaleDateString('pt-BR'):''} — ${e.Cidade}</option>`).join('');
-  sel.addEventListener('change', () => carregarMapaLuz(sel.value));
-  if (evs.eventos.length) carregarMapaLuz(evs.eventos[0].ID_Evento);
-}
+      /**
+       * Detecta se o navegador está bloqueando iframes de terceiros
+       * (ex.: cookies de terceiros desativados, extensões de privacidade).
+       * Infelizmente não é possível ler o conteúdo cross-origin,
+       * então usamos timeout como heurística principal.
+       */
+      function checarBloqueioDeIframe() {
+        // Heurística 1: user agent de WebViews conhecidos que bloqueiam iframes
+        var ua = navigator.userAgent || '';
+        var webviewProblematico =
+          /FBAN|FBAV|Instagram|Line\/|WhatsApp|Twitter|LinkedInApp/i.test(ua);
+        if (webviewProblematico) {
+          // Ainda tentamos carregar; só mostramos o fallback se o onload
+          // não disparar em tempo hábil.
+          return;
+        }
+      }
 
-const LUZ_ITENS = [];
+      // 1) Se o iframe carregar com sucesso, mostramos o app
+      iframe.addEventListener('load', function () {
+        // Pequeno delay para garantir que o GAS renderizou o HTML
+        setTimeout(mostrarApp, 150);
+      });
 
-async function carregarMapaLuz(idEvento) {
-  const r = await chamar('carregarMapaLuz', idEvento);
-  LUZ_ITENS.length = 0;
-  (r.itens||[]).forEach(i => LUZ_ITENS.push({...i}));
-  desenharMapaLuz();
-}
+      // 2) Se o iframe der erro (raro, mas acontece), mostra fallback
+      iframe.addEventListener('error', function () {
+        mostrarFallback();
+      });
 
-function adicionarLuz(tipo) {
-  const id = 'item_' + Date.now() + Math.floor(Math.random()*1000);
-  LUZ_ITENS.push({ ID_Item: id, Tipo: tipo, X: 100, Y: 100, 'Rotações': 0, Cor: '#FFFFFF' });
-  desenharMapaLuz();
-}
+      // 3) Timeout de segurança: se em 15s o iframe não carregou, mostra fallback
+      timeoutId = setTimeout(function () {
+        if (!carregou) {
+          mostrarFallback();
+        }
+      }, 15000);
 
-function desenharMapaLuz() {
-  const mapa = document.getElementById('mapa-luz');
-  if (!mapa) return;
-  mapa.innerHTML = '';
-  LUZ_ITENS.forEach(it => {
-    const div = document.createElement('div');
-    div.className = 'item-luz ' + it.Tipo;
-    div.style.left = (it.X || 100) + 'px';
-    div.style.top = (it.Y || 100) + 'px';
-    div.style.transform = `rotate(${it['Rotações']||0}deg)`;
-    div.innerHTML = it.Tipo === 'strobe' ? '⚡' :
-                    it.Tipo === 'moving' ? '🔦' :
-                    it.Tipo === 'espelho' ? '🪩' : '🖥️';
-    div.title = it.Tipo;
-    fazerArrastavel(div, it);
-    mapa.appendChild(div);
-  });
-}
+      // 4) Botão "Tentar novamente" recarrega o iframe
+      retryBtn.addEventListener('click', function () {
+        carregou = false;
+        fallback.classList.remove('show');
+        loader.classList.remove('hidden');
+        iframe.classList.remove('ready');
+        // Força reload do iframe (cache-buster)
+        iframe.src = WEBAPP_URL + '?t=' + Date.now();
+        timeoutId = setTimeout(function () {
+          if (!carregou) mostrarFallback();
+        }, 15000);
+      });
 
-function fazerArrastavel(el, item) {
-  let ox = 0, oy = 0;
-  el.addEventListener('mousedown', e => {
-    ox = e.clientX - el.offsetLeft;
-    oy = e.clientY - el.offsetTop;
-    document.onmousemove = ev => {
-      item.X = ev.clientX - ox;
-      item.Y = ev.clientY - oy;
-      el.style.left = item.X + 'px';
-      el.style.top = item.Y + 'px';
-    };
-    document.onmouseup = () => { document.onmousemove = null; document.onmouseup = null; };
-  });
-}
+      // 5) Se a página ficar visível novamente (usuário voltou de outra aba),
+      //    garante que o estado visual está correto.
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && carregou) {
+          iframe.classList.add('ready');
+          loader.classList.add('hidden');
+        }
+      });
 
-async function salvarMapaLuzUI() {
-  const idEvento = document.getElementById('luz-evento').value;
-  const r = await chamar('salvarMapaLuz', idEvento, JSON.stringify(LUZ_ITENS));
-  if (r.ok) alert('Mapa salvo!');
-  else alert('Erro: ' + r.erro);
-}
+      // 6) Ajuste para iOS Safari (evita bug de altura em iframes)
+      function ajustarAltura() {
+        var vh = window.innerHeight;
+        document.documentElement.style.setProperty('--vh', vh + 'px');
+      }
+      ajustarAltura();
+      window.addEventListener('resize', ajustarAltura);
+      window.addEventListener('orientationchange', function () {
+        setTimeout(ajustarAltura, 200);
+      });
 
-/* ============ USUÁRIOS (ADMIN) ============ */
+      // 7) Detecta WebViews problemáticos e antecipa o fallback
+      checarBloqueioDeIframe();
 
-async function telaUsuarios(c) {
-  c.innerHTML = `<h1 class="page-title">🛡️ Usuários</h1>
-    <div class="card">
-      <h3>Novo Usuário</h3>
-      <div class="grid grid-2">
-        <div class="form-group"><label>Nome</label><input id="u-nome"></div>
-        <div class="form-group"><label>CPF</label><input id="u-cpf"></div>
-        <div class="form-group"><label>Perfil</label>
-          <select id="u-perfil">
-            <option>musico</option><option>produtor_evento</option>
-            <option>produtor_musical</option><option>tecnico_som</option>
-            <option>tecnico_luz</option><option>roadie</option><option>master</option>
-          </select></div>
-        <div class="form-group"><label>Email</label><input id="u-email"></div>
-        <div class="form-group"><label>Telefone</label><input id="u-tel"></div>
-        <div class="form-group"><label>Cachê</label><input id="u-cache" type="number" value="0"></div>
-      </div>
-      <button class="btn btn-primary-sm" id="btn-criar-user">Criar Usuário</button>
-    </div>
-    <div id="lista-users"></div>`;
-  const r = await chamar('listarUsuarios');
-  document.getElementById('lista-users').innerHTML = `<div class="card">` +
-    r.usuarios.map(u => `<p><b>${u.Nome}</b> (${u.Perfil}) — CPF: ${u.CPF} — Email: ${u.Email||'-'}</p>`).join('') +
-    `</div>`;
-  document.getElementById('btn-criar-user').addEventListener('click', async () => {
-    const dados = {
-      Nome: document.getElementById('u-nome').value,
-      CPF: document.getElementById('u-cpf').value,
-      Perfil: document.getElementById('u-perfil').value,
-      Email: document.getElementById('u-email').value,
-      Telefone: document.getElementById('u-tel').value,
-      'Cachê': parseFloat(document.getElementById('u-cache').value || 0)
-    };
-    const resp = await chamar('criarUsuario', dados);
-    if (resp.ok) { alert('Usuário criado! Senha padrão: reprise123'); carregarTela('usuarios'); }
-    else alert('Erro: ' + resp.erro);
-  });
-}
+      // 8) Suporte a "Adicionar à tela inicial" (PWA-like)
+      //    Cria um manifest inline via Blob (não requer arquivo extra)
+      (function criarManifestInline() {
+        try {
+          var manifest = {
+            name: 'Agenda Banda',
+            short_name: 'Agenda',
+            description: 'Agenda e produção de shows da banda',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#1F3864',
+            theme_color: '#1F3864',
+            icons: [
+              {
+                src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%231F3864'/%3E%3Ctext x='50%25' y='58%25' font-size='300' text-anchor='middle'%3E🎸%3C/text%3E%3C/svg%3E",
+                sizes: '512x512',
+                type: 'image/svg+xml',
+                purpose: 'any maskable'
+              }
+            ]
+          };
+          var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = url;
+          document.head.appendChild(link);
+        } catch (e) {
+          // Silencioso — manifest é opcional
+        }
+      })();
+    })();
+  </script>
 
-/* ============ KPIs ============ */
-
-async function telaKpis(c) {
-  const r = await chamar('obterKPIs');
-  if (!r.ok) { c.innerHTML = `<p class="msg-erro">${r.erro}</p>`; return; }
-  const k = r.kpis;
-  c.innerHTML = `<h1 class="page-title">📈 KPIs do Mês</h1>
-    <div class="grid grid-4">
-      <div class="card kpi-card"><div class="valor">${k.showsNoMes}</div><div class="rotulo">Shows no Mês</div></div>
-      <div class="card kpi-card"><div class="valor">R$ ${k.cacheTotal.toFixed(2)}</div><div class="rotulo">Cachê Total</div></div>
-      <div class="card kpi-card"><div class="valor">R$ ${k.despesas.toFixed(2)}</div><div class="rotulo">Despesas</div></div>
-      <div class="card kpi-card"><div class="valor">R$ ${k.lucro.toFixed(2)}</div><div class="rotulo">Lucro</div></div>
-    </div>`;
-}
-
-/* ============ BOOT ============ */
-
-window.addEventListener('DOMContentLoaded', () => {
-  recuperarSessao();
-  document.getElementById('btn-logout').addEventListener('click', sair);
-});
-</script>
+</body>
+</html>
