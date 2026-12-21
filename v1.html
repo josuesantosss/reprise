@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agenda da Banda — Gestão de Produção</title>
+
+  <!-- ========================================================================
+       [BLOCO 01] ESTILOS GERAIS, RESPONSIVIDADE, PALCO PAISAGEM E IMPRESSÃO A4
+       ======================================================================== -->
   <style>
     :root {
       --cor-primaria: #1F3864;
@@ -29,6 +33,7 @@
       line-height: 1.5;
     }
     .hidden { display: none !important; }
+    .print-only { display: none; }
 
     /* LOGIN */
     .login-wrapper {
@@ -92,9 +97,9 @@
       color: #E2E8F0;
       border: none;
       text-align: left;
-      padding: 13px 14px;
+      padding: 12px 14px;
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -122,7 +127,7 @@
       top: 0;
       z-index: 900;
     }
-    .content-container { padding: 22px; max-width: 1280px; width: 100%; margin: 0 auto; }
+    .content-container { padding: 22px; max-width: 1360px; width: 100%; margin: 0 auto; }
 
     /* CARDS E GRIDS */
     .card {
@@ -135,7 +140,8 @@
     }
     .card h3 { margin-bottom: 14px; color: var(--cor-primaria); }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
 
     /* FORMULÁRIOS E BOTÕES */
     .form-group { margin-bottom: 12px; text-align: left; }
@@ -181,7 +187,7 @@
 
     /* TABELAS */
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.91rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--cor-borda); text-align: left; }
     th { background: var(--cor-primaria); color: #FFF; font-weight: 600; }
     tr:hover td { background: #F8FAFC; }
@@ -191,14 +197,65 @@
       display: inline-block;
       padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       font-weight: 700;
       background: #E0E7FF;
       color: var(--cor-primaria);
     }
+    .badge-ok { background: #DCFCE7; color: #166534; }
+    .badge-off { background: #FEE2E2; color: #991B1B; }
+    .badge-lock { background: #FEF3C7; color: #92400E; font-size: 0.72rem; }
     .alert { padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.9rem; text-align: left; }
     .alert-danger { background: #FEE2E2; color: #991B1B; }
     .alert-warn { background: #FEF3C7; color: #92400E; }
+    .alert-info { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+
+    /* SELEÇÃO DE EQUIPES */
+    .equipe-box-selecionados {
+      min-height: 46px;
+      padding: 8px;
+      background: #F1F5F9;
+      border: 1px dashed #94A3B8;
+      border-radius: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .chip-membro {
+      background: var(--cor-primaria);
+      color: #FFF;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .chip-membro button {
+      background: none; border: none; color: #FFF; cursor: pointer; font-weight: 700; font-size: 0.9rem;
+    }
+    .lista-usuarios-equipe {
+      max-height: 280px;
+      overflow-y: auto;
+      border: 1px solid var(--cor-borda);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .item-usuario-eq {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+    }
+    .item-usuario-eq.bloqueado { opacity: 0.5; background: #F1F5F9; cursor: not-allowed; }
 
     /* EDITOR A4 */
     .editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -220,42 +277,69 @@
     .banner-placeholder img { max-height: 110px; max-width: 100%; object-fit: contain; }
     .editor-area { min-height: 300px; outline: none; padding: 12px; border: 1px solid #E2E8F0; border-radius: 6px; }
 
-    /* PRESONUS 32R */
+    /* MAPA DE SOM */
     .mixer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px; }
     .canal-card { border: 1px solid var(--cor-borda); border-radius: 8px; padding: 10px; background: #F8FAFC; }
     .canal-header { font-weight: 700; color: var(--cor-primaria); margin-bottom: 6px; }
 
-    /* MAPA DE ILUMINAÇÃO */
-    .palco-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
-    .palco-canvas {
+    /* MAPA DE ILUMINAÇÃO — PAINEL GRANDE EM FORMATO PAISAGEM RETANGULAR */
+    .palco-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+    .palco-canvas-paisagem {
       position: relative;
       width: 100%;
-      height: 340px;
-      background: #0F172A;
-      border: 2px solid #334155;
-      border-radius: 10px;
+      aspect-ratio: 16 / 7;
+      min-height: 380px;
+      max-height: 540px;
+      background-color: #0B1220;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 40px 40px;
+      border: 3px solid #334155;
+      border-radius: 12px;
       overflow: hidden;
       user-select: none;
       touch-action: none;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.5);
     }
-    .palco-label {
+    .palco-label-topo {
       position: absolute;
-      top: 8px; left: 10px;
+      top: 10px; left: 14px;
+      color: #CBD5E1;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      background: rgba(15, 23, 42, 0.78);
+      padding: 4px 10px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .palco-faixa-base {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
       color: #94A3B8;
-      font-size: 0.76rem;
+      font-size: 0.78rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
       pointer-events: none;
     }
     .luz-item {
       position: absolute;
-      width: 38px; height: 38px;
-      margin-left: -19px; margin-top: -19px;
+      width: 44px; height: 44px;
+      margin-left: -22px; margin-top: -22px;
       border-radius: 8px;
       display: flex; align-items: center; justify-content: center;
-      font-size: 0.72rem; font-weight: 700;
+      font-size: 0.74rem; font-weight: 800;
       color: #0F172A;
       cursor: grab;
       border: 2px solid #FFF;
-      box-shadow: 0 0 12px rgba(255,255,255,0.45);
+      box-shadow: 0 0 16px rgba(255,255,255,0.5);
     }
     .luz-item.selected { outline: 3px solid #38BDF8; z-index: 10; }
 
@@ -301,31 +385,40 @@
       .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 950; }
       .main-area { margin-left: 0; }
       .content-container { padding: 14px; }
+      .palco-canvas-paisagem { min-height: 260px; }
     }
 
-    /* IMPRESSÃO A4 */
-    @page { size: A4; margin: 15mm; }
+    /* IMPRESSÃO EM FOLHA A4 (CONTRATOS E MAPA DE SOM) */
+    @page { size: A4; margin: 12mm; }
     @media print {
-      body { background: #FFF; }
-      .sidebar, .topbar, .no-print, .editor-toolbar, .sidebar-overlay { display: none !important; }
+      body { background: #FFF; color: #000; }
+      .sidebar, .topbar, .no-print, .editor-toolbar, .sidebar-overlay, .toast, .loader-overlay { display: none !important; }
       .main-area { margin-left: 0 !important; }
       .content-container { padding: 0 !important; max-width: none !important; }
       .card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
       .folha-a4 { border: none !important; padding: 0 !important; }
       .editor-area { border: none !important; padding: 0 !important; }
+      .print-only { display: block !important; }
+      .som-print-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: 8px; }
+      .som-print-table th, .som-print-table td { border: 1px solid #475569; padding: 4px 6px; color: #000; }
+      .som-print-table th { background: #1F3864 !important; color: #FFF !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .som-print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     }
   </style>
 </head>
 <body>
 
-  <!-- TELA DE LOGIN -->
+  <!-- ========================================================================
+       [BLOCO 02] ESTRUTURA HTML (LOGIN, MODAL DE SENHA E SHELL PRINCIPAL)
+       ======================================================================== -->
+
   <div id="view-login" class="login-wrapper">
     <div class="login-card">
       <div class="brand-badge">🎸</div>
       <h1 id="login-titulo-banda">Agenda da Banda</h1>
       <p class="subtitle">Gestão de shows, equipes, som, iluminação e cachês</p>
       <div id="aviso-url-gas" class="alert alert-warn hidden">
-        Configure a constante <strong>GAS_WEBAPP_URL</strong> no código do <code>index.html</code> com a URL <code>/exec</code> do seu Google Apps Script.
+        Configure a constante <strong>GAS_WEBAPP_URL</strong> no [BLOCO 03] do <code>index.html</code> com a URL <code>/exec</code> do seu Google Apps Script.
       </div>
       <form id="form-login" style="margin-top:14px;">
         <div class="form-group">
@@ -342,12 +435,11 @@
     </div>
   </div>
 
-  <!-- MODAL OBRIGATÓRIO DE TROCA DE SENHA -->
   <div id="modal-troca-senha" class="modal hidden">
     <div class="modal-content">
       <h2 style="margin-bottom:8px;">🔒 Troca Obrigatória de Senha</h2>
       <p style="font-size:0.92rem; color:#475569; margin-bottom:14px;">
-        No primeiro acesso, escolha uma nova senha pessoal com no mínimo 6 caracteres.
+        No primeiro acesso, defina uma nova senha pessoal (mínimo 6 caracteres).
       </p>
       <form id="form-troca-senha">
         <div class="form-group">
@@ -363,11 +455,10 @@
     </div>
   </div>
 
-  <!-- SHELL PRINCIPAL -->
   <div id="app-shell" class="app-shell hidden">
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-header">
-        <span class="logo-text" id="sidebar-banda">🎸 Agenda da Banda</span>
+        <span class="logo-text" id="sidebar-banda">🎸 Banda Reprise</span>
         <button class="btn-icon mobile-only" onclick="toggleMenu(false)" aria-label="Fechar menu">✕</button>
       </div>
       <div class="user-pill">
@@ -400,8 +491,9 @@
 
   <script>
     /* ========================================================================
-     * CONFIGURAÇÃO PRINCIPAL — COLE AQUI A URL /exec DO GOOGLE APPS SCRIPT
+     * [BLOCO 03] CONFIGURAÇÃO DA API, ESTADO GLOBAL E UTILITÁRIOS
      * ======================================================================== */
+
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
     const IDLE_LIMIT_PADRAO_MS = 3600000; // 1 hora
 
@@ -413,12 +505,16 @@
       usuarios: [],
       telaAtual: 'dashboard',
       ultimaAcao: Number(localStorage.getItem('banda_ultima_acao') || Date.now()),
-      luzItens: [],
-      luzSelecionadoId: null,
-      luzEventoId: '',
       equipesEstado: { '1': [], '2': [], '3': [] },
       reunioesLista: [],
-      editandoEventoId: ''
+      editandoEventoId: '',
+      mesaSomAtual: 'PreSonus StudioLive 32R',
+      mesasSomLista: [],
+      canaisSom: [],
+      retornosSom: [],
+      luzItens: [],
+      luzSelecionadoId: null,
+      luzEventoId: ''
     };
 
     const ITENS_MENU = [
@@ -432,6 +528,7 @@
       { id: 'arquivos', label: '📁 Arquivos (Drive)', perfis: ['*'] },
       { id: 'som', label: '🎛️ Mapa de Som (32R)', perfis: ['master', 'tecnico_som', 'roadie'] },
       { id: 'luz', label: '💡 Mapa de Iluminação', perfis: ['master', 'tecnico_luz', 'roadie'] },
+      { id: 'usuarios', label: '👤 Cadastrar Usuários', perfis: ['master'] },
       { id: 'config', label: '⚙️ Configurações', perfis: ['master'] }
     ];
 
@@ -440,19 +537,20 @@
       'Dançarino(a) 1', 'Dançarino(a) 2', 'Dançarino(a) 3', 'Dançarino(a) 4'
     ];
 
-    /* ================= UTILITÁRIOS E COMUNICAÇÃO COM O GAS ================= */
-
     function esc(str) {
       return String(str === null || str === undefined ? '' : str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function moeda(val) {
       return 'R$ ' + Number(val || 0).toFixed(2).replace('.', ',');
+    }
+
+    function aplicarMascaraCPF(el) {
+      let v = el.value.replace(/\D/g, '').slice(0, 11);
+      v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      el.value = v;
     }
 
     function mostrarLoader(ativo) {
@@ -464,7 +562,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
     }
 
     function registrarAtividade() {
@@ -487,13 +585,13 @@
                 if (res && res.sessaoExpirada) encerrarSessaoLocal(res.erro);
                 resolve(res);
               })
-              .withFailureHandler(err => reject(new Error(err.message || 'Erro no servidor GAS')))
+              .withFailureHandler(err => reject(new Error(err.message || 'Erro GAS')))
               .rotearAcao(action, STATE.token, data);
           });
         }
 
         if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1) {
-          return { ok: false, erro: 'Configure GAS_WEBAPP_URL no index.html com a URL /exec do Apps Script.' };
+          return { ok: false, erro: 'Configure GAS_WEBAPP_URL no [BLOCO 03] do index.html.' };
         }
 
         const resp = await fetch(GAS_WEBAPP_URL, {
@@ -502,9 +600,7 @@
           body: JSON.stringify({ action, token: STATE.token, data })
         });
         const json = await resp.json();
-        if (json && json.sessaoExpirada) {
-          encerrarSessaoLocal(json.erro || 'Sessão expirada. Faça login novamente.');
-        }
+        if (json && json.sessaoExpirada) encerrarSessaoLocal(json.erro || 'Sessão expirada.');
         return json;
       } catch (err) {
         toast('Falha de comunicação: ' + err.message);
@@ -514,7 +610,9 @@
       }
     }
 
-    /* ================= SESSÃO, LOGIN E IDLE TIMEOUT (1H) ================= */
+    /* ========================================================================
+     * [BLOCO 04] AUTENTICAÇÃO, SESSÃO PERSISTENTE E IDLE TIMEOUT (1H)
+     * ======================================================================== */
 
     ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => {
       window.addEventListener(ev, registrarAtividade, { passive: true });
@@ -528,11 +626,7 @@
       }
     }, 30000);
 
-    document.getElementById('login-cpf').addEventListener('input', e => {
-      let v = e.target.value.replace(/\D/g, '').slice(0, 11);
-      v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-      e.target.value = v;
-    });
+    document.getElementById('login-cpf').addEventListener('input', e => aplicarMascaraCPF(e.target));
 
     document.getElementById('form-login').addEventListener('submit', async e => {
       e.preventDefault();
@@ -558,9 +652,7 @@
       registrarAtividade();
 
       iniciarApp();
-      if (res.trocaObrigatoria) {
-        document.getElementById('modal-troca-senha').classList.remove('hidden');
-      }
+      if (res.trocaObrigatoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
     });
 
     document.getElementById('form-troca-senha').addEventListener('submit', async e => {
@@ -604,24 +696,22 @@
         STATE.usuario = res.usuario;
         STATE.config = res.config || {};
         iniciarApp();
-        if (STATE.usuario.SenhaProvisoria) {
-          document.getElementById('modal-troca-senha').classList.remove('hidden');
-        }
+        if (STATE.usuario.SenhaProvisoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
       } else {
         encerrarSessaoLocal();
       }
     });
 
-    /* ================= NAVEGAÇÃO E DASHBOARD ================= */
+    /* ========================================================================
+     * [BLOCO 05] NAVEGAÇÃO, MENU LATERAL E DASHBOARD
+     * ======================================================================== */
 
     function iniciarApp() {
       document.getElementById('view-login').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
       document.getElementById('user-nome').textContent = STATE.usuario.Nome;
       document.getElementById('user-perfil').textContent = STATE.usuario.Perfil.replace(/_/g, ' ');
-      if (STATE.config.NOME_BANDA) {
-        document.getElementById('sidebar-banda').textContent = '🎸 ' + STATE.config.NOME_BANDA;
-      }
+      if (STATE.config.NOME_BANDA) document.getElementById('sidebar-banda').textContent = '🎸 ' + STATE.config.NOME_BANDA;
       montarMenu();
       navegar('dashboard');
     }
@@ -670,6 +760,7 @@
         arquivos: renderArquivos,
         som: renderMapaSom,
         luz: renderMapaLuz,
+        usuarios: renderUsuariosMaster,
         config: renderConfig
       };
       if (rotas[tela]) await rotas[tela]();
@@ -713,15 +804,16 @@
       `;
     }
 
-    /* ================= AGENDA (CRUD + GOOGLE CALENDAR + .ICS) ================= */
+    /* ========================================================================
+     * [BLOCO 06] AGENDA DE SHOWS (CRUD, GOOGLE CALENDAR E .ICS)
+     * ======================================================================== */
 
     async function renderAgenda() {
       STATE.editandoEventoId = '';
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
       const eventos = await carregarEventosCache();
-      const box = document.getElementById('main-content');
 
-      box.innerHTML = `
+      document.getElementById('main-content').innerHTML = `
         <div class="card">
           <h3>Filtrar Agenda</h3>
           <div class="grid-4">
@@ -758,7 +850,7 @@
             <div class="form-group"><label>Observações</label><input type="text" id="ev-obs" /></div>
             <div class="form-group" style="display:flex; align-items:flex-end; gap:6px;">
               <button type="submit" class="btn btn-success btn-block" id="btn-salvar-ev">+ Salvar Show</button>
-              <button type="button" class="btn btn-outline hidden" id="btn-cancelar-edicao" onclick="cancelarEdicaoEvento()">Cancelar</button>
+              <button type="button" class="btn btn-outline hidden" id="btn-cancelar-edicao" onclick="renderAgenda()">Cancelar</button>
             </div>
           </form>
         </div>` : ''}
@@ -786,8 +878,7 @@
             Status: document.getElementById('ev-status').value,
             Observacoes: document.getElementById('ev-obs').value
           };
-          const acao = STATE.editandoEventoId ? 'atualizarEvento' : 'criarEvento';
-          const res = await api(acao, dados);
+          const res = await api(STATE.editandoEventoId ? 'atualizarEvento' : 'criarEvento', dados);
           if (res.ok) { toast(res.mensagem); renderAgenda(); }
           else toast(res.erro);
         });
@@ -817,10 +908,6 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function cancelarEdicaoEvento() {
-      renderAgenda();
-    }
-
     async function aplicarFiltrosAgenda() {
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
       const eventos = await carregarEventosCache({
@@ -833,10 +920,7 @@
 
     function desenharListaAgenda(eventos, podeEditar) {
       const c = document.getElementById('lista-agenda-container');
-      if (!eventos.length) {
-        c.innerHTML = '<p>Nenhum evento encontrado.</p>';
-        return;
-      }
+      if (!eventos.length) return (c.innerHTML = '<p>Nenhum evento encontrado.</p>');
       c.innerHTML = eventos.map(ev => `
         <div class="card" style="background:#F8FAFC;">
           <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
@@ -883,26 +967,42 @@
       else toast(res.erro);
     }
 
-    /* ================= EQUIPES (COM BLOQUEIO AUTOMÁTICO) ================= */
+    /* ========================================================================
+     * [BLOCO 07] EQUIPES E HORÁRIOS (SELEÇÃO COM BLOQUEIO ENTRE EQUIPES)
+     * ======================================================================== */
 
     async function renderEquipes() {
       const [eventos, uRes] = await Promise.all([carregarEventosCache(), api('listarUsuariosAtivos', {})]);
       STATE.usuarios = uRes.ok ? (uRes.usuarios || []) : [];
+
       document.getElementById('main-content').innerHTML = `
         <div class="card">
-          <h3>Selecionar Evento</h3>
-          <select id="eq-evento" onchange="carregarEquipesEvento(this.value)">
-            <option value="">-- Escolha um show --</option>
-            ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
-          </select>
+          <h3>Selecionar Evento para Montar Equipes</h3>
+          <div class="grid-2" style="align-items:end;">
+            <div class="form-group" style="margin:0;">
+              <label>Show / Evento</label>
+              <select id="eq-evento" onchange="carregarEquipesEvento(this.value)">
+                <option value="">-- Escolha um show --</option>
+                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
+              </select>
+            </div>
+            <div id="eq-salvar-tudo-wrap" class="hidden">
+              <button class="btn btn-success btn-block" onclick="salvarTodasEquipesUI()">💾 Salvar Todas as Equipes do Evento</button>
+            </div>
+          </div>
         </div>
-        <div id="equipes-blocos" class="grid-2"></div>
+        <div id="equipes-blocos" class="grid-3"></div>
       `;
     }
 
     async function carregarEquipesEvento(idEvento) {
       const container = document.getElementById('equipes-blocos');
-      if (!idEvento) return (container.innerHTML = '');
+      const wrapTudo = document.getElementById('eq-salvar-tudo-wrap');
+      if (!idEvento) {
+        container.innerHTML = '';
+        wrapTudo.classList.add('hidden');
+        return;
+      }
 
       const res = await api('listarEquipes', { idEvento });
       const regs = res.ok ? (res.equipes || []) : [];
@@ -921,7 +1021,15 @@
         }
       });
 
+      wrapTudo.classList.remove('hidden');
       desenharBlocosEquipes(idEvento, horariosMap);
+    }
+
+    function obterEquipeDoUsuario(uid) {
+      for (const k of ['1', '2', '3']) {
+        if (STATE.equipesEstado[k].includes(uid)) return k;
+      }
+      return '';
     }
 
     function desenharBlocosEquipes(idEvento, horariosMap = { '1': {}, '2': {}, '3': {} }) {
@@ -934,48 +1042,74 @@
 
       container.innerHTML = ['1', '2', '3'].map(num => {
         const h = horariosMap[num] || {};
+        const selecionados = STATE.equipesEstado[num]
+          .map(uid => STATE.usuarios.find(u => u.ID === uid))
+          .filter(Boolean);
+
         return `
-          <div class="card">
-            <h3>${titulos[num]}</h3>
+          <div class="card" style="display:flex; flex-direction:column;">
+            <h3>${titulos[num]} <span class="badge">${selecionados.length}</span></h3>
+
             <div class="grid-2">
-              <div class="form-group"><label>Horário de Saída</label><input type="time" id="eq-${num}-saida" value="${esc(h.saida || '')}" /></div>
+              <div class="form-group"><label>Saída</label><input type="time" id="eq-${num}-saida" value="${esc(h.saida || '')}" /></div>
               <div class="form-group"><label>Montagem Início</label><input type="time" id="eq-${num}-mini" value="${esc(h.montagemInicio || '')}" /></div>
-              <div class="form-group"><label>Montagem Fim</label><input type="time" id="eq-${num}-mfim" value="${esc(h.montagemFim || '')}" /></div>
             </div>
-            <div style="margin:10px 0 14px;">
-              <strong>Integrantes (bloqueio automático):</strong>
-              <div style="margin-top:8px; display:flex; flex-direction:column; gap:7px;">
-                ${STATE.usuarios.map(u => {
-                  const nesta = STATE.equipesEstado[num].includes(u.ID);
-                  const emOutra = ['1', '2', '3'].some(k => k !== num && STATE.equipesEstado[k].includes(u.ID));
-                  return `
-                    <label style="display:flex; align-items:center; gap:8px; opacity:${emOutra ? 0.45 : 1}; cursor:${emOutra ? 'not-allowed' : 'pointer'};">
-                      <input type="checkbox" style="width:auto;" ${nesta ? 'checked' : ''} ${emOutra ? 'disabled' : ''}
+            <div class="form-group"><label>Montagem Fim</label><input type="time" id="eq-${num}-mfim" value="${esc(h.montagemFim || '')}" /></div>
+
+            <label style="font-size:0.85rem; font-weight:700; margin-bottom:5px;">Selecionados nesta equipe:</label>
+            <div class="equipe-box-selecionados">
+              ${selecionados.length
+                ? selecionados.map(u => `
+                    <span class="chip-membro">
+                      ${esc(u.Nome)}
+                      <button type="button" title="Remover" onclick="alternarMembroEquipe('${esc(idEvento)}','${num}','${esc(u.ID)}',false)">×</button>
+                    </span>
+                  `).join('')
+                : '<small style="color:#64748B;">Nenhum integrante selecionado ainda.</small>'}
+            </div>
+
+            <label style="font-size:0.85rem; font-weight:700; margin-bottom:5px;">Espaço de Seleção de Usuários:</label>
+            <div class="lista-usuarios-equipe" style="margin-bottom:14px;">
+              ${STATE.usuarios.map(u => {
+                const eqAlocada = obterEquipeDoUsuario(u.ID);
+                const nesta = eqAlocada === num;
+                const bloqueado = eqAlocada !== '' && eqAlocada !== num;
+                return `
+                  <label class="item-usuario-eq ${bloqueado ? 'bloqueado' : ''}">
+                    <span style="display:flex; align-items:center; gap:8px;">
+                      <input type="checkbox" style="width:auto;" ${nesta ? 'checked' : ''} ${bloqueado ? 'disabled' : ''}
                         onchange="alternarMembroEquipe('${esc(idEvento)}','${num}','${esc(u.ID)}',this.checked)" />
-                      <span>${esc(u.Nome)} <small>(${esc(u.Perfil)})</small>${emOutra ? ' — indisponível' : ''}</span>
-                    </label>
-                  `;
-                }).join('')}
-              </div>
+                      <span><strong>${esc(u.Nome)}</strong><br/><small style="color:#64748B;">${esc(u.Perfil)}</small></span>
+                    </span>
+                    ${bloqueado ? `<span class="badge badge-lock">🔒 Equipe ${eqAlocada}</span>` : ''}
+                  </label>
+                `;
+              }).join('')}
             </div>
-            <button class="btn btn-primary btn-block" onclick="salvarEquipeUI('${esc(idEvento)}','${num}')">Salvar Equipe ${num}</button>
+
+            <button class="btn btn-primary btn-block" style="margin-top:auto;" onclick="salvarEquipeUI('${esc(idEvento)}','${num}')">Salvar Equipe ${num}</button>
           </div>
         `;
       }).join('');
     }
 
-    function alternarMembroEquipe(idEvento, num, uid, marcado) {
-      const horariosAtuais = {};
+    function lerHorariosEquipesDOM() {
+      const h = {};
       ['1', '2', '3'].forEach(k => {
-        horariosAtuais[k] = {
+        h[k] = {
           saida: document.getElementById(`eq-${k}-saida`)?.value || '',
           montagemInicio: document.getElementById(`eq-${k}-mini`)?.value || '',
           montagemFim: document.getElementById(`eq-${k}-mfim`)?.value || ''
         };
       });
+      return h;
+    }
 
+    function alternarMembroEquipe(idEvento, num, uid, marcado) {
+      const horariosAtuais = lerHorariosEquipesDOM();
       if (marcado) {
-        if (!STATE.equipesEstado[num].includes(uid)) STATE.equipesEstado[num].push(uid);
+        if (obterEquipeDoUsuario(uid)) return toast('Usuário já selecionado em outra equipe.');
+        STATE.equipesEstado[num].push(uid);
       } else {
         STATE.equipesEstado[num] = STATE.equipesEstado[num].filter(id => id !== uid);
       }
@@ -983,48 +1117,68 @@
     }
 
     async function salvarEquipeUI(idEvento, num) {
+      const h = lerHorariosEquipesDOM()[num];
       const res = await api('salvarEquipe', {
         idEvento,
         equipe: num,
         usuarios: STATE.equipesEstado[num],
-        horarios: {
-          saida: document.getElementById(`eq-${num}-saida`).value,
-          montagemInicio: document.getElementById(`eq-${num}-mini`).value,
-          montagemFim: document.getElementById(`eq-${num}-mfim`).value
-        }
+        horarios: h
       });
       toast(res.ok ? res.mensagem : res.erro);
     }
 
-    /* ================= DESPESAS (VIACEP + MAPS) ================= */
+    async function salvarTodasEquipesUI() {
+      const idEvento = document.getElementById('eq-evento').value;
+      const horarios = lerHorariosEquipesDOM();
+      const equipesPayload = {};
+      ['1', '2', '3'].forEach(k => {
+        equipesPayload[k] = { usuarios: STATE.equipesEstado[k], horarios: horarios[k] };
+      });
+      const res = await api('salvarTodasEquipes', { idEvento, equipesPayload });
+      toast(res.ok ? res.mensagem : res.erro);
+    }
+
+    /* ========================================================================
+     * [BLOCO 08] DESPESAS (VALOR DO COMBUSTÍVEL + CONSULTA AUTOMÁTICA DE PEDÁGIOS)
+     * ======================================================================== */
 
     async function renderDespesas() {
       const [eventos, dRes] = await Promise.all([carregarEventosCache(), api('listarDespesas', {})]);
+      const precoGasPadrao = String(STATE.config.PRECO_GASOLINA || '6.10').replace(',', '.');
+      const consumoPadrao = String(STATE.config.CONSUMO_KM_L || '9.5').replace(',', '.');
+
       document.getElementById('main-content').innerHTML = `
         <div class="card">
-          <h3>Calcular Gasolina e Pedágio por CEP / Endereço</h3>
-          <form id="form-despesa" class="grid-2">
+          <h3>Calcular Despesas (Combustível + Consulta Automática de Pedágios)</h3>
+          <form id="form-despesa" class="grid-3">
             <div class="form-group"><label>Evento *</label>
               <select id="desp-ev" required onchange="preencherCepDestino(this.value)">
-                <option value="">-- Selecione --</option>
+                <option value="">-- Selecione o evento --</option>
                 ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
               </select>
             </div>
             <div class="form-group"><label>CEP ou Endereço de Origem *</label><input id="desp-origem" placeholder="Ex.: 14700-000 ou Bebedouro, SP" required /></div>
-            <div class="form-group"><label>CEP ou Endereço de Destino *</label><input id="desp-destino" placeholder="Preenchido pelo evento ou digite" required /></div>
-            <div class="form-group"><label>Hotel (R$ — valor manual)</label><input type="number" step="0.01" id="desp-hotel" value="0" /></div>
-            <div class="form-group"><label>Observações</label><input id="desp-obs" /></div>
-            <div class="form-group" style="display:flex; align-items:flex-end;">
-              <button type="submit" class="btn btn-primary btn-block">Calcular e Salvar</button>
+            <div class="form-group"><label>CEP ou Endereço de Destino *</label><input id="desp-destino" placeholder="Preenchido do evento ou digite" required /></div>
+
+            <div class="form-group"><label>Valor do Combustível (R$/L) *</label><input type="number" step="0.01" id="desp-preco-comb" value="${esc(precoGasPadrao)}" required /></div>
+            <div class="form-group"><label>Consumo do Veículo (km/L)</label><input type="number" step="0.1" id="desp-consumo" value="${esc(consumoPadrao)}" /></div>
+            <div class="form-group"><label>Pedágio (automático — deixe vazio para consultar)</label><input type="number" step="0.01" id="desp-pedagio" placeholder="Consulta automática" /></div>
+
+            <div class="form-group"><label>Hotel (R$ — manual)</label><input type="number" step="0.01" id="desp-hotel" value="0" /></div>
+            <div class="form-group"><label>Observações</label><input id="desp-obs" placeholder="Ex.: 2 carros, estacionamento..." /></div>
+            <div class="form-group" style="display:flex; align-items:flex-end; gap:8px;">
+              <button type="button" class="btn btn-accent btn-block" onclick="consultarRotaPedagioUI()">🔍 Consultar Pedágios</button>
+              <button type="submit" class="btn btn-success btn-block">💾 Salvar</button>
             </div>
           </form>
+          <div id="desp-preview-box" class="alert alert-info hidden"></div>
         </div>
 
         <div class="card">
           <h3>Total Consolidado por Evento</h3>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Evento</th><th>Gasolina</th><th>Pedágio</th><th>Hotel</th><th>Total</th><th>Detalhes da Rota</th></tr></thead>
+              <thead><tr><th>Evento</th><th>Combustível</th><th>Pedágio</th><th>Hotel</th><th>Total</th><th>Detalhes da Rota</th></tr></thead>
               <tbody>
                 ${(dRes.despesas || []).map(d => `
                   <tr>
@@ -1044,16 +1198,43 @@
 
       document.getElementById('form-despesa').addEventListener('submit', async e => {
         e.preventDefault();
-        const res = await api('calcularDespesas', {
-          idEvento: document.getElementById('desp-ev').value,
-          origemCEP: document.getElementById('desp-origem').value,
-          destinoCEP: document.getElementById('desp-destino').value,
-          hotel: document.getElementById('desp-hotel').value,
-          observacoes: document.getElementById('desp-obs').value
-        });
-        if (res.ok) { toast('Despesas calculadas e salvas!'); renderDespesas(); }
-        else toast(res.erro);
+        const res = await api('calcularDespesas', coletarDadosDespesaDOM());
+        if (res.ok) {
+          toast('Despesas calculadas e salvas! Total: ' + moeda(res.despesa.Total));
+          renderDespesas();
+        } else toast(res.erro);
       });
+    }
+
+    function coletarDadosDespesaDOM() {
+      return {
+        idEvento: document.getElementById('desp-ev').value,
+        origemCEP: document.getElementById('desp-origem').value,
+        destinoCEP: document.getElementById('desp-destino').value,
+        precoCombustivel: document.getElementById('desp-preco-comb').value,
+        consumoKmL: document.getElementById('desp-consumo').value,
+        pedagioManual: document.getElementById('desp-pedagio').value,
+        hotel: document.getElementById('desp-hotel').value,
+        observacoes: document.getElementById('desp-obs').value
+      };
+    }
+
+    async function consultarRotaPedagioUI() {
+      const dados = coletarDadosDespesaDOM();
+      dados.pedagioManual = ''; // força nova consulta automática
+      const res = await api('consultarDespesasPreview', dados);
+      if (!res.ok) return toast(res.erro);
+
+      const d = res.despesa;
+      document.getElementById('desp-pedagio').value = d.Pedagio.toFixed(2);
+      const box = document.getElementById('desp-preview-box');
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <strong>Resultado da Consulta Automática:</strong><br/>
+        • Distância ida e volta: <strong>${d.Distancia_Ida_Volta_Km} km</strong> (${d.Litros} L × ${moeda(d.Preco_Combustivel)} = <strong>${moeda(d.Gasolina)}</strong>)<br/>
+        • Pedágios: <strong>${moeda(d.Pedagio)}</strong> — ${esc(d.Detalhe_Pedagio)}<br/>
+        • Hotel: <strong>${moeda(d.Hotel)}</strong> | <strong>TOTAL ESTIMADO: ${moeda(d.Total)}</strong>
+      `;
     }
 
     function preencherCepDestino(idEvento) {
@@ -1061,7 +1242,9 @@
       if (ev) document.getElementById('desp-destino').value = ev.CEP || ((ev.Endereco || ev.Local) + ', ' + ev.Cidade);
     }
 
-    /* ================= REUNIÕES / CONTRATOS (A4) ================= */
+    /* ========================================================================
+     * [BLOCO 09] REUNIÕES/CONTRATOS (A4), CONTATOS/SUBS, CACHÊS E DRIVE
+     * ======================================================================== */
 
     async function renderReunioes() {
       const [eventos, rRes] = await Promise.all([carregarEventosCache(), api('listarReunioes', {})]);
@@ -1132,8 +1315,6 @@
       else toast(res.erro);
     }
 
-    /* ================= CONTATOS E SUBS ================= */
-
     async function renderContatos() {
       const res = await api('listarContatos', {});
       const isMaster = STATE.usuario.Perfil === 'master';
@@ -1147,7 +1328,7 @@
               <tbody>
                 ${(res.contatos || []).map(c => `
                   <tr><td>${esc(c.Nome)}</td><td>${esc(c.Telefone)}</td><td>${esc(c.Email)}</td><td>${esc(c['Emergência'] || '-')}</td></tr>
-                `).join('')}
+                `).join('') || '<tr><td colspan="4">Nenhum contato cadastrado.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -1193,8 +1374,6 @@
       }
     }
 
-    /* ================= CACHÊS E GANHOS (MASTER) ================= */
-
     async function renderCaches() {
       const [eventos, uRes, gRes] = await Promise.all([
         carregarEventosCache(),
@@ -1236,7 +1415,7 @@
               <tbody>
                 ${(gRes.porMusico || []).map(m => `
                   <tr><td>${esc(m.Nome)}</td><td>${esc(m.Perfil)}</td><td>${m.Shows}</td><td>${moeda(m.CacheBase)}</td><td><strong>${moeda(m.Total)}</strong></td></tr>
-                `).join('') || '<tr><td colspan="5">Escale os integrantes em Equipes para calcular os ganhos automaticamente.</td></tr>'}
+                `).join('') || '<tr><td colspan="5">Escale os integrantes em Equipes para calcular os ganhos.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -1286,8 +1465,6 @@
       if (res.ok) { toast(res.mensagem); renderCaches(); }
       else toast(res.erro);
     }
-
-    /* ================= ARQUIVOS (GOOGLE DRIVE) ================= */
 
     async function renderArquivos() {
       const [eventos, aRes] = await Promise.all([carregarEventosCache(), api('listarArquivos', {})]);
@@ -1347,17 +1524,46 @@
       reader.readAsDataURL(file);
     }
 
-    /* ================= MAPA DE SOM: PRESONUS STUDIOLIVE 32R ================= */
+    /* ========================================================================
+     * [BLOCO 10] MAPA DE SOM (DROPDOWN DE MESAS SALVAS + IMPRESSÃO A4)
+     * ======================================================================== */
 
-    async function renderMapaSom() {
-      const res = await api('listarCanaisSom', {});
+    async function renderMapaSom(nomeMesaSelecionada) {
+      const res = await api('listarMesasSom', { nomeMesa: nomeMesaSelecionada || '' });
+      if (!res.ok) return toast(res.erro);
+
+      STATE.mesasSomLista = res.mesas || ['PreSonus StudioLive 32R'];
+      STATE.mesaSomAtual = res.mesaAtual || 'PreSonus StudioLive 32R';
+      STATE.canaisSom = res.canais || [];
+      STATE.retornosSom = res.retornos || [];
+
       const somenteLeitura = STATE.usuario.Perfil === 'roadie';
 
       document.getElementById('main-content').innerHTML = `
-        <div class="card">
-          <h3>PreSonus StudioLive 32R — 32 Canais de Entrada ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
+        <div class="card no-print">
+          <h3>Configuração da Mesa de Som ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
+          <div class="grid-3" style="align-items:end;">
+            <div class="form-group">
+              <label>Carregar Mesa de Som Salva</label>
+              <select id="som-select-mesa" onchange="renderMapaSom(this.value)">
+                ${STATE.mesasSomLista.map(m => `<option value="${esc(m)}" ${m === STATE.mesaSomAtual ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Nome da Mesa Utilizada (para salvar ou criar nova)</label>
+              <input id="som-nome-mesa" value="${esc(STATE.mesaSomAtual)}" placeholder="Ex.: PreSonus StudioLive 32R / Behringer X32" ${somenteLeitura ? 'disabled' : ''} />
+            </div>
+            <div class="form-group actions-row">
+              ${somenteLeitura ? '' : `<button class="btn btn-success" onclick="salvarMesaCompletaUI()">💾 Salvar Mesa</button>`}
+              <button class="btn btn-accent" onclick="imprimirMapaSomA4()">🖨️ Imprimir A4</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card no-print">
+          <h3>32 Canais de Entrada — ${esc(STATE.mesaSomAtual)}</h3>
           <div class="mixer-grid">
-            ${(res.canais || []).map((c, idx) => `
+            ${STATE.canaisSom.map((c, idx) => `
               <div class="canal-card">
                 <div class="canal-header">${esc(c['Canal#'])}</div>
                 <input id="ch-inst-${idx}" value="${esc(c.Instrumento)}" placeholder="Instrumento" ${somenteLeitura ? 'disabled' : ''} style="margin-bottom:6px;" />
@@ -1366,19 +1572,19 @@
                   <option value="P10" ${c.Tipo_Cabo === 'P10' ? 'selected' : ''}>P10</option>
                 </select>
                 <input id="ch-obs-${idx}" value="${esc(c['Observação'])}" placeholder="Observação" ${somenteLeitura ? 'disabled' : ''} style="margin-bottom:6px;" />
-                ${somenteLeitura ? '' : `<button class="btn btn-primary btn-sm btn-block" onclick="salvarCanalUI('${esc(c['Canal#'])}', ${idx})">Salvar</button>`}
+                ${somenteLeitura ? '' : `<button class="btn btn-primary btn-sm btn-block" onclick="salvarCanalUI('${esc(c['Canal#'])}', ${idx})">Salvar Canal</button>`}
               </div>
             `).join('')}
           </div>
         </div>
 
-        <div class="card">
-          <h3>Saídas de Retorno (Aux / Mix)</h3>
+        <div class="card no-print">
+          <h3>Saídas de Retorno (Aux / Mix) — ${esc(STATE.mesaSomAtual)}</h3>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Saída</th><th>Destinatário</th><th>Instrumento</th><th>Cabo</th>${somenteLeitura ? '' : '<th>Ação</th>'}</tr></thead>
               <tbody>
-                ${(res.retornos || []).map((r, idx) => `
+                ${STATE.retornosSom.map((r, idx) => `
                   <tr>
                     <td><strong>${esc(r['Saída#'])}</strong></td>
                     <td><input id="ret-dest-${idx}" value="${esc(r['Destinatário'])}" ${somenteLeitura ? 'disabled' : ''} /></td>
@@ -1396,7 +1602,36 @@
             </table>
           </div>
         </div>
+
+        <!-- ÁREA FORMATADA EXCLUSIVA PARA IMPRESSÃO A4 -->
+        <div id="som-print-area" class="print-only"></div>
       `;
+    }
+
+    function coletarMesaSomDOM() {
+      const nomeMesa = document.getElementById('som-nome-mesa').value.trim() || STATE.mesaSomAtual;
+      const canais = STATE.canaisSom.map((c, idx) => ({
+        'Canal#': c['Canal#'],
+        Instrumento: document.getElementById(`ch-inst-${idx}`)?.value || '',
+        Tipo_Cabo: document.getElementById(`ch-cabo-${idx}`)?.value || 'XLR',
+        'Observação': document.getElementById(`ch-obs-${idx}`)?.value || ''
+      }));
+      const retornos = STATE.retornosSom.map((r, idx) => ({
+        'Saída#': r['Saída#'],
+        'Destinatário': document.getElementById(`ret-dest-${idx}`)?.value || '',
+        Instrumento: document.getElementById(`ret-inst-${idx}`)?.value || '',
+        Cabo: document.getElementById(`ret-cabo-${idx}`)?.value || 'XLR'
+      }));
+      return { nomeMesa, canais, retornos };
+    }
+
+    async function salvarMesaCompletaUI() {
+      const dados = coletarMesaSomDOM();
+      const res = await api('salvarMesaSomCompleta', dados);
+      if (res.ok) {
+        toast(res.mensagem);
+        renderMapaSom(dados.nomeMesa);
+      } else toast(res.erro);
     }
 
     async function salvarCanalUI(canal, idx) {
@@ -1404,7 +1639,8 @@
         canal,
         instrumento: document.getElementById(`ch-inst-${idx}`).value,
         cabo: document.getElementById(`ch-cabo-${idx}`).value,
-        obs: document.getElementById(`ch-obs-${idx}`).value
+        obs: document.getElementById(`ch-obs-${idx}`).value,
+        nomeMesa: STATE.mesaSomAtual
       });
       toast(res.ok ? res.mensagem : res.erro);
     }
@@ -1414,12 +1650,60 @@
         saida,
         destinatario: document.getElementById(`ret-dest-${idx}`).value,
         instrumento: document.getElementById(`ret-inst-${idx}`).value,
-        cabo: document.getElementById(`ret-cabo-${idx}`).value
+        cabo: document.getElementById(`ret-cabo-${idx}`).value,
+        nomeMesa: STATE.mesaSomAtual
       });
       toast(res.ok ? res.mensagem : res.erro);
     }
 
-    /* ================= MAPA DE PALCO — ILUMINAÇÃO (FRENTE + TOPO) ================= */
+    function imprimirMapaSomA4() {
+      const { nomeMesa, canais, retornos } = coletarMesaSomDOM();
+      const metade1 = canais.slice(0, 16);
+      const metade2 = canais.slice(16, 32);
+      const dataHoje = new Date().toLocaleDateString('pt-BR');
+
+      const montarTabelaCanais = (lista) => `
+        <table class="som-print-table">
+          <thead><tr><th>Canal</th><th>Instrumento</th><th>Cabo</th><th>Obs</th></tr></thead>
+          <tbody>
+            ${lista.map(c => `<tr><td><strong>${esc(c['Canal#'])}</strong></td><td>${esc(c.Instrumento)}</td><td>${esc(c.Tipo_Cabo)}</td><td>${esc(c['Observação'])}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      `;
+
+      document.getElementById('som-print-area').innerHTML = `
+        <div style="border-bottom:2px solid #1F3864; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:flex-end;">
+          <div>
+            <h2 style="margin:0; color:#1F3864;">MAPA DE SOM — INPUT LIST & RETORNOS</h2>
+            <p style="margin:2px 0 0; font-size:11pt;"><strong>Mesa Utilizada:</strong> ${esc(nomeMesa)}</p>
+          </div>
+          <div style="text-align:right; font-size:9.5pt;">
+            <strong>${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}</strong><br/>
+            Emitido em: ${dataHoje}
+          </div>
+        </div>
+
+        <h3 style="margin:6px 0; font-size:11pt; color:#1F3864;">CANAIS DE ENTRADA (1 a 32)</h3>
+        <div class="som-print-grid">
+          ${montarTabelaCanais(metade1)}
+          ${montarTabelaCanais(metade2)}
+        </div>
+
+        <h3 style="margin:14px 0 4px; font-size:11pt; color:#1F3864;">SAÍDAS DE RETORNO (AUX / MIX)</h3>
+        <table class="som-print-table">
+          <thead><tr><th>Saída</th><th>Destinatário</th><th>Instrumento / Mix</th><th>Cabo</th></tr></thead>
+          <tbody>
+            ${retornos.map(r => `<tr><td><strong>${esc(r['Saída#'])}</strong></td><td>${esc(r['Destinatário'])}</td><td>${esc(r.Instrumento)}</td><td>${esc(r.Cabo)}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      `;
+
+      window.print();
+    }
+
+    /* ========================================================================
+     * [BLOCO 11] MAPA DE PALCO — ILUMINAÇÃO (PAINEL GRANDE PAISAGEM RETANGULAR)
+     * ======================================================================== */
 
     async function renderMapaLuz() {
       const eventos = await carregarEventosCache();
@@ -1430,7 +1714,7 @@
 
       document.getElementById('main-content').innerHTML = `
         <div class="card">
-          <h3>Mapa de Palco — Iluminação (Frente + Topo Sincronizados) ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
+          <h3>Mapa de Palco — Iluminação (Paisagem Retangular • Frente + Topo Sincronizados) ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
           <div class="grid-2" style="margin-bottom:12px;">
             <div class="form-group">
               <label>Evento</label>
@@ -1445,21 +1729,27 @@
               <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Moving')">+ Moving</button>
               <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Espelho')">+ Esfera</button>
               <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Painel')">+ Painel LED</button>
-              <button class="btn btn-success btn-sm" onclick="salvarLuzUI()">💾 Salvar</button>
+              <button class="btn btn-success btn-sm" onclick="salvarLuzUI()">💾 Salvar Layout</button>
             </div>`}
           </div>
 
           ${somenteLeitura ? '' : `
-          <div class="actions-row" style="margin-bottom:12px; padding:10px; background:#F8FAFC; border-radius:8px;">
-            <span style="font-size:0.88rem;">Selecionado: <strong id="luz-sel-nome">Nenhum</strong></span>
+          <div class="actions-row" style="margin-bottom:14px; padding:10px; background:#F8FAFC; border-radius:8px; border:1px solid #E2E8F0;">
+            <span style="font-size:0.88rem;">Equipamento selecionado: <strong id="luz-sel-nome">Nenhum</strong></span>
             <label style="display:flex; align-items:center; gap:6px;">Cor: <input type="color" id="luz-cor" style="width:46px; padding:2px;" onchange="alterarPropLuz('cor', this.value)" /></label>
             <label style="display:flex; align-items:center; gap:6px;">Rotação (°): <input type="number" id="luz-rot" style="width:82px;" step="15" onchange="alterarPropLuz('rotacao', Number(this.value))" /></label>
-            <button class="btn btn-danger btn-sm" onclick="removerLuzSelecionada()">Remover</button>
+            <button class="btn btn-danger btn-sm" onclick="removerLuzSelecionada()">Remover Item</button>
           </div>`}
 
-          <div class="palco-grid">
-            <div class="palco-canvas" id="canvas-topo"><span class="palco-label">VISTA DE TOPO (X = Largura | Y = Profundidade)</span></div>
-            <div class="palco-canvas" id="canvas-frente"><span class="palco-label">VISTA FRONTAL (X = Largura | Z = Altura)</span></div>
+          <div class="palco-stack">
+            <div class="palco-canvas-paisagem" id="canvas-topo">
+              <span class="palco-label-topo">VISTA DE TOPO (PLANTA BAIXA — X: Largura | Y: Profundidade)</span>
+              <span class="palco-faixa-base">▼ FRENTE DO PALCO / PÚBLICO ▼</span>
+            </div>
+            <div class="palco-canvas-paisagem" id="canvas-frente">
+              <span class="palco-label-topo">VISTA FRONTAL (ELEVAÇÃO — X: Largura | Z: Altura)</span>
+              <span class="palco-faixa-base">─── PISO DO PALCO ───</span>
+            </div>
           </div>
         </div>
       `;
@@ -1468,11 +1758,7 @@
     async function carregarLuzEvento(idEvento) {
       STATE.luzEventoId = idEvento;
       STATE.luzSelecionadoId = null;
-      if (!idEvento) {
-        STATE.luzItens = [];
-        redesenharPalcoLuz();
-        return;
-      }
+      if (!idEvento) { STATE.luzItens = []; redesenharPalcoLuz(); return; }
       const res = await api('carregarMapaLuz', { idEvento });
       STATE.luzItens = res.ok ? (res.itens || []) : [];
       redesenharPalcoLuz();
@@ -1481,15 +1767,7 @@
     function adicionarLuz(tipo) {
       if (!STATE.luzEventoId) return toast('Selecione um evento primeiro.');
       const cores = { Strobe: '#FFFFFF', Moving: '#38BDF8', Espelho: '#E2E8F0', Painel: '#F59E0B' };
-      const novo = {
-        id: 'LUZ_' + Date.now(),
-        tipo,
-        x: 50,
-        y: 40,
-        z: 25,
-        rotacao: 0,
-        cor: cores[tipo] || '#FFD700'
-      };
+      const novo = { id: 'LUZ_' + Date.now(), tipo, x: 50, y: 40, z: 25, rotacao: 0, cor: cores[tipo] || '#FFD700' };
       STATE.luzItens.push(novo);
       STATE.luzSelecionadoId = novo.id;
       redesenharPalcoLuz();
@@ -1517,9 +1795,7 @@
       const somenteLeitura = STATE.usuario.Perfil === 'roadie';
       const siglas = { Strobe: 'STR', Moving: 'MOV', Espelho: 'ESP', Painel: 'LED' };
 
-      [cTopo, cFrente].forEach(c => {
-        Array.from(c.querySelectorAll('.luz-item')).forEach(el => el.remove());
-      });
+      [cTopo, cFrente].forEach(c => Array.from(c.querySelectorAll('.luz-item')).forEach(el => el.remove()));
 
       STATE.luzItens.forEach(item => {
         const criarNo = (vista) => {
@@ -1556,7 +1832,7 @@
       const rect = canvas.getBoundingClientRect();
 
       const onMove = (e) => {
-        const xPct = Math.max(4, Math.min(96, ((e.clientX - rect.left) / rect.width) * 100));
+        const xPct = Math.max(3, Math.min(97, ((e.clientX - rect.left) / rect.width) * 100));
         const yPct = Math.max(6, Math.min(94, ((e.clientY - rect.top) / rect.height) * 100));
         item.x = Number(xPct.toFixed(1));
         if (vista === 'topo') item.y = Number(yPct.toFixed(1));
@@ -1581,38 +1857,119 @@
       toast(res.ok ? res.mensagem : res.erro);
     }
 
-    /* ================= CONFIGURAÇÕES E RESET DE SENHA (MASTER) ================= */
+    /* ========================================================================
+     * [BLOCO 12] CADASTRO DE USUÁRIOS E CONFIGURAÇÕES (EXCLUSIVO MASTER)
+     * ======================================================================== */
+
+    async function renderUsuariosMaster() {
+      const res = await api('listarTodosUsuarios', {});
+      if (!res.ok) return toast(res.erro);
+
+      const usuarios = res.usuarios || [];
+      const perfis = (res.perfis && res.perfis.length) ? res.perfis : [
+        { Código: 'musico', Descrição: 'Músico' },
+        { Código: 'produtor_evento', Descrição: 'Produtor de Evento' },
+        { Código: 'produtor_musical', Descrição: 'Produtor Musical' },
+        { Código: 'tecnico_som', Descrição: 'Técnico de Som' },
+        { Código: 'tecnico_luz', Descrição: 'Técnico de Iluminação' },
+        { Código: 'roadie', Descrição: 'Roadie (staff)' },
+        { Código: 'master', Descrição: 'Produtor Master (admin)' }
+      ];
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="card">
+          <h3>Cadastrar Novo Usuário</h3>
+          <p style="font-size:0.88rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+            Todos os novos usuários são criados com a senha inicial padrão (<strong>${esc(STATE.config.SENHA_PADRAO || 'reprise123')}</strong>) e troca obrigatória no 1º acesso.
+          </p>
+          <form id="form-novo-usuario" class="grid-3">
+            <div class="form-group"><label>Nome Completo *</label><input id="usr-nome" required placeholder="Ex.: João da Silva (Bateria)" /></div>
+            <div class="form-group"><label>CPF *</label><input id="usr-cpf" required maxlength="14" placeholder="000.000.000-00" oninput="aplicarMascaraCPF(this)" /></div>
+            <div class="form-group"><label>Perfil *</label>
+              <select id="usr-perfil" required>
+                ${perfis.map(p => `<option value="${esc(p['Código'])}">${esc(p['Descrição'])} (${esc(p['Código'])})</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group"><label>Email</label><input type="email" id="usr-email" placeholder="email@banda.com" /></div>
+            <div class="form-group"><label>Telefone</label><input id="usr-tel" placeholder="(17) 99999-9999" /></div>
+            <div class="form-group"><label>Contato de Emergência</label><input id="usr-emerg" placeholder="Nome e telefone" /></div>
+            <div class="form-group"><label>Cachê Base (R$)</label><input type="number" step="0.01" id="usr-cache" value="0" /></div>
+            <div class="form-group" style="display:flex; align-items:flex-end;">
+              <button type="submit" class="btn btn-success btn-block">+ Cadastrar Usuário</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Usuários Cadastrados (${usuarios.length})</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Nome</th><th>CPF</th><th>Perfil</th><th>Contato</th><th>Cachê Base</th><th>Status</th><th>Ações</th></tr></thead>
+              <tbody>
+                ${usuarios.map(u => `
+                  <tr>
+                    <td><strong>${esc(u.Nome)}</strong></td>
+                    <td>${esc(u.CPF)}</td>
+                    <td>${esc(u.Perfil)}</td>
+                    <td><small>${esc(u.Telefone)}<br/>${esc(u.Email)}</small></td>
+                    <td>${moeda(u.Cache)}</td>
+                    <td><span class="badge ${u.Ativo ? 'badge-ok' : 'badge-off'}">${u.Ativo ? 'Ativo' : 'Inativo'}</span></td>
+                    <td>
+                      <div class="actions-row">
+                        <button class="btn btn-outline btn-sm" onclick="alternarStatusUsuarioUI('${esc(u.ID)}', ${!u.Ativo})">${u.Ativo ? 'Inativar' : 'Ativar'}</button>
+                        <button class="btn btn-danger btn-sm" onclick="resetarSenhaDiretoUI('${esc(u.ID)}')">Resetar Senha</button>
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('form-novo-usuario').addEventListener('submit', async e => {
+        e.preventDefault();
+        const r = await api('cadastrarUsuario', {
+          Nome: document.getElementById('usr-nome').value,
+          CPF: document.getElementById('usr-cpf').value,
+          Perfil: document.getElementById('usr-perfil').value,
+          Email: document.getElementById('usr-email').value,
+          Telefone: document.getElementById('usr-tel').value,
+          Emergencia: document.getElementById('usr-emerg').value,
+          Cache: document.getElementById('usr-cache').value
+        });
+        if (r.ok) { toast(r.mensagem); renderUsuariosMaster(); }
+        else toast(r.erro);
+      });
+    }
+
+    async function alternarStatusUsuarioUI(musicoID, ativo) {
+      const r = await api('alternarStatusUsuario', { musicoID, ativo });
+      if (r.ok) { toast(r.mensagem); renderUsuariosMaster(); }
+      else toast(r.erro);
+    }
+
+    async function resetarSenhaDiretoUI(musicoID) {
+      if (!confirm('Redefinir a senha deste usuário para a senha padrão?')) return;
+      const r = await api('resetarSenhaUsuario', { musicoID });
+      toast(r.ok ? r.mensagem : r.erro);
+    }
 
     async function renderConfig() {
-      const uRes = await api('listarUsuariosAtivos', {});
-      const usuarios = uRes.ok ? (uRes.usuarios || []) : [];
       const c = STATE.config;
-
       document.getElementById('main-content').innerHTML = `
         <div class="card">
           <h3>Parâmetros Gerais da Banda</h3>
           <form id="form-config" class="grid-2">
             <div class="form-group"><label>Nome da Banda</label><input id="cfg-nome" value="${esc(c.NOME_BANDA || '')}" /></div>
             <div class="form-group"><label>URL do Banner (Contratos A4)</label><input id="cfg-banner" value="${esc(c.BANNER_URL || '')}" placeholder="https://..." /></div>
-            <div class="form-group"><label>Preço Gasolina (R$/L)</label><input type="number" step="0.01" id="cfg-gas" value="${esc(c.PRECO_GASOLINA || '6.10')}" /></div>
-            <div class="form-group"><label>Consumo Veículo (km/L)</label><input type="number" step="0.1" id="cfg-kml" value="${esc(c.CONSUMO_KM_L || '9.5')}" /></div>
-            <div class="form-group"><label>Tarifa Pedágio (R$/km)</label><input type="number" step="0.01" id="cfg-ped" value="${esc(c.TARIFA_PEDAGIO_KM || '0.14')}" /></div>
+            <div class="form-group"><label>Preço Padrão Combustível (R$/L)</label><input type="number" step="0.01" id="cfg-gas" value="${esc(String(c.PRECO_GASOLINA || '6.10').replace(',', '.'))}" /></div>
+            <div class="form-group"><label>Consumo Padrão Veículo (km/L)</label><input type="number" step="0.1" id="cfg-kml" value="${esc(String(c.CONSUMO_KM_L || '9.5').replace(',', '.'))}" /></div>
+            <div class="form-group"><label>Valor Médio por Praça de Pedágio (R$)</label><input type="number" step="0.01" id="cfg-praca" value="${esc(String(c.VALOR_MEDIO_PRACA_PEDAGIO || '11.80').replace(',', '.'))}" /></div>
             <div class="form-group"><label>Timeout de Inatividade (ms)</label><input type="number" id="cfg-idle" value="${esc(c.IDLE_TIMEOUT || '3600000')}" /></div>
             <div class="form-group"><button type="submit" class="btn btn-primary">Salvar Configurações</button></div>
           </form>
-        </div>
-
-        <div class="card">
-          <h3>Redefinir Senha de Usuário (para senha padrão)</h3>
-          <div class="grid-2">
-            <div class="form-group">
-              <label>Usuário</label>
-              <select id="reset-user">${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(u.Nome)} (${esc(u.Perfil)})</option>`).join('')}</select>
-            </div>
-            <div class="form-group" style="display:flex; align-items:flex-end;">
-              <button class="btn btn-danger btn-block" onclick="resetarSenhaUI()">Resetar Senha</button>
-            </div>
-          </div>
         </div>
       `;
 
@@ -1623,7 +1980,7 @@
           BANNER_URL: document.getElementById('cfg-banner').value,
           PRECO_GASOLINA: document.getElementById('cfg-gas').value,
           CONSUMO_KM_L: document.getElementById('cfg-kml').value,
-          TARIFA_PEDAGIO_KM: document.getElementById('cfg-ped').value,
+          VALOR_MEDIO_PRACA_PEDAGIO: document.getElementById('cfg-praca').value,
           IDLE_TIMEOUT: document.getElementById('cfg-idle').value
         };
         const res = await api('salvarConfig', dados);
@@ -1632,13 +1989,6 @@
           toast(res.mensagem);
         } else toast(res.erro);
       });
-    }
-
-    async function resetarSenhaUI() {
-      const musicoID = document.getElementById('reset-user').value;
-      if (!confirm('Confirma a redefinição de senha deste usuário para a senha padrão?')) return;
-      const res = await api('resetarSenhaUsuario', { musicoID });
-      toast(res.ok ? res.mensagem : res.erro);
     }
   </script>
 </body>
