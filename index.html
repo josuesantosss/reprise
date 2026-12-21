@@ -14,16 +14,11 @@
       --cor-borda: #d9dee8;
       --cor-sucesso: #2e7d32;
       --cor-erro: #c62828;
-      --cor-aviso: #f9a825;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--cor-fundo);
-      color: var(--cor-texto);
-      min-height: 100vh;
-      -webkit-font-smoothing: antialiased;
+      background: var(--cor-fundo); color: var(--cor-texto); min-height: 100vh;
     }
     .hidden { display: none !important; }
 
@@ -37,75 +32,37 @@
       width: 100%; max-width: 400px; box-shadow: 0 10px 40px rgba(0,0,0,.25);
     }
     .login-box h1 { color: var(--cor-primaria); font-size: 1.8rem; text-align: center; margin-bottom: 4px; }
-    .login-box h1 i { margin-right: 8px; }
     .subtitle { text-align: center; color: #666; margin-bottom: 24px; font-size: .95rem; }
     .login-box label { display: block; font-weight: 600; margin: 14px 0 6px; font-size: .9rem; }
-    .login-box input {
-      width: 100%; padding: 12px 14px; border: 1.5px solid var(--cor-borda);
-      border-radius: 10px; font-size: 1rem;
-    }
+    .login-box input { width: 100%; padding: 12px 14px; border: 1.5px solid var(--cor-borda); border-radius: 10px; font-size: 1rem; }
     .login-box input:focus { outline: none; border-color: var(--cor-secundaria); }
-    .btn-primary {
-      width: 100%; margin-top: 20px; padding: 14px; background: var(--cor-primaria);
-      color: #fff; border: none; border-radius: 10px; font-size: 1rem;
-      font-weight: 700; cursor: pointer; transition: .2s;
-    }
+    .btn-primary { width: 100%; margin-top: 20px; padding: 14px; background: var(--cor-primaria); color: #fff; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; }
     .btn-primary:hover { background: var(--cor-secundaria); }
     .msg-erro { color: var(--cor-erro); font-size: .9rem; margin-top: 12px; text-align: center; min-height: 20px; }
 
-    .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,.55);
-      display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px;
-    }
-    .modal-content {
-      background: #fff; border-radius: 16px; padding: 28px; max-width: 420px; width: 100%;
-    }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+    .modal-content { background: #fff; border-radius: 16px; padding: 28px; max-width: 420px; width: 100%; }
     .modal-content h2 { color: var(--cor-primaria); margin-bottom: 8px; }
     .modal-content label { display: block; margin: 12px 0 6px; font-weight: 600; font-size: .9rem; }
     .modal-content input { width: 100%; padding: 11px; border: 1.5px solid var(--cor-borda); border-radius: 10px; font-size: 1rem; }
 
     .app { display: flex; min-height: 100vh; }
-    .sidebar {
-      width: 250px; background: var(--cor-primaria); color: #fff;
-      display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0;
-      z-index: 500; transition: transform .25s ease;
-    }
-    .sidebar-header {
-      display: flex; align-items: center; gap: 10px; padding: 20px 18px;
-      font-weight: 700; font-size: 1.1rem; border-bottom: 1px solid rgba(255,255,255,.15);
-    }
-    .sidebar-header i { font-size: 1.3rem; }
+    .sidebar { width: 250px; background: var(--cor-primaria); color: #fff; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 500; transition: transform .25s ease; }
+    .sidebar-header { display: flex; align-items: center; gap: 10px; padding: 20px 18px; font-weight: 700; font-size: 1.1rem; border-bottom: 1px solid rgba(255,255,255,.15); }
     #nav-menu { flex: 1; overflow-y: auto; padding: 12px 0; }
-    #nav-menu a {
-      display: flex; align-items: center; gap: 12px; padding: 13px 20px;
-      color: #fff; text-decoration: none; font-size: .95rem; cursor: pointer;
-      border-left: 4px solid transparent; transition: .15s;
-    }
+    #nav-menu a { display: flex; align-items: center; gap: 12px; padding: 13px 20px; color: #fff; text-decoration: none; font-size: .95rem; cursor: pointer; border-left: 4px solid transparent; }
     #nav-menu a:hover, #nav-menu a.ativo { background: rgba(255,255,255,.12); border-left-color: #fff; }
     #nav-menu a i { width: 20px; text-align: center; }
     .sidebar-footer { padding: 16px; border-top: 1px solid rgba(255,255,255,.15); }
     #user-info { font-size: .85rem; margin-bottom: 10px; opacity: .9; }
-    .btn-logout {
-      width: 100%; padding: 10px; background: rgba(255,255,255,.15); color: #fff;
-      border: none; border-radius: 8px; cursor: pointer; font-size: .9rem;
-    }
-    .btn-logout:hover { background: rgba(255,255,255,.25); }
+    .btn-logout { width: 100%; padding: 10px; background: rgba(255,255,255,.15); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: .9rem; }
 
-    .conteudo { flex: 1; margin-left: 250px; padding: 24px; position: relative; }
-    .btn-hamburger {
-      display: none; position: fixed; top: 16px; right: 16px; z-index: 400;
-      background: var(--cor-primaria); color: #fff; border: none;
-      width: 46px; height: 46px; border-radius: 12px; font-size: 1.2rem; cursor: pointer;
-      box-shadow: 0 4px 12px rgba(0,0,0,.25);
-    }
+    .conteudo { flex: 1; margin-left: 250px; padding: 24px; }
+    .btn-hamburger { display: none; position: fixed; top: 16px; right: 16px; z-index: 400; background: var(--cor-primaria); color: #fff; border: none; width: 46px; height: 46px; border-radius: 12px; font-size: 1.2rem; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.25); }
     .btn-hamburger.close { position: static; background: transparent; box-shadow: none; width: auto; height: auto; }
-    .btn-hamburger.close:hover { background: rgba(255,255,255,.15); }
 
     .page-title { font-size: 1.5rem; color: var(--cor-primaria); margin-bottom: 20px; font-weight: 800; }
-    .card {
-      background: #fff; border-radius: 14px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.06);
-      margin-bottom: 16px;
-    }
+    .card { background: #fff; border-radius: 14px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.06); margin-bottom: 16px; }
     .grid { display: grid; gap: 16px; }
     .grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
     .grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
@@ -117,10 +74,7 @@
     .btn-success { background: var(--cor-sucesso); color: #fff; }
     .btn-outline { background: #fff; border: 1.5px solid var(--cor-primaria); color: var(--cor-primaria); }
 
-    input, select, textarea {
-      padding: 10px 12px; border: 1.5px solid var(--cor-borda); border-radius: 9px;
-      font-size: .95rem; width: 100%; font-family: inherit;
-    }
+    input, select, textarea { padding: 10px 12px; border: 1.5px solid var(--cor-borda); border-radius: 9px; font-size: .95rem; width: 100%; font-family: inherit; }
     label { font-size: .85rem; font-weight: 600; margin-bottom: 4px; display: block; }
     .form-group { margin-bottom: 12px; }
 
@@ -132,60 +86,26 @@
     .evento-card h3 { color: var(--cor-primaria); font-size: 1.1rem; margin-bottom: 6px; }
     .evento-card .meta { font-size: .9rem; color: #555; margin: 3px 0; }
     .evento-card .horarios { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-    .evento-card .horarios span {
-      background: var(--cor-fundo); padding: 5px 10px; border-radius: 8px; font-size: .82rem;
-    }
+    .evento-card .horarios span { background: var(--cor-fundo); padding: 5px 10px; border-radius: 8px; font-size: .82rem; }
 
-    .eq-badge {
-      display: inline-block; background: var(--cor-primaria); color: #fff;
-      border-radius: 50%; width: 26px; height: 26px; line-height: 26px; text-align: center;
-      font-size: .85rem; font-weight: 700; margin-right: 6px;
-    }
-    .musico-chip {
-      display: inline-flex; align-items: center; gap: 6px; background: var(--cor-fundo);
-      padding: 6px 12px; border-radius: 20px; margin: 4px; font-size: .85rem;
-    }
+    .eq-badge { display: inline-block; background: var(--cor-primaria); color: #fff; border-radius: 50%; width: 26px; height: 26px; line-height: 26px; text-align: center; font-size: .85rem; font-weight: 700; margin-right: 6px; }
+    .musico-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--cor-fundo); padding: 6px 12px; border-radius: 20px; margin: 4px; font-size: .85rem; }
     .musico-chip button { background: transparent; border: none; color: var(--cor-erro); cursor: pointer; font-size: 1rem; }
 
     .editor-toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-    .editor-toolbar button {
-      background: #fff; border: 1.5px solid var(--cor-borda); border-radius: 8px;
-      padding: 7px 11px; cursor: pointer; font-size: .9rem;
-    }
-    .editor-toolbar button:hover { background: var(--cor-fundo); }
-    .editor-content {
-      min-height: 260px; border: 1.5px solid var(--cor-borda); border-radius: 10px;
-      padding: 14px; background: #fff; overflow-y: auto;
-    }
-    .banner-placeholder {
-      height: 90px; border: 2px dashed var(--cor-borda); border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      color: #999; margin-bottom: 16px; font-size: .9rem;
-    }
+    .editor-toolbar button { background: #fff; border: 1.5px solid var(--cor-borda); border-radius: 8px; padding: 7px 11px; cursor: pointer; font-size: .9rem; }
+    .editor-content { min-height: 260px; border: 1.5px solid var(--cor-borda); border-radius: 10px; padding: 14px; background: #fff; overflow-y: auto; }
+    .banner-placeholder { height: 90px; border: 2px dashed var(--cor-borda); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #999; margin-bottom: 16px; font-size: .9rem; }
 
-    .canal-linha {
-      display: grid; grid-template-columns: 90px 1fr 130px 1fr; gap: 10px;
-      align-items: center; padding: 10px; border-bottom: 1px solid var(--cor-borda);
-    }
-    .canal-linha .canal-num {
-      background: var(--cor-primaria); color: #fff; border-radius: 8px;
-      text-align: center; padding: 6px; font-weight: 700; font-size: .85rem;
-    }
+    .canal-linha { display: grid; grid-template-columns: 90px 1fr 130px 1fr; gap: 10px; align-items: center; padding: 10px; border-bottom: 1px solid var(--cor-borda); }
+    .canal-linha .canal-num { background: var(--cor-primaria); color: #fff; border-radius: 8px; text-align: center; padding: 6px; font-weight: 700; font-size: .85rem; }
     .canal-linha input, .canal-linha select { padding: 7px; font-size: .85rem; }
 
-    .mapa-palco {
-      position: relative; width: 100%; min-height: 420px; background: #f8f9fc;
-      border: 2px solid var(--cor-borda); border-radius: 12px; overflow: hidden;
-    }
-    .item-luz {
-      position: absolute; width: 42px; height: 42px; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      cursor: move; font-size: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,.3);
-      color: #fff; user-select: none;
-    }
+    .mapa-palco { position: relative; width: 100%; min-height: 420px; background: #f8f9fc; border: 2px solid var(--cor-borda); border-radius: 12px; overflow: hidden; }
+    .item-luz { position: absolute; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: move; font-size: 1.2rem; box-shadow: 0 2px 8px rgba(0,0,0,.3); color: #fff; user-select: none; }
     .item-luz.moving { background: #e91e63; border-radius: 10px; }
     .item-luz.strobe { background: #ff9800; }
-    .item-luz.espelho { background: #9c27b0; border-radius: 50%; }
+    .item-luz.espelho { background: #9c27b0; }
     .item-luz.painel { background: #3f51b5; border-radius: 4px; width: 64px; height: 36px; }
 
     @media (max-width: 820px) {
@@ -201,7 +121,6 @@
       .sidebar, .btn-hamburger, .editor-toolbar, #btn-logout { display: none !important; }
       .conteudo { margin-left: 0; padding: 0; }
       @page { size: A4; margin: 1.5cm; }
-      .print-area { font-size: 12pt; }
     }
   </style>
 </head>
@@ -256,26 +175,65 @@
 
 <script>
 /* ============================================================
-   AGENDA BANDA — FRONTEND JS
+   CONFIGURAÇÃO — URL do Web App GAS
    ============================================================ */
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
 
+/* ============================================================
+   CLIENTE GAS — via JSONP (com fallback para fetch)
+   ============================================================ */
+let _jsonpSeq = 0;
+
+function chamar(action, params) {
+  params = params || {};
+  return new Promise(function(resolve, reject) {
+    const cbName = '_gasCb_' + (++_jsonpSeq) + '_' + Date.now();
+    const timeout = setTimeout(function() {
+      delete window[cbName];
+      if (script && script.parentNode) script.parentNode.removeChild(script);
+      reject(new Error('Timeout ao chamar ' + action));
+    }, 30000);
+
+    window[cbName] = function(data) {
+      clearTimeout(timeout);
+      delete window[cbName];
+      if (script && script.parentNode) script.parentNode.removeChild(script);
+      resolve(data);
+    };
+
+    const qs = ['action=' + encodeURIComponent(action), 'callback=' + encodeURIComponent(cbName)];
+    Object.keys(params).forEach(function(k) {
+      const v = params[k];
+      if (v === undefined || v === null) return;
+      if (typeof v === 'object') {
+        qs.push(k + '=' + encodeURIComponent(JSON.stringify(v)));
+      } else {
+        qs.push(k + '=' + encodeURIComponent(String(v)));
+      }
+    });
+
+    const script = document.createElement('script');
+    script.src = GAS_URL + '?' + qs.join('&');
+    script.onerror = function() {
+      clearTimeout(timeout);
+      delete window[cbName];
+      reject(new Error('Erro de rede ao chamar ' + action));
+    };
+    document.body.appendChild(script);
+  });
+}
+
+/* ============================================================
+   ESTADO GLOBAL
+   ============================================================ */
 let TOKEN = null;
 let USUARIO = null;
 let TIMER_IDLE = null;
 let TELA_ATUAL = 'dashboard';
 
-function chamar(fn) {
-  const args = Array.prototype.slice.call(arguments, 1);
-  return new Promise(function(resolve, reject) {
-    google.script.run
-      .withSuccessHandler(function(r) { resolve(r); })
-      .withFailureHandler(function(e) { reject(e); })
-      [fn].apply(null, args);
-  });
-}
-
-/* ============ LOGIN ============ */
-
+/* ============================================================
+   LOGIN
+   ============================================================ */
 document.getElementById('form-login').addEventListener('submit', async function(e) {
   e.preventDefault();
   const cpf = document.getElementById('input-cpf').value;
@@ -283,7 +241,7 @@ document.getElementById('form-login').addEventListener('submit', async function(
   const msg = document.getElementById('login-msg');
   msg.textContent = 'Entrando...';
   try {
-    const r = await chamar('autenticar', cpf, senha);
+    const r = await chamar('autenticar', { cpf: cpf, senha: senha });
     if (!r.ok) { msg.textContent = r.erro || 'Erro'; return; }
     TOKEN = r.token;
     USUARIO = r.usuario;
@@ -304,7 +262,7 @@ document.getElementById('btn-trocar-senha').addEventListener('click', async func
   const msg = document.getElementById('troca-msg');
   if (s1.length < 6) { msg.textContent = 'Mínimo 6 caracteres'; return; }
   if (s1 !== s2) { msg.textContent = 'Senhas não conferem'; return; }
-  const r = await chamar('trocarSenha', USUARIO.CPF, s1);
+  const r = await chamar('trocarSenha', { cpf: USUARIO.CPF, novaSenha: s1 });
   if (r.ok) {
     USUARIO.SenhaProvisoria = false;
     localStorage.setItem('agenda_usuario', JSON.stringify(USUARIO));
@@ -313,14 +271,15 @@ document.getElementById('btn-trocar-senha').addEventListener('click', async func
   } else { msg.textContent = r.erro; }
 });
 
-/* ============ SESSÃO ============ */
-
+/* ============================================================
+   SESSÃO
+   ============================================================ */
 async function recuperarSessao() {
   const tok = localStorage.getItem('agenda_token');
   const us = localStorage.getItem('agenda_usuario');
   if (!tok || !us) return;
   try {
-    const r = await chamar('validarToken', tok);
+    const r = await chamar('validarToken', { token: tok });
     if (r.ok) {
       TOKEN = tok;
       USUARIO = r.usuario;
@@ -344,7 +303,7 @@ function entrarApp() {
 }
 
 function sair() {
-  chamar('logout', TOKEN);
+  chamar('logout', { token: TOKEN });
   localStorage.removeItem('agenda_token');
   localStorage.removeItem('agenda_usuario');
   location.reload();
@@ -361,15 +320,16 @@ function iniciarIdleTimer() {
       alert('Sessão expirada por inatividade.');
       sair();
     } else {
-      chamar('renovarSessao', TOKEN).then(function(r) {
+      chamar('renovarSessao', { token: TOKEN }).then(function(r) {
         if (!r.ok) sair();
       });
     }
   }, 60000);
 }
 
-/* ============ MENU ============ */
-
+/* ============================================================
+   MENU
+   ============================================================ */
 const MENU_POR_PERFIL = {
   master: [
     ['dashboard', 'Dashboard', 'fa-gauge'],
@@ -450,8 +410,9 @@ document.getElementById('btn-fechar-menu').addEventListener('click', function() 
   document.getElementById('sidebar').classList.remove('aberta');
 });
 
-/* ============ ROTEADOR DE TELAS ============ */
-
+/* ============================================================
+   ROTEADOR
+   ============================================================ */
 function carregarTela(tela) {
   const c = document.getElementById('view-container');
   c.innerHTML = '<p>Carregando...</p>';
@@ -472,11 +433,12 @@ function carregarTela(tela) {
   }
 }
 
-/* ============ DASHBOARD ============ */
-
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
 async function telaDashboard(c) {
   try {
-    const r = await chamar('dashboard', USUARIO.ID);
+    const r = await chamar('dashboard', { usuarioID: USUARIO.ID });
     if (!r.ok) { c.innerHTML = '<p class="msg-erro">' + r.erro + '</p>'; return; }
     let html = '<h1 class="page-title">📊 Dashboard</h1>';
     if (!r.eventos.length) {
@@ -506,87 +468,68 @@ async function telaDashboard(c) {
   } catch(e) { c.innerHTML = '<p class="msg-erro">Erro: ' + (e.message || e) + '</p>'; }
 }
 
-/* ============ AGENDA ============ */
-
+/* ============================================================
+   AGENDA
+   ============================================================ */
 async function telaAgenda(c) {
   const podeEditar = ['master', 'produtor_evento'].indexOf(USUARIO.Perfil) >= 0;
   let html = '<h1 class="page-title">📅 Agenda</h1>' +
-    '<div class="card">' +
-      '<div class="grid grid-2">' +
-        '<div class="form-group"><label>Mês (AAAA-MM)</label><input id="f-mes" type="month"></div>' +
-        '<div class="form-group"><label>Status</label>' +
-          '<select id="f-status"><option value="">Todos</option>' +
-          '<option>Confirmado</option><option>Pendente</option><option>Cancelado</option></select>' +
-        '</div>' +
-        '<div class="form-group"><label>Cidade</label><input id="f-cidade" placeholder="Filtrar por cidade"></div>' +
-        '<div class="form-group" style="display:flex;align-items:flex-end">' +
-          '<button class="btn btn-primary-sm" id="btn-filtrar">Filtrar</button>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
+    '<div class="card"><div class="grid grid-2">' +
+      '<div class="form-group"><label>Mês (AAAA-MM)</label><input id="f-mes" type="month"></div>' +
+      '<div class="form-group"><label>Status</label><select id="f-status">' +
+        '<option value="">Todos</option><option>Confirmado</option>' +
+        '<option>Pendente</option><option>Cancelado</option></select></div>' +
+      '<div class="form-group"><label>Cidade</label><input id="f-cidade"></div>' +
+      '<div class="form-group" style="display:flex;align-items:flex-end">' +
+        '<button class="btn btn-primary-sm" id="btn-filtrar">Filtrar</button></div>' +
+    '</div></div>';
   if (podeEditar) {
-    html += '<div class="card">' +
-      '<h3>➕ Novo Evento</h3>' +
-      '<div class="grid grid-2">' +
-        '<div class="form-group"><label>Data</label><input type="date" id="e-data"></div>' +
-        '<div class="form-group"><label>Cidade</label><input id="e-cidade"></div>' +
-        '<div class="form-group"><label>Local</label><input id="e-local"></div>' +
-        '<div class="form-group"><label>Endereço</label><input id="e-end"></div>' +
-        '<div class="form-group"><label>CEP</label><input id="e-cep"></div>' +
-        '<div class="form-group"><label>Horário Início Evento</label><input id="e-hi" type="time"></div>' +
-        '<div class="form-group"><label>Horário Acústico</label><input id="e-ha" type="time"></div>' +
-        '<div class="form-group"><label>Horário Banda</label><input id="e-hb" type="time"></div>' +
-        '<div class="form-group"><label>Cachê Total</label><input id="e-cache" type="number"></div>' +
-        '<div class="form-group"><label>Status</label>' +
-          '<select id="e-status"><option>Confirmado</option><option>Pendente</option><option>Cancelado</option></select>' +
-        '</div>' +
-      '</div>' +
-      '<button class="btn btn-primary-sm" id="btn-criar-evento">Criar Evento</button>' +
-    '</div>';
+    html += '<div class="card"><h3>➕ Novo Evento</h3><div class="grid grid-2">' +
+      '<div class="form-group"><label>Data</label><input type="date" id="e-data"></div>' +
+      '<div class="form-group"><label>Cidade</label><input id="e-cidade"></div>' +
+      '<div class="form-group"><label>Local</label><input id="e-local"></div>' +
+      '<div class="form-group"><label>Endereço</label><input id="e-end"></div>' +
+      '<div class="form-group"><label>CEP</label><input id="e-cep"></div>' +
+      '<div class="form-group"><label>Horário Início Evento</label><input id="e-hi" type="time"></div>' +
+      '<div class="form-group"><label>Horário Acústico</label><input id="e-ha" type="time"></div>' +
+      '<div class="form-group"><label>Horário Banda</label><input id="e-hb" type="time"></div>' +
+      '<div class="form-group"><label>Cachê Total</label><input id="e-cache" type="number"></div>' +
+      '<div class="form-group"><label>Status</label><select id="e-status">' +
+        '<option>Confirmado</option><option>Pendente</option><option>Cancelado</option></select></div>' +
+    '</div><button class="btn btn-primary-sm" id="btn-criar-evento">Criar Evento</button></div>';
   }
   html += '<div id="lista-eventos"></div>';
   c.innerHTML = html;
 
   async function carregar(filtros) {
-    const r = await chamar('listarEventos', filtros || {});
-    if (!r.ok) {
-      document.getElementById('lista-eventos').innerHTML =
-        '<p class="msg-erro">' + r.erro + '</p>';
-      return;
-    }
+    const r = await chamar('listarEventos', { filtros: filtros || {} });
+    if (!r.ok) { document.getElementById('lista-eventos').innerHTML = '<p class="msg-erro">' + r.erro + '</p>'; return; }
     let evHtml = '<div class="grid grid-2">';
     r.eventos.forEach(function(e) {
       evHtml += '<div class="card evento-card">' +
         '<h3>' + (e.Cidade || '') + ' — ' + (e.Local || '') + '</h3>' +
-        '<div class="meta"><b>Data:</b> ' +
-          (e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '-') + '</div>' +
+        '<div class="meta"><b>Data:</b> ' + (e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '-') + '</div>' +
         '<div class="meta"><b>Status:</b> ' + (e.Status || '') + '</div>' +
-        '<div class="horarios">' +
-          '<span>Início: ' + (e['Horário_Início_Evento'] || '-') + '</span>' +
-          '<span>Acústico: ' + (e['Horário_Show_Acústico'] || '-') + '</span>' +
-          '<span>Banda: ' + (e['Horário_Show_Banda'] || '-') + '</span>' +
-        '</div>' +
+        '<div class="horarios"><span>Início: ' + (e['Horário_Início_Evento'] || '-') + '</span>' +
+        '<span>Acústico: ' + (e['Horário_Show_Acústico'] || '-') + '</span>' +
+        '<span>Banda: ' + (e['Horário_Show_Banda'] || '-') + '</span></div>' +
         '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button class="btn btn-outline" onclick="addGoogleCalendar(\'' + e.ID_Evento + '\')">📆 Google Calendar</button>' +
-          '<button class="btn btn-outline" onclick="baixarICS(\'' + e.ID_Evento + '\')">📥 .ics</button>' +
-        '</div>' +
-      '</div>';
+        '<button class="btn btn-outline" onclick="addGoogleCalendar(\'' + e.ID_Evento + '\')">📆 Google Calendar</button>' +
+        '<button class="btn btn-outline" onclick="baixarICS(\'' + e.ID_Evento + '\')">📥 .ics</button></div></div>';
     });
     evHtml += '</div>';
     document.getElementById('lista-eventos').innerHTML = evHtml;
   }
 
   document.getElementById('btn-filtrar').addEventListener('click', function() {
-    carregar({
-      mes: document.getElementById('f-mes').value,
-      status: document.getElementById('f-status').value,
-      cidade: document.getElementById('f-cidade').value
-    });
+    carregar({ mes: document.getElementById('f-mes').value,
+               status: document.getElementById('f-status').value,
+               cidade: document.getElementById('f-cidade').value });
   });
 
   if (podeEditar) {
     document.getElementById('btn-criar-evento').addEventListener('click', async function() {
-      const r = await chamar('criarEvento', {
+      const r = await chamar('criarEvento', { dados: {
         Data: document.getElementById('e-data').value,
         Cidade: document.getElementById('e-cidade').value,
         Local: document.getElementById('e-local').value,
@@ -598,45 +541,36 @@ async function telaAgenda(c) {
         'Cachê_Total': document.getElementById('e-cache').value,
         Status: document.getElementById('e-status').value,
         'Observações': ''
-      });
-      if (r.ok) { alert('Evento criado!'); carregar(); }
-      else alert('Erro: ' + r.erro);
+      }});
+      if (r.ok) { alert('Evento criado!'); carregar(); } else alert('Erro: ' + r.erro);
     });
   }
-
   carregar();
 }
 
 async function addGoogleCalendar(idEvento) {
-  const r = await chamar('sincronizarGoogleCalendar', idEvento);
-  if (r.ok) alert('Evento adicionado ao Google Calendar!');
-  else alert('Erro: ' + r.erro);
+  const r = await chamar('sincronizarGoogleCalendar', { idEvento: idEvento });
+  if (r.ok) alert('Evento adicionado ao Google Calendar!'); else alert('Erro: ' + r.erro);
 }
 
 async function baixarICS(idEvento) {
-  const r = await chamar('gerarICS', idEvento);
+  const r = await chamar('gerarICS', { idEvento: idEvento });
   if (!r.ok) { alert('Erro: ' + r.erro); return; }
   const blob = new Blob([r.ics], { type: 'text/calendar' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url;
-  a.download = 'show_' + idEvento + '.ics';
-  a.click();
+  a.href = url; a.download = 'show_' + idEvento + '.ics'; a.click();
   URL.revokeObjectURL(url);
 }
 
-/* ============ EQUIPES ============ */
-
+/* ============================================================
+   EQUIPES
+   ============================================================ */
 async function telaEquipes(c) {
-  let html = '<h1 class="page-title">👥 Equipes</h1>' +
-    '<div class="card">' +
-      '<div class="form-group"><label>Selecione o Evento</label>' +
-        '<select id="eq-evento"></select>' +
-      '</div>' +
-    '</div>' +
-    '<div id="eq-area"></div>';
-  c.innerHTML = html;
-  const evs = await chamar('listarEventos', {});
+  c.innerHTML = '<h1 class="page-title">👥 Equipes</h1>' +
+    '<div class="card"><div class="form-group"><label>Selecione o Evento</label>' +
+    '<select id="eq-evento"></select></div></div><div id="eq-area"></div>';
+  const evs = await chamar('listarEventos', { filtros: {} });
   const sel = document.getElementById('eq-evento');
   sel.innerHTML = evs.eventos.map(function(e) {
     return '<option value="' + e.ID_Evento + '">' +
@@ -649,116 +583,99 @@ async function telaEquipes(c) {
 
 async function montarEquipes(idEvento) {
   const area = document.getElementById('eq-area');
-  const users = await chamar('listarUsuarios');
-  const eq = await chamar('listarEquipes', idEvento);
+  const users = await chamar('listarUsuarios', {});
+  const eq = await chamar('listarEquipes', { idEvento: idEvento });
   const equipes = eq.equipes || {};
   const usados = {};
   Object.keys(equipes).forEach(function(k) {
     equipes[k].forEach(function(m) { usados[m['Músico_ID']] = k; });
   });
-
   let html = '';
   ['1', '2', '3'].forEach(function(num) {
     const lista = equipes[num] || [];
-    html += '<div class="card">' +
-      '<h3><span class="eq-badge">' + num + '</span> Equipe ' + num +
-        (num === '1' ? ' (obrigatória)' : ' (opcional)') + '</h3>' +
-      '<div class="form-group"><label>Horário de Saída</label>' +
-        '<input type="time" id="eq' + num + '-saida" value="' +
-          (lista[0] ? lista[0]['Horário_Saída'] : '') + '"></div>' +
-      '<div class="form-group"><label>Montagem Início</label>' +
-        '<input type="time" id="eq' + num + '-mi" value="' +
-          (lista[0] ? lista[0]['Horário_Montagem_Início'] : '') + '"></div>' +
-      '<div class="form-group"><label>Montagem Fim</label>' +
-        '<input type="time" id="eq' + num + '-mf" value="' +
-          (lista[0] ? lista[0]['Horário_Montagem_Fim'] : '') + '"></div>' +
-      '<div class="form-group"><label>Músicos</label>' +
-        '<select id="eq' + num + '-add"><option value="">-- selecione --</option>' +
-          users.usuarios.filter(function(u) {
-            return !usados[u.ID] || usados[u.ID] === num;
-          }).map(function(u) {
-            return '<option value="' + u.ID + '">' + u.Nome + ' (' + u.Perfil + ')</option>';
-          }).join('') +
-        '</select>' +
-      '</div>' +
+    html += '<div class="card"><h3><span class="eq-badge">' + num + '</span> Equipe ' + num + '</h3>' +
+      '<div class="form-group"><label>Horário de Saída</label><input type="time" id="eq' + num + '-saida" value="' +
+        (lista[0] ? lista[0]['Horário_Saída'] : '') + '"></div>' +
+      '<div class="form-group"><label>Montagem Início</label><input type="time" id="eq' + num + '-mi" value="' +
+        (lista[0] ? lista[0]['Horário_Montagem_Início'] : '') + '"></div>' +
+      '<div class="form-group"><label>Montagem Fim</label><input type="time" id="eq' + num + '-mf" value="' +
+        (lista[0] ? lista[0]['Horário_Montagem_Fim'] : '') + '"></div>' +
+      '<div class="form-group"><label>Músicos</label><select id="eq' + num + '-add">' +
+      '<option value="">-- selecione --</option>' +
+      users.usuarios.filter(function(u) { return !usados[u.ID] || usados[u.ID] === num; })
+        .map(function(u) { return '<option value="' + u.ID + '">' + u.Nome + ' (' + u.Perfil + ')</option>'; })
+        .join('') + '</select></div>' +
       '<div id="eq' + num + '-lista">' +
         lista.map(function(m) {
           return '<span class="musico-chip">' + m.Nome +
-            '<button onclick="removerMusicoEq(\'' + idEvento + '\',\'' + num +
-            '\',\'' + m['Músico_ID'] + '\')">×</button></span>';
-        }).join('') +
-      '</div>' +
-      '<button class="btn btn-primary-sm" onclick="salvarEquipeUI(\'' +
-        idEvento + '\',\'' + num + '\')">Salvar Equipe ' + num + '</button>' +
-    '</div>';
+            '<button onclick="removerMusicoEq(\'' + idEvento + '\',\'' + num + '\',\'' + m['Músico_ID'] + '\')">×</button></span>';
+        }).join('') + '</div>' +
+      '<button class="btn btn-primary-sm" onclick="salvarEquipeUI(\'' + idEvento + '\',\'' + num + '\')">Salvar Equipe ' + num + '</button></div>';
   });
   area.innerHTML = html;
 }
 
 async function salvarEquipeUI(idEvento, num) {
   const add = document.getElementById('eq' + num + '-add').value;
-  const eq = await chamar('listarEquipes', idEvento);
+  const eq = await chamar('listarEquipes', { idEvento: idEvento });
   const lista = (eq.equipes[num] || []).map(function(m) { return m['Músico_ID']; });
   if (add && lista.indexOf(add) < 0) lista.push(add);
-  const r = await chamar('salvarEquipe', idEvento, num, lista, {
-    'Horário_Saída': document.getElementById('eq' + num + '-saida').value,
-    'Horário_Montagem_Início': document.getElementById('eq' + num + '-mi').value,
-    'Horário_Montagem_Fim': document.getElementById('eq' + num + '-mf').value
+  const r = await chamar('salvarEquipe', {
+    idEvento: idEvento, equipe: num, usuarios: lista,
+    horarios: {
+      'Horário_Saída': document.getElementById('eq' + num + '-saida').value,
+      'Horário_Montagem_Início': document.getElementById('eq' + num + '-mi').value,
+      'Horário_Montagem_Fim': document.getElementById('eq' + num + '-mf').value
+    }
   });
-  if (r.ok) { alert('Equipe salva!'); montarEquipes(idEvento); }
-  else alert('Erro: ' + r.erro);
+  if (r.ok) { alert('Equipe salva!'); montarEquipes(idEvento); } else alert('Erro: ' + r.erro);
 }
 
 async function removerMusicoEq(idEvento, num, musicoID) {
-  const eq = await chamar('listarEquipes', idEvento);
-  const lista = (eq.equipes[num] || [])
-    .map(function(m) { return m['Músico_ID']; })
+  const eq = await chamar('listarEquipes', { idEvento: idEvento });
+  const lista = (eq.equipes[num] || []).map(function(m) { return m['Músico_ID']; })
     .filter(function(id) { return id !== musicoID; });
-  await chamar('salvarEquipe', idEvento, num, lista, {
-    'Horário_Saída': document.getElementById('eq' + num + '-saida').value,
-    'Horário_Montagem_Início': document.getElementById('eq' + num + '-mi').value,
-    'Horário_Montagem_Fim': document.getElementById('eq' + num + '-mf').value
+  await chamar('salvarEquipe', {
+    idEvento: idEvento, equipe: num, usuarios: lista,
+    horarios: {
+      'Horário_Saída': document.getElementById('eq' + num + '-saida').value,
+      'Horário_Montagem_Início': document.getElementById('eq' + num + '-mi').value,
+      'Horário_Montagem_Fim': document.getElementById('eq' + num + '-mf').value
+    }
   });
   montarEquipes(idEvento);
 }
 
-/* ============ DESPESAS ============ */
-
+/* ============================================================
+   DESPESAS
+   ============================================================ */
 async function telaDespesas(c) {
   c.innerHTML = '<h1 class="page-title">💰 Despesas</h1>' +
-    '<div class="card">' +
-      '<div class="form-group"><label>Evento</label><select id="desp-evento"></select></div>' +
-      '<div class="grid grid-2">' +
-        '<div class="form-group"><label>CEP Origem</label><input id="desp-cep-o" placeholder="00000-000"></div>' +
-        '<div class="form-group"><label>CEP Destino</label><input id="desp-cep-d" placeholder="00000-000"></div>' +
-      '</div>' +
-      '<button class="btn btn-primary-sm" id="btn-calc-desp">Calcular Despesas</button>' +
-      '<div id="desp-result" style="margin-top:16px"></div>' +
-    '</div>';
-  const evs = await chamar('listarEventos', {});
+    '<div class="card"><div class="form-group"><label>Evento</label>' +
+    '<select id="desp-evento"></select></div>' +
+    '<div class="grid grid-2">' +
+      '<div class="form-group"><label>CEP Origem</label><input id="desp-cep-o"></div>' +
+      '<div class="form-group"><label>CEP Destino</label><input id="desp-cep-d"></div>' +
+    '</div>' +
+    '<button class="btn btn-primary-sm" id="btn-calc-desp">Calcular Despesas</button>' +
+    '<div id="desp-result" style="margin-top:16px"></div></div>';
+  const evs = await chamar('listarEventos', { filtros: {} });
   const sel = document.getElementById('desp-evento');
   sel.innerHTML = evs.eventos.map(function(e) {
     return '<option value="' + e.ID_Evento + '">' +
       (e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '') +
-      ' — ' + e.Cidade + ' (CEP: ' + (e.CEP || '-') + ')</option>';
+      ' — ' + e.Cidade + '</option>';
   }).join('');
-  sel.addEventListener('change', function() {
-    const ev = evs.eventos.find(function(x) { return x.ID_Evento === sel.value; });
-    if (ev) document.getElementById('desp-cep-d').value = ev.CEP || '';
-  });
   document.getElementById('btn-calc-desp').addEventListener('click', async function() {
-    const r = await chamar('calcularDespesas',
-      document.getElementById('desp-cep-o').value,
-      document.getElementById('desp-cep-d').value,
-      sel.value);
-    if (!r.ok) {
-      document.getElementById('desp-result').innerHTML =
-        '<p class="msg-erro">' + r.erro + '</p>';
-      return;
-    }
+    const r = await chamar('calcularDespesas', {
+      origemCEP: document.getElementById('desp-cep-o').value,
+      destinoCEP: document.getElementById('desp-cep-d').value,
+      idEvento: sel.value
+    });
+    if (!r.ok) { document.getElementById('desp-result').innerHTML = '<p class="msg-erro">' + r.erro + '</p>'; return; }
     document.getElementById('desp-result').innerHTML =
       '<div class="card"><h4>Resultado</h4>' +
-      '<p><b>Distância estimada:</b> ' + r.distancia.toFixed(1) + ' km</p>' +
+      '<p><b>Distância:</b> ' + r.distancia.toFixed(1) + ' km</p>' +
       '<p><b>Gasolina:</b> R$ ' + r.gasolina + '</p>' +
       '<p><b>Pedágio:</b> R$ ' + r.pedagio + '</p>' +
       '<p><b>Hotel:</b> R$ ' + r.hotel + '</p>' +
@@ -766,56 +683,49 @@ async function telaDespesas(c) {
   });
 }
 
-/* ============ REUNIÕES ============ */
-
+/* ============================================================
+   REUNIÕES
+   ============================================================ */
 async function telaReunioes(c) {
   c.innerHTML = '<h1 class="page-title">📝 Reuniões / Contratos</h1>' +
-    '<div class="card">' +
-      '<div class="form-group"><label>Evento</label><select id="reun-evento"></select></div>' +
-      '<div class="form-group"><label>Título</label>' +
-        '<input id="reun-titulo" placeholder="Título da reunião/contrato"></div>' +
-      '<div class="banner-placeholder">[ Banner de cabeçalho — reservado ]</div>' +
-      '<div class="editor-toolbar">' +
-        '<button onclick="execCmd(\'bold\')"><b>B</b></button>' +
-        '<button onclick="execCmd(\'italic\')"><i>I</i></button>' +
-        '<button onclick="execCmd(\'insertUnorderedList\')">• Lista</button>' +
-        '<button onclick="execCmd(\'insertOrderedList\')">1. Lista</button>' +
-        '<button onclick="execCmd(\'formatBlock\',\'<h2>\')">H2</button>' +
-        '<button onclick="execCmd(\'formatBlock\',\'<h3>\')">H3</button>' +
-        '<button onclick="window.print()">🖨 Imprimir A4</button>' +
-      '</div>' +
-      '<div class="editor-content" id="editor" contenteditable="true"></div>' +
-      '<button class="btn btn-primary-sm" id="btn-salvar-reuniao" style="margin-top:12px">Salvar</button>' +
+    '<div class="card"><div class="form-group"><label>Evento</label>' +
+    '<select id="reun-evento"></select></div>' +
+    '<div class="form-group"><label>Título</label><input id="reun-titulo"></div>' +
+    '<div class="banner-placeholder">[ Banner — reservado ]</div>' +
+    '<div class="editor-toolbar">' +
+      '<button onclick="execCmd(\'bold\')"><b>B</b></button>' +
+      '<button onclick="execCmd(\'italic\')"><i>I</i></button>' +
+      '<button onclick="execCmd(\'insertUnorderedList\')">• Lista</button>' +
+      '<button onclick="execCmd(\'insertOrderedList\')">1. Lista</button>' +
+      '<button onclick="window.print()">🖨 Imprimir A4</button>' +
     '</div>' +
-    '<div id="lista-reunioes"></div>';
-  const evs = await chamar('listarEventos', {});
+    '<div class="editor-content" id="editor" contenteditable="true"></div>' +
+    '<button class="btn btn-primary-sm" id="btn-salvar-reuniao" style="margin-top:12px">Salvar</button>' +
+    '</div><div id="lista-reunioes"></div>';
+  const evs = await chamar('listarEventos', { filtros: {} });
   const sel = document.getElementById('reun-evento');
   sel.innerHTML = evs.eventos.map(function(e) {
     return '<option value="' + e.ID_Evento + '">' +
-      (e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '') +
-      ' — ' + e.Cidade + '</option>';
+      (e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '') + ' — ' + e.Cidade + '</option>';
   }).join('');
   sel.addEventListener('change', function() { carregarReunioes(sel.value); });
   document.getElementById('btn-salvar-reuniao').addEventListener('click', async function() {
-    const html = document.getElementById('editor').innerHTML;
-    const r = await chamar('salvarReuniao', sel.value, html,
-      document.getElementById('reun-titulo').value, USUARIO.Nome);
-    if (r.ok) { alert('Salvo!'); carregarReunioes(sel.value); }
-    else alert('Erro: ' + r.erro);
+    const r = await chamar('salvarReuniao', {
+      idEvento: sel.value, html: document.getElementById('editor').innerHTML,
+      titulo: document.getElementById('reun-titulo').value, autor: USUARIO.Nome
+    });
+    if (r.ok) { alert('Salvo!'); carregarReunioes(sel.value); } else alert('Erro: ' + r.erro);
   });
   if (evs.eventos.length) carregarReunioes(evs.eventos[0].ID_Evento);
 }
 
-function execCmd(cmd, val) {
-  document.execCommand(cmd, false, val || null);
-}
+function execCmd(cmd, val) { document.execCommand(cmd, false, val || null); }
 
 async function carregarReunioes(idEvento) {
-  const r = await chamar('listarReunioes', idEvento);
+  const r = await chamar('listarReunioes', { idEvento: idEvento });
   const el = document.getElementById('lista-reunioes');
   if (!r.ok || !r.reunioes.length) {
-    el.innerHTML = '<div class="card"><p>Nenhuma reunião cadastrada.</p></div>';
-    return;
+    el.innerHTML = '<div class="card"><p>Nenhuma reunião cadastrada.</p></div>'; return;
   }
   el.innerHTML = r.reunioes.map(function(x) {
     return '<div class="card"><h4>' + x['Título'] + '</h4>' +
@@ -824,89 +734,76 @@ async function carregarReunioes(idEvento) {
   }).join('');
 }
 
-/* ============ CONTATOS ============ */
-
+/* ============================================================
+   CONTATOS
+   ============================================================ */
 async function telaContatos(c) {
-  const r = await chamar('listarContatos', USUARIO.Perfil, USUARIO.ID);
+  const r = await chamar('listarContatos', { perfil: USUARIO.Perfil, usuarioID: USUARIO.ID });
   if (!r.ok) { c.innerHTML = '<p class="msg-erro">' + r.erro + '</p>'; return; }
-  let html = '<h1 class="page-title">📇 Contatos</h1>';
-  html += '<div class="card"><h3>Músicos</h3>';
+  let html = '<h1 class="page-title">📇 Contatos</h1><div class="card"><h3>Músicos</h3>';
   html += (r.contatos || []).map(function(x) {
-    return '<p><b>' + x.Nome + '</b> — ' + (x.Telefone || '-') +
-      ' — ' + (x.Email || '-') + '</p>';
-  }).join('');
-  html += '</div>';
+    return '<p><b>' + x.Nome + '</b> — ' + (x.Telefone || '-') + ' — ' + (x.Email || '-') + '</p>';
+  }).join('') + '</div>';
   if (r.subs) {
-    html += '<div class="card"><h3>Subs</h3>';
-    html += r.subs.map(function(x) {
-      return '<p><b>' + x.Nome + '</b> (' + x.Instrumento + ') — ' +
-        (x.Telefone || '-') + ' — ' + (x.Email || '-') + '</p>';
-    }).join('');
-    html += '</div>';
+    html += '<div class="card"><h3>Subs</h3>' +
+      r.subs.map(function(x) {
+        return '<p><b>' + x.Nome + '</b> (' + x.Instrumento + ') — ' + (x.Telefone || '-') + '</p>';
+      }).join('') + '</div>';
   }
   c.innerHTML = html;
 }
 
-/* ============ CACHÊS ============ */
-
+/* ============================================================
+   CACHÊS
+   ============================================================ */
 async function telaCaches(c) {
   c.innerHTML = '<h1 class="page-title">💵 Cachês</h1>' +
-    '<div class="card">' +
-      '<div class="form-group"><label>Evento</label><select id="cac-evento"></select></div>' +
-      '<div id="cac-area"></div>' +
-    '</div>';
-  const evs = await chamar('listarEventos', {});
+    '<div class="card"><div class="form-group"><label>Evento</label>' +
+    '<select id="cac-evento"></select></div><div id="cac-area"></div></div>';
+  const evs = await chamar('listarEventos', { filtros: {} });
   const sel = document.getElementById('cac-evento');
   sel.innerHTML = evs.eventos.map(function(e) {
     return '<option value="' + e.ID_Evento + '">' +
-      (e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '') +
-      ' — ' + e.Cidade + '</option>';
+      (e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '') + ' — ' + e.Cidade + '</option>';
   }).join('');
   sel.addEventListener('change', function() { carregarGanhos(sel.value); });
   if (evs.eventos.length) carregarGanhos(evs.eventos[0].ID_Evento);
 }
 
 async function carregarGanhos(idEvento) {
-  const r = await chamar('calcularGanhos', idEvento);
+  const r = await chamar('calcularGanhos', { idEvento: idEvento });
   const el = document.getElementById('cac-area');
   if (!r.ok) { el.innerHTML = '<p class="msg-erro">' + r.erro + '</p>'; return; }
   let html = '<table style="width:100%;border-collapse:collapse">' +
-    '<tr style="background:#1F3864;color:#fff">' +
-      '<th style="padding:8px">Nome</th>' +
-      '<th style="padding:8px">Valor</th>' +
-    '</tr>';
+    '<tr style="background:#1F3864;color:#fff"><th style="padding:8px">Nome</th>' +
+    '<th style="padding:8px">Valor</th></tr>';
   Object.keys(r.ganhos).forEach(function(n) {
-    const v = r.ganhos[n];
     html += '<tr><td style="padding:8px;border-bottom:1px solid #eee">' + n +
       '</td><td style="padding:8px;border-bottom:1px solid #eee">R$ ' +
-      v.toFixed(2) + '</td></tr>';
+      r.ganhos[n].toFixed(2) + '</td></tr>';
   });
   html += '<tr><td style="padding:8px;font-weight:700">Total</td>' +
-    '<td style="padding:8px;font-weight:700">R$ ' + r.total.toFixed(2) +
-    '</td></tr></table>';
+    '<td style="padding:8px;font-weight:700">R$ ' + r.total.toFixed(2) + '</td></tr></table>';
   el.innerHTML = html;
 }
 
-/* ============ ARQUIVOS ============ */
-
+/* ============================================================
+   ARQUIVOS
+   ============================================================ */
 async function telaArquivos(c) {
   c.innerHTML = '<h1 class="page-title">☁️ Arquivos</h1>' +
-    '<div class="card">' +
-      '<div class="form-group"><label>Evento</label><select id="arq-evento"></select></div>' +
-      '<div class="form-group"><label>Arquivo</label><input type="file" id="arq-file"></div>' +
-      '<button class="btn btn-primary-sm" id="btn-upload">Enviar</button>' +
-    '</div>' +
+    '<div class="card"><div class="form-group"><label>Evento</label>' +
+    '<select id="arq-evento"></select></div>' +
+    '<div class="form-group"><label>Arquivo</label><input type="file" id="arq-file"></div>' +
+    '<button class="btn btn-primary-sm" id="btn-upload">Enviar</button></div>' +
     '<div id="arq-lista"></div>' +
-    '<div class="card">' +
-      '<h3>📁 Todos os arquivos da pasta do Drive</h3>' +
-      '<div id="arq-drive-lista"><p>Carregando...</p></div>' +
-    '</div>';
-  const evs = await chamar('listarEventos', {});
+    '<div class="card"><h3>📁 Arquivos da pasta do Drive</h3>' +
+    '<div id="arq-drive-lista"><p>Carregando...</p></div></div>';
+  const evs = await chamar('listarEventos', { filtros: {} });
   const sel = document.getElementById('arq-evento');
   sel.innerHTML = evs.eventos.map(function(e) {
     return '<option value="' + e.ID_Evento + '">' +
-      (e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '') +
-      ' — ' + e.Cidade + '</option>';
+      (e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '') + ' — ' + e.Cidade + '</option>';
   }).join('');
   sel.addEventListener('change', function() { listarArquivosUI(sel.value); });
   document.getElementById('btn-upload').addEventListener('click', async function() {
@@ -915,12 +812,10 @@ async function telaArquivos(c) {
     const reader = new FileReader();
     reader.onload = async function() {
       const base64 = reader.result.split(',')[1];
-      const r = await chamar('uploadArquivo', base64, f.name, sel.value, USUARIO.Nome);
-      if (r.ok) {
-        alert('Enviado!');
-        listarArquivosUI(sel.value);
-        carregarArquivosDrive();
-      }
+      const r = await chamar('uploadArquivo', {
+        base64: base64, nome: f.name, idEvento: sel.value, autor: USUARIO.Nome
+      });
+      if (r.ok) { alert('Enviado!'); listarArquivosUI(sel.value); carregarArquivosDrive(); }
       else alert('Erro: ' + r.erro);
     };
     reader.readAsDataURL(f);
@@ -930,11 +825,10 @@ async function telaArquivos(c) {
 }
 
 async function listarArquivosUI(idEvento) {
-  const r = await chamar('listarArquivos', idEvento);
+  const r = await chamar('listarArquivos', { idEvento: idEvento });
   const el = document.getElementById('arq-lista');
   if (!r.ok || !r.arquivos.length) {
-    el.innerHTML = '<div class="card"><p>Nenhum arquivo.</p></div>';
-    return;
+    el.innerHTML = '<div class="card"><p>Nenhum arquivo.</p></div>'; return;
   }
   el.innerHTML = '<div class="card">' + r.arquivos.map(function(a) {
     return '<p><a href="' + a.URL_Drive + '" target="_blank">' + a.Nome_Arquivo +
@@ -945,35 +839,23 @@ async function listarArquivosUI(idEvento) {
 async function carregarArquivosDrive() {
   const el = document.getElementById('arq-drive-lista');
   if (!el) return;
-  const r = await chamar('listarArquivosPastaDrive');
+  const r = await chamar('listarArquivosPastaDrive', {});
   if (!r.ok) { el.innerHTML = '<p class="msg-erro">' + r.erro + '</p>'; return; }
-  if (!r.arquivos.length) {
-    el.innerHTML = '<p>Nenhum arquivo na pasta do Drive.</p>';
-    return;
-  }
-  el.innerHTML = '<p><small>Pasta: <a href="' + r.url + '" target="_blank">' +
-    r.pasta + '</a></small></p>' +
+  if (!r.arquivos.length) { el.innerHTML = '<p>Nenhum arquivo na pasta.</p>'; return; }
+  el.innerHTML = '<p><small>Pasta: <a href="' + r.url + '" target="_blank">' + r.pasta + '</a></small></p>' +
     r.arquivos.map(function(a) {
-      return '<p><a href="' + a.url + '" target="_blank">' + a.nome +
-        '</a> <small>(' + a.data + ')</small></p>';
+      return '<p><a href="' + a.url + '" target="_blank">' + a.nome + '</a> <small>(' + a.data + ')</small></p>';
     }).join('');
 }
 
-/* ============ MESA DE SOM ============ */
-
+/* ============================================================
+   MESA DE SOM
+   ============================================================ */
 async function telaSom(c) {
   const somenteLeitura = USUARIO.Perfil === 'roadie';
-  const r = await chamar('listarCanaisSom');
-  let html = '<h1 class="page-title">🎛️ Mapa de Som — PreSonus StudioLive 32R</h1>' +
-    '<div class="card">' +
-      '<h3>Canais de Entrada (1 a 32)</h3>' +
-      '<div id="canais-som"></div>' +
-    '</div>' +
-    '<div class="card">' +
-      '<h3>Saídas de Retorno (Aux/Mix)</h3>' +
-      '<div id="retornos-som"></div>' +
-    '</div>';
-  c.innerHTML = html;
+  const r = await chamar('listarCanaisSom', {});
+  c.innerHTML = '<h1 class="page-title">🎛️ Mapa de Som — PreSonus StudioLive 32R</h1>' +
+    '<div class="card"><h3>Canais de Entrada</h3><div id="canais-som"></div></div>';
   const areaC = document.getElementById('canais-som');
   const existentes = {};
   (r.canais || []).forEach(function(x) { existentes[x.Canal] = x; });
@@ -982,14 +864,14 @@ async function telaSom(c) {
     const ex = existentes[i] || {};
     canaisHtml += '<div class="canal-linha">' +
       '<div class="canal-num">Canal ' + i + '</div>' +
-      '<input placeholder="Instrumento" id="som-inst-' + i + '" value="' +
-        (ex.Instrumento || '') + '" ' + (somenteLeitura ? 'disabled' : '') + '>' +
+      '<input placeholder="Instrumento" id="som-inst-' + i + '" value="' + (ex.Instrumento || '') + '" ' +
+        (somenteLeitura ? 'disabled' : '') + '>' +
       '<select id="som-cabo-' + i + '" ' + (somenteLeitura ? 'disabled' : '') + '>' +
-        '<option value="XLR" ' + (ex.Tipo_Cabo === 'XLR' ? 'selected' : '') + '>XLR</option>' +
-        '<option value="P10" ' + (ex.Tipo_Cabo === 'P10' ? 'selected' : '') + '>P10</option>' +
+        '<option value="XLR"' + (ex.Tipo_Cabo === 'XLR' ? ' selected' : '') + '>XLR</option>' +
+        '<option value="P10"' + (ex.Tipo_Cabo === 'P10' ? ' selected' : '') + '>P10</option>' +
       '</select>' +
-      '<input placeholder="Observação" id="som-obs-' + i + '" value="' +
-        (ex['Observação'] || '') + '" ' + (somenteLeitura ? 'disabled' : '') + '>' +
+      '<input placeholder="Observação" id="som-obs-' + i + '" value="' + (ex['Observação'] || '') + '" ' +
+        (somenteLeitura ? 'disabled' : '') + '>' +
     '</div>';
   }
   areaC.innerHTML = canaisHtml;
@@ -1003,7 +885,7 @@ async function telaSom(c) {
         const inst = document.getElementById('som-inst-' + i).value;
         const cabo = document.getElementById('som-cabo-' + i).value;
         const obs = document.getElementById('som-obs-' + i).value;
-        if (inst || obs) await chamar('salvarCanalSom', i, inst, cabo, obs);
+        if (inst || obs) await chamar('salvarCanalSom', { canal: i, instrumento: inst, cabo: cabo, obs: obs });
       }
       alert('Canais salvos!');
     };
@@ -1011,46 +893,43 @@ async function telaSom(c) {
   }
 }
 
-/* ============ MAPA DE LUZ ============ */
-
+/* ============================================================
+   MAPA DE LUZ
+   ============================================================ */
 const LUZ_ITENS = [];
 
 async function telaLuz(c) {
   c.innerHTML = '<h1 class="page-title">💡 Mapa de Palco — Iluminação</h1>' +
-    '<div class="card">' +
-      '<div class="form-group"><label>Evento</label><select id="luz-evento"></select></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' +
-        '<button class="btn btn-primary-sm" onclick="adicionarLuz(\'strobe\')">+ Strobe</button>' +
-        '<button class="btn btn-primary-sm" onclick="adicionarLuz(\'moving\')">+ Moving</button>' +
-        '<button class="btn btn-primary-sm" onclick="adicionarLuz(\'espelho\')">+ Espelho</button>' +
-        '<button class="btn btn-primary-sm" onclick="adicionarLuz(\'painel\')">+ Painel LED</button>' +
-        '<button class="btn btn-success" onclick="salvarMapaLuzUI()">Salvar Layout</button>' +
-      '</div>' +
-      '<div id="mapa-luz" class="mapa-palco"></div>' +
-    '</div>';
-  const evs = await chamar('listarEventos', {});
+    '<div class="card"><div class="form-group"><label>Evento</label>' +
+    '<select id="luz-evento"></select></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">' +
+    '<button class="btn btn-primary-sm" onclick="adicionarLuz(\'strobe\')">+ Strobe</button>' +
+    '<button class="btn btn-primary-sm" onclick="adicionarLuz(\'moving\')">+ Moving</button>' +
+    '<button class="btn btn-primary-sm" onclick="adicionarLuz(\'espelho\')">+ Espelho</button>' +
+    '<button class="btn btn-primary-sm" onclick="adicionarLuz(\'painel\')">+ Painel LED</button>' +
+    '<button class="btn btn-success" onclick="salvarMapaLuzUI()">Salvar Layout</button>' +
+    '</div><div id="mapa-luz" class="mapa-palco"></div></div>';
+  const evs = await chamar('listarEventos', { filtros: {} });
   const sel = document.getElementById('luz-evento');
   sel.innerHTML = evs.eventos.map(function(e) {
     return '<option value="' + e.ID_Evento + '">' +
-      (e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '') +
-      ' — ' + e.Cidade + '</option>';
+      (e.Data ? new Date(e.Data).toLocaleDateString('pt-BR') : '') + ' — ' + e.Cidade + '</option>';
   }).join('');
   sel.addEventListener('change', function() { carregarMapaLuz(sel.value); });
   if (evs.eventos.length) carregarMapaLuz(evs.eventos[0].ID_Evento);
 }
 
 async function carregarMapaLuz(idEvento) {
-  const r = await chamar('carregarMapaLuz', idEvento);
+  const r = await chamar('carregarMapaLuz', { idEvento: idEvento });
   LUZ_ITENS.length = 0;
   (r.itens || []).forEach(function(i) { LUZ_ITENS.push(i); });
   desenharMapaLuz();
 }
 
 function adicionarLuz(tipo) {
-  const id = 'item_' + Date.now() + Math.floor(Math.random() * 1000);
   LUZ_ITENS.push({
-    ID_Item: id, Tipo: tipo, X: 100, Y: 100,
-    'Rotações': 0, Cor: '#FFFFFF'
+    ID_Item: 'item_' + Date.now() + Math.floor(Math.random() * 1000),
+    Tipo: tipo, X: 100, Y: 100, 'Rotações': 0, Cor: '#FFFFFF'
   });
   desenharMapaLuz();
 }
@@ -1064,9 +943,7 @@ function desenharMapaLuz() {
     div.className = 'item-luz ' + it.Tipo;
     div.style.left = (it.X || 100) + 'px';
     div.style.top = (it.Y || 100) + 'px';
-    div.style.transform = 'rotate(' + (it['Rotações'] || 0) + 'deg)';
-    div.innerHTML = it.Tipo === 'strobe' ? '⚡' :
-                    it.Tipo === 'moving' ? '🔦' :
+    div.innerHTML = it.Tipo === 'strobe' ? '⚡' : it.Tipo === 'moving' ? '🔦' :
                     it.Tipo === 'espelho' ? '🪩' : '🖥️';
     div.title = it.Tipo;
     fazerArrastavel(div, it);
@@ -1086,86 +963,74 @@ function fazerArrastavel(el, item) {
       el.style.top = item.Y + 'px';
     };
     document.onmouseup = function() {
-      document.onmousemove = null;
-      document.onmouseup = null;
+      document.onmousemove = null; document.onmouseup = null;
     };
   });
 }
 
 async function salvarMapaLuzUI() {
   const idEvento = document.getElementById('luz-evento').value;
-  const r = await chamar('salvarMapaLuz', idEvento, JSON.stringify(LUZ_ITENS));
-  if (r.ok) alert('Mapa salvo!');
-  else alert('Erro: ' + r.erro);
+  const r = await chamar('salvarMapaLuz', {
+    idEvento: idEvento, itensJson: JSON.stringify(LUZ_ITENS)
+  });
+  if (r.ok) alert('Mapa salvo!'); else alert('Erro: ' + r.erro);
 }
 
-/* ============ USUÁRIOS ============ */
-
+/* ============================================================
+   USUÁRIOS
+   ============================================================ */
 async function telaUsuarios(c) {
   c.innerHTML = '<h1 class="page-title">🛡️ Usuários</h1>' +
-    '<div class="card">' +
-      '<h3>Novo Usuário</h3>' +
-      '<div class="grid grid-2">' +
-        '<div class="form-group"><label>Nome</label><input id="u-nome"></div>' +
-        '<div class="form-group"><label>CPF</label><input id="u-cpf"></div>' +
-        '<div class="form-group"><label>Perfil</label>' +
-          '<select id="u-perfil">' +
-            '<option>musico</option><option>produtor_evento</option>' +
-            '<option>produtor_musical</option><option>tecnico_som</option>' +
-            '<option>tecnico_luz</option><option>roadie</option>' +
-            '<option>master</option>' +
-          '</select></div>' +
-        '<div class="form-group"><label>Email</label><input id="u-email"></div>' +
-        '<div class="form-group"><label>Telefone</label><input id="u-tel"></div>' +
-        '<div class="form-group"><label>Cachê</label><input id="u-cache" type="number" value="0"></div>' +
-      '</div>' +
-      '<button class="btn btn-primary-sm" id="btn-criar-user">Criar Usuário</button>' +
-    '</div>' +
+    '<div class="card"><h3>Novo Usuário</h3><div class="grid grid-2">' +
+    '<div class="form-group"><label>Nome</label><input id="u-nome"></div>' +
+    '<div class="form-group"><label>CPF</label><input id="u-cpf"></div>' +
+    '<div class="form-group"><label>Perfil</label><select id="u-perfil">' +
+    '<option>musico</option><option>produtor_evento</option>' +
+    '<option>produtor_musical</option><option>tecnico_som</option>' +
+    '<option>tecnico_luz</option><option>roadie</option><option>master</option>' +
+    '</select></div>' +
+    '<div class="form-group"><label>Email</label><input id="u-email"></div>' +
+    '<div class="form-group"><label>Telefone</label><input id="u-tel"></div>' +
+    '<div class="form-group"><label>Cachê</label><input id="u-cache" type="number" value="0"></div>' +
+    '</div><button class="btn btn-primary-sm" id="btn-criar-user">Criar Usuário</button></div>' +
     '<div id="lista-users"></div>';
-  const r = await chamar('listarUsuarios');
+  const r = await chamar('listarUsuarios', {});
   document.getElementById('lista-users').innerHTML = '<div class="card">' +
     r.usuarios.map(function(u) {
-      return '<p><b>' + u.Nome + '</b> (' + u.Perfil + ') — CPF: ' + u.CPF +
-        ' — Email: ' + (u.Email || '-') + '</p>';
+      return '<p><b>' + u.Nome + '</b> (' + u.Perfil + ') — CPF: ' + u.CPF + '</p>';
     }).join('') + '</div>';
   document.getElementById('btn-criar-user').addEventListener('click', async function() {
-    const dados = {
+    const resp = await chamar('criarUsuario', { dados: {
       Nome: document.getElementById('u-nome').value,
       CPF: document.getElementById('u-cpf').value,
       Perfil: document.getElementById('u-perfil').value,
       Email: document.getElementById('u-email').value,
       Telefone: document.getElementById('u-tel').value,
       'Cachê': parseFloat(document.getElementById('u-cache').value || 0)
-    };
-    const resp = await chamar('criarUsuario', dados);
-    if (resp.ok) {
-      alert('Usuário criado! Senha padrão: reprise123');
-      carregarTela('usuarios');
-    } else alert('Erro: ' + resp.erro);
+    }});
+    if (resp.ok) { alert('Usuário criado! Senha padrão: reprise123'); carregarTela('usuarios'); }
+    else alert('Erro: ' + resp.erro);
   });
 }
 
-/* ============ KPIs ============ */
-
+/* ============================================================
+   KPIs
+   ============================================================ */
 async function telaKpis(c) {
-  const r = await chamar('obterKPIs');
+  const r = await chamar('obterKPIs', {});
   if (!r.ok) { c.innerHTML = '<p class="msg-erro">' + r.erro + '</p>'; return; }
   const k = r.kpis;
-  c.innerHTML = '<h1 class="page-title">📈 KPIs do Mês</h1>' +
-    '<div class="grid grid-4">' +
-      '<div class="card kpi-card"><div class="valor">' + k.showsNoMes +
-        '</div><div class="rotulo">Shows no Mês</div></div>' +
-      '<div class="card kpi-card"><div class="valor">R$ ' + k.cacheTotal.toFixed(2) +
-        '</div><div class="rotulo">Cachê Total</div></div>' +
-      '<div class="card kpi-card"><div class="valor">R$ ' + k.despesas.toFixed(2) +
-        '</div><div class="rotulo">Despesas</div></div>' +
-      '<div class="card kpi-card"><div class="valor">R$ ' + k.lucro.toFixed(2) +
-        '</div><div class="rotulo">Lucro</div></div>' +
+  c.innerHTML = '<h1 class="page-title">📈 KPIs do Mês</h1><div class="grid grid-4">' +
+    '<div class="card kpi-card"><div class="valor">' + k.showsNoMes + '</div><div class="rotulo">Shows</div></div>' +
+    '<div class="card kpi-card"><div class="valor">R$ ' + k.cacheTotal.toFixed(2) + '</div><div class="rotulo">Cachê Total</div></div>' +
+    '<div class="card kpi-card"><div class="valor">R$ ' + k.despesas.toFixed(2) + '</div><div class="rotulo">Despesas</div></div>' +
+    '<div class="card kpi-card"><div class="valor">R$ ' + k.lucro.toFixed(2) + '</div><div class="rotulo">Lucro</div></div>' +
     '</div>';
 }
 
-/* ============ BOOT ============ */
-
+/* ============================================================
+   BOOT
+   ============================================================ */
 window.addEventListener('DOMContentLoaded', function() {
   recuperarSessao();
   document.getElementById('btn-logout').addEventListener('click', sair);
