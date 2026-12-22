@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v1.0.5" />
+  <meta name="app-version" content="v1.0.6" />
 
   <link rel="icon" type="image/png" href="https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png" />
   <link rel="apple-touch-icon" href="https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png" />
@@ -2058,36 +2058,85 @@
     }
 
     /* ========================================================================
-     * [BLOCO 12] DESPESAS (VALOR DO COMBUSTÍVEL + CONSULTA AUTOMÁTICA DE PEDÁGIOS)
+     * [BLOCO 12] DESPESAS (ATÉ 3 CARROS: 1 OBRIGATÓRIO + 2 OPCIONAIS + PEDÁGIOS)
      * ======================================================================== */
 
     async function renderDespesas() {
-      const [eventos, dRes] = await Promise.all([carregarEventosCache(), api('listarDespesas', {})]);
+      const [eventos, dRes] = await Promise.all([
+        carregarEventosCache(),
+        cacheFrontGet('despesas') || api('listarDespesas', {})
+      ]);
+      if (dRes && dRes.ok) cacheFrontSet('despesas', dRes);
+
       const precoGasPadrao = String(STATE.config.PRECO_GASOLINA || '6.10').replace(',', '.');
       const consumoPadrao = String(STATE.config.CONSUMO_KM_L || '9.5').replace(',', '.');
 
+      const montarCardCarro = (num, obrigatorio) => `
+        <div class="card" id="card-carro-${num}" style="margin:0; background:${obrigatorio ? '#FAFCFF' : '#F8FAFC'}; border-left:4px solid ${obrigatorio ? 'var(--cor-primaria)' : '#94A3B8'};">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <strong style="color:var(--cor-primaria); font-size:1rem;">🚗 Carro ${num}</strong>
+            ${obrigatorio
+              ? '<span class="badge">Obrigatório</span>'
+              : `<label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:600; cursor:pointer; margin:0;">
+                   <input type="checkbox" id="desp-ativo-${num}" style="width:auto;" onchange="alternarCarroDespesa(${num}, this.checked)" />
+                   <span>Incluir na viagem</span>
+                 </label>`}
+          </div>
+
+          <div id="desp-body-${num}" class="${obrigatorio ? '' : 'hidden'}">
+            <div class="form-group">
+              <label>Identificação / Veículo</label>
+              <input id="desp-nome-${num}" value="Carro ${num}" placeholder="Ex.: Van, EcoSport, Carro 2..." />
+            </div>
+            <div class="form-group">
+              <label>CEP ou Endereço de Origem ${obrigatorio ? '*' : '(vazio = igual Carro 1)'}</label>
+              <input id="desp-origem-${num}" placeholder="${obrigatorio ? 'Ex.: 14700-000 ou Bebedouro, SP' : 'Deixe vazio para usar origem do Carro 1'}" ${obrigatorio ? 'required' : ''} />
+            </div>
+            <div class="grid-2" style="gap:10px;">
+              <div class="form-group">
+                <label>Combustível (R$/L) ${obrigatorio ? '*' : ''}</label>
+                <input type="number" step="0.01" id="desp-preco-${num}" value="${esc(precoGasPadrao)}" ${obrigatorio ? 'required' : ''} />
+              </div>
+              <div class="form-group">
+                <label>Consumo (km/L) ${obrigatorio ? '*' : ''}</label>
+                <input type="number" step="0.1" id="desp-consumo-${num}" value="${esc(consumoPadrao)}" ${obrigatorio ? 'required' : ''} />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Pedágio Ida/Volta (vazio = automático)</label>
+              <input type="number" step="0.01" id="desp-pedagio-${num}" placeholder="Consulta automática" />
+            </div>
+          </div>
+
+          ${obrigatorio ? '' : `<p id="desp-inativo-msg-${num}" style="font-size:0.84rem; color:#64748B; margin:4px 0 0;">Opcional — marque acima caso este carro viaje neste evento.</p>`}
+        </div>
+      `;
+
       document.getElementById('main-content').innerHTML = `
         <div class="card">
-          <h3>Calcular Despesas (Combustível + Pedágios Automáticos)</h3>
-          <form id="form-despesa" class="grid-3">
-            <div class="form-group"><label>Evento *</label>
-              <select id="desp-ev" required onchange="preencherCepDestino(this.value)">
-                <option value="">-- Selecione o evento --</option>
-                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
-              </select>
+          <h3>Calcular Despesas de Viagem (Até 3 Carros + Pedágios Automáticos)</h3>
+          <form id="form-despesa">
+            <div class="grid-4" style="margin-bottom:14px;">
+              <div class="form-group"><label>Evento *</label>
+                <select id="desp-ev" required onchange="preencherCepDestino(this.value)">
+                  <option value="">-- Selecione o evento --</option>
+                  ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group"><label>CEP ou Endereço de Destino *</label><input id="desp-destino" placeholder="Preenchido do evento ou digite" required /></div>
+              <div class="form-group"><label>Hotel (R$ — manual)</label><input type="number" step="0.01" id="desp-hotel" value="0" /></div>
+              <div class="form-group"><label>Observações Gerais</label><input id="desp-obs" placeholder="Ex.: estacionamento, alimentação..." /></div>
             </div>
-            <div class="form-group"><label>CEP ou Endereço de Origem *</label><input id="desp-origem" placeholder="Ex.: 14700-000 ou Bebedouro, SP" required /></div>
-            <div class="form-group"><label>CEP ou Endereço de Destino *</label><input id="desp-destino" placeholder="Preenchido do evento ou digite" required /></div>
 
-            <div class="form-group"><label>Valor do Combustível (R$/L) *</label><input type="number" step="0.01" id="desp-preco-comb" value="${esc(precoGasPadrao)}" required /></div>
-            <div class="form-group"><label>Consumo do Veículo (km/L)</label><input type="number" step="0.1" id="desp-consumo" value="${esc(consumoPadrao)}" /></div>
-            <div class="form-group"><label>Pedágio (automático — vazio para consultar)</label><input type="number" step="0.01" id="desp-pedagio" placeholder="Consulta automática" /></div>
+            <div class="grid-3" style="margin-bottom:16px;">
+              ${montarCardCarro(1, true)}
+              ${montarCardCarro(2, false)}
+              ${montarCardCarro(3, false)}
+            </div>
 
-            <div class="form-group"><label>Hotel (R$ — manual)</label><input type="number" step="0.01" id="desp-hotel" value="0" /></div>
-            <div class="form-group"><label>Observações</label><input id="desp-obs" placeholder="Ex.: 2 carros, estacionamento..." /></div>
-            <div class="form-group" style="display:flex; align-items:flex-end; gap:8px;">
-              <button type="button" class="btn btn-accent btn-block" onclick="consultarRotaPedagioUI()">🔍 Consultar Pedágios</button>
-              <button type="submit" class="btn btn-success btn-block">💾 Salvar</button>
+            <div class="actions-row">
+              <button type="button" class="btn btn-accent" onclick="consultarRotaPedagioUI()">🔍 Consultar Rotas e Pedágios</button>
+              <button type="submit" class="btn btn-success">💾 Calcular e Salvar Despesas</button>
             </div>
           </form>
           <div id="desp-preview-box" class="alert alert-info hidden"></div>
@@ -2097,7 +2146,7 @@
           <h3>Total Consolidado por Evento</h3>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Evento</th><th>Combustível</th><th>Pedágio</th><th>Hotel</th><th>Total</th><th>Detalhes da Rota</th></tr></thead>
+              <thead><tr><th>Evento</th><th>Combustível</th><th>Pedágio</th><th>Hotel</th><th>Total</th><th>Detalhes dos Carros e Rotas</th></tr></thead>
               <tbody>
                 ${(dRes.despesas || []).map(d => `
                   <tr>
@@ -2117,42 +2166,89 @@
 
       document.getElementById('form-despesa').addEventListener('submit', async e => {
         e.preventDefault();
-        const res = await api('calcularDespesas', coletarDadosDespesaDOM());
+        const res = await api('calcularDespesas', coletarDadosDespesaDOM(false));
         if (res.ok) {
-          toast('Despesas calculadas e salvas! Total: ' + moeda(res.despesa.Total));
+          toast(`Despesas salvas (${res.despesa.Quantidade_Carros} carro(s))! Total: ${moeda(res.despesa.Total)}`);
           renderDespesas();
         } else toast(res.erro);
       });
     }
 
-    function coletarDadosDespesaDOM() {
+    function alternarCarroDespesa(num, ativo) {
+      const body = document.getElementById(`desp-body-${num}`);
+      const msg = document.getElementById(`desp-inativo-msg-${num}`);
+      const card = document.getElementById(`card-carro-${num}`);
+      if (body) body.classList.toggle('hidden', !ativo);
+      if (msg) msg.classList.toggle('hidden', ativo);
+      if (card) card.style.borderLeftColor = ativo ? 'var(--cor-secundaria)' : '#94A3B8';
+
+      const preco = document.getElementById(`desp-preco-${num}`);
+      const consumo = document.getElementById(`desp-consumo-${num}`);
+      if (preco) preco.required = ativo;
+      if (consumo) consumo.required = ativo;
+    }
+
+    function coletarDadosDespesaDOM(forcarConsultaPedagio) {
+      const origemCarro1 = document.getElementById('desp-origem-1').value.trim();
+      const veiculos = [];
+
+      [1, 2, 3].forEach(num => {
+        const ativo = num === 1 ? true : Boolean(document.getElementById(`desp-ativo-${num}`)?.checked);
+        if (!ativo) return;
+
+        veiculos.push({
+          numero: num,
+          nome: document.getElementById(`desp-nome-${num}`)?.value.trim() || `Carro ${num}`,
+          origemCEP: document.getElementById(`desp-origem-${num}`)?.value.trim() || origemCarro1,
+          precoCombustivel: document.getElementById(`desp-preco-${num}`)?.value || '',
+          consumoKmL: document.getElementById(`desp-consumo-${num}`)?.value || '',
+          pedagioManual: forcarConsultaPedagio ? '' : (document.getElementById(`desp-pedagio-${num}`)?.value || '')
+        });
+      });
+
       return {
         idEvento: document.getElementById('desp-ev').value,
-        origemCEP: document.getElementById('desp-origem').value,
-        destinoCEP: document.getElementById('desp-destino').value,
-        precoCombustivel: document.getElementById('desp-preco-comb').value,
-        consumoKmL: document.getElementById('desp-consumo').value,
-        pedagioManual: document.getElementById('desp-pedagio').value,
+        destinoCEP: document.getElementById('desp-destino').value.trim(),
         hotel: document.getElementById('desp-hotel').value,
-        observacoes: document.getElementById('desp-obs').value
+        observacoes: document.getElementById('desp-obs').value.trim(),
+        veiculos
       };
     }
 
     async function consultarRotaPedagioUI() {
-      const dados = coletarDadosDespesaDOM();
-      dados.pedagioManual = '';
+      const dados = coletarDadosDespesaDOM(true);
+      if (!dados.destinoCEP || !dados.veiculos[0]?.origemCEP) {
+        return toast('Informe o destino e a origem do Carro 1 para consultar.');
+      }
+
       const res = await api('consultarDespesasPreview', dados);
       if (!res.ok) return toast(res.erro);
 
       const d = res.despesa;
-      document.getElementById('desp-pedagio').value = d.Pedagio.toFixed(2);
+      (d.Carros || []).forEach(c => {
+        const inpPed = document.getElementById(`desp-pedagio-${c.numero}`);
+        if (inpPed) inpPed.value = Number(c.pedagio || 0).toFixed(2);
+      });
+
+      const linhasCarros = (d.Carros || []).map(c => `
+        <div style="margin-top:6px; padding-top:6px; border-top:1px solid #BFDBFE;">
+          <strong>🚗 ${esc(c.nome)}:</strong> ${c.distanciaIdaVolta} km ida/volta (${c.litros} L × ${moeda(c.precoCombustivel)} = <strong>${moeda(c.gasolina)}</strong>)
+          | Pedágio: <strong>${moeda(c.pedagio)}</strong> <small>(${esc(c.detalhePedagio)})</small>
+          | Subtotal: <strong>${moeda(c.subtotal)}</strong>
+        </div>
+      `).join('');
+
       const box = document.getElementById('desp-preview-box');
       box.classList.remove('hidden');
       box.innerHTML = `
-        <strong>Consulta Automática de Rota e Pedágios:</strong><br/>
-        • Distância ida e volta: <strong>${d.Distancia_Ida_Volta_Km} km</strong> (${d.Litros} L × ${moeda(d.Preco_Combustivel)} = <strong>${moeda(d.Gasolina)}</strong>)<br/>
-        • Pedágios: <strong>${moeda(d.Pedagio)}</strong> — ${esc(d.Detalhe_Pedagio)}<br/>
-        • Hotel: <strong>${moeda(d.Hotel)}</strong> | <strong>TOTAL ESTIMADO: ${moeda(d.Total)}</strong>
+        <strong>Consulta Automática (${d.Quantidade_Carros} carro(s) selecionado(s)):</strong>
+        ${linhasCarros}
+        <div style="margin-top:10px; padding-top:8px; border-top:2px solid #93C5FD;">
+          Combustível Total: <strong>${moeda(d.Gasolina)}</strong> |
+          Pedágios Total: <strong>${moeda(d.Pedagio)}</strong> |
+          Hotel: <strong>${moeda(d.Hotel)}</strong> |
+          <strong>TOTAL GERAL: ${moeda(d.Total)}</strong>
+        </div>
       `;
     }
 
