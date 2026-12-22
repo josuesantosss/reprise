@@ -7,14 +7,17 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v1.0.2" />
+  <meta name="app-version" content="v1.0.4" />
 
-  <title>Agenda da Banda — Gestão de Produção</title>
+  <link rel="icon" type="image/png" href="https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png" />
+  <link rel="apple-touch-icon" href="https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png" />
+
+  <title>Banda Reprise — Gestão de Produção</title>
   <!-- Google Identity Services (Login Google Calendar do Master) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     /* ========================================================================
-       [BLOCO 01] CSS BASE (TEMA, LAYOUT, SINO E DASHBOARD 2 POR LINHA)
+       [BLOCO 01] CSS BASE (TEMA, LAYOUT, LOGO, SINO E DASHBOARD 2 POR LINHA)
        ======================================================================== */
     :root {
       --cor-primaria: #1F3864;
@@ -105,7 +108,6 @@
       height: auto;
       object-fit: contain;
     }
-    .logo-text { font-size: 1.15rem; font-weight: 700; }
     .user-pill {
       padding: 14px 20px;
       background: rgba(255,255,255,0.08);
@@ -166,7 +168,7 @@
       z-index: 900;
     }
     .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .topbar-right { display: flex; align-items: center; gap: 12px; position: relative; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; position: relative; flex-wrap: wrap; }
     .content-container { padding: 22px; max-width: 1380px; width: 100%; margin: 0 auto; }
 
     /* NOTIFICAÇÕES (SINO NO TOPO) */
@@ -323,7 +325,6 @@
        [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO MENSAL/SEMANAL, EQUIPES, PALCO E A4)
        ======================================================================== */
 
-    /* CALENDÁRIO MENSAL (DESKTOP) E AGENDA SEMANAL (MOBILE/TELAS MENORES) */
     .cal-toolbar {
       display: flex;
       justify-content: space-between;
@@ -548,6 +549,8 @@
       .card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
       .folha-a4, .editor-area { border: none !important; padding: 0 !important; }
       .print-only { display: block !important; }
+      .a4-print-logo-box { background: #1F3864 !important; padding: 6px 12px; border-radius: 6px; display: inline-flex; align-items: center; }
+      .a4-print-logo-box img { max-height: 38px; max-width: 140px; object-fit: contain; display: block; }
       .a4-print-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: 8px; }
       .a4-print-table th, .a4-print-table td { border: 1px solid #475569; padding: 4px 6px; color: #000; }
       .a4-print-table th { background: #1F3864 !important; color: #FFF !important; }
@@ -565,7 +568,7 @@
 </head>
   
  <!-- ==========================================================================
-     [BLOCO 03] ESTRUTURA HTML (LOGIN, MODAIS, SIDEBAR E TOPBAR COM SINO)
+     [BLOCO 03] ESTRUTURA HTML (LOGIN, MODAIS, SIDEBAR COM LOGO E TOPBAR)
      ========================================================================== -->
 <body>
 
@@ -654,6 +657,11 @@
             📆 Conectar Google
           </button>
 
+          <!-- BOTÃO DE ATUALIZAÇÃO MANUAL -->
+          <button class="btn btn-outline btn-sm" onclick="forcarAtualizacaoTela()" title="Recarregar dados direto da planilha">
+            🔄 Atualizar
+          </button>
+
           <!-- ÍCONE DE NOTIFICAÇÕES -->
           <div class="notif-wrapper">
             <button class="btn-notif" id="btn-notif" onclick="toggleDropdownNotif()" aria-label="Notificações" title="Notificações">
@@ -684,12 +692,21 @@
   <script>
     
   /* ========================================================================
-     * [BLOCO 04] CONFIGURAÇÃO DA API, ESTADO GLOBAL E UTILITÁRIOS
+     * [BLOCO 04] CONFIGURAÇÃO DA API, CACHE INSTANTÂNEO E CABEÇALHO A4
      * ======================================================================== */
 
-    // COLE AQUI A URL /exec DO SEU GOOGLE APPS SCRIPT
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
+    const LOGO_BANDA_URL = 'https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png';
     const IDLE_LIMIT_PADRAO_MS = 3600000; // 1 hora
+    const CACHE_FRONT_TTL_MS = 180000;    // 3 minutos de cache instantâneo por tela
+    const CACHE_FRONT = {};
+
+    const ACOES_ESCRITA_FRONT = [
+      'criarEvento', 'atualizarEvento', 'deletarEvento', 'salvarEquipe', 'salvarTodasEquipes',
+      'calcularDespesas', 'salvarReuniao', 'salvarSub', 'salvarCache', 'uploadArquivo',
+      'salvarMesaSomCompleta', 'salvarCanalSom', 'salvarRetornoSom', 'salvarMapaLuz',
+      'cadastrarUsuario', 'alternarStatusUsuario', 'salvarConfig'
+    ];
 
     const STATE = {
       token: localStorage.getItem('banda_token') || sessionStorage.getItem('banda_token') || '',
@@ -699,24 +716,18 @@
       usuarios: [],
       telaAtual: 'dashboard',
       ultimaAcao: Number(localStorage.getItem('banda_ultima_acao') || Date.now()),
-      // Agenda (mês/semana ativos)
       calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
       calSemanaRef: new Date(),
       editandoEventoId: '',
-      // Equipes
       equipesEstado: { '1': [], '2': [], '3': [] },
-      // Reuniões
       reunioesLista: [],
-      // Mapa de Som
       mesaSomAtual: 'PreSonus StudioLive 32R',
       mesasSomLista: [],
       canaisSom: [],
       retornosSom: [],
-      // Mapa de Luz
       luzItens: [],
       luzSelecionadoId: null,
       luzEventoId: '',
-      // Notificações e Google Calendar OAuth do Master
       notificacoes: [],
       gcalAccessToken: sessionStorage.getItem('master_gcal_token') || '',
       gcalTokenExp: Number(sessionStorage.getItem('master_gcal_exp') || 0)
@@ -743,6 +754,45 @@
       'Saxofone', 'Trombone', 'Percussão', 'Sanfona', 'Teclado',
       'Dançarino(a) 1', 'Dançarino(a) 2', 'Dançarino(a) 3', 'Dançarino(a) 4'
     ];
+
+    function cacheFrontGet(chave) {
+      const item = CACHE_FRONT[chave];
+      if (!item) return null;
+      if (Date.now() - item.ts > CACHE_FRONT_TTL_MS) return null;
+      return item.dados;
+    }
+
+    function cacheFrontSet(chave, dados) {
+      CACHE_FRONT[chave] = { ts: Date.now(), dados };
+    }
+
+    function invalidarCacheFront(chaves) {
+      if (!chaves) {
+        Object.keys(CACHE_FRONT).forEach(k => delete CACHE_FRONT[k]);
+        return;
+      }
+      chaves.forEach(k => delete CACHE_FRONT[k]);
+    }
+
+    function gerarCabecalhoA4(titulo, subtituloHtml) {
+      return `
+        <div style="border-bottom:2px solid #1F3864; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:12px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div class="a4-print-logo-box">
+              <img src="${LOGO_BANDA_URL}" alt="${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}" />
+            </div>
+            <div>
+              <h2 style="margin:0; color:#1F3864; font-size:13pt;">${esc(titulo)}</h2>
+              <div style="margin-top:2px; font-size:9.5pt;">${subtituloHtml}</div>
+            </div>
+          </div>
+          <div style="text-align:right; font-size:9pt; white-space:nowrap;">
+            <strong>${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}</strong><br/>
+            Emitido em: ${new Date().toLocaleDateString('pt-BR')}
+          </div>
+        </div>
+      `;
+    }
 
     function esc(str) {
       return String(str === null || str === undefined ? '' : str)
@@ -803,6 +853,7 @@
             google.script.run
               .withSuccessHandler(res => {
                 if (res && res.sessaoExpirada) encerrarSessaoLocal(res.erro);
+                if (res && res.ok && ACOES_ESCRITA_FRONT.includes(action)) invalidarCacheFront();
                 resolve(res);
               })
               .withFailureHandler(err => reject(new Error(err.message || 'Erro GAS')))
@@ -821,6 +872,7 @@
         });
         const json = await resp.json();
         if (json && json.sessaoExpirada) encerrarSessaoLocal(json.erro || 'Sessão expirada.');
+        if (json && json.ok && ACOES_ESCRITA_FRONT.includes(action)) invalidarCacheFront();
         return json;
       } catch (err) {
         if (!silencioso) toast('Falha de comunicação: ' + err.message);
@@ -829,6 +881,8 @@
         if (!silencioso) mostrarLoader(false);
       }
     }
+
+    
     /* ========================================================================
      * [BLOCO 05] AUTENTICAÇÃO, SESSÃO PERSISTENTE E IDLE TIMEOUT (1H)
      * ======================================================================== */
@@ -870,7 +924,7 @@
       sessionStorage.setItem('banda_token', res.token);
       registrarAtividade();
 
-      iniciarApp();
+      iniciarApp(res.bootstrap);
       if (res.trocaObrigatoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
     });
 
@@ -897,6 +951,7 @@
     function encerrarSessaoLocal(msg) {
       STATE.token = '';
       STATE.usuario = null;
+      invalidarCacheFront();
       localStorage.removeItem('banda_token');
       sessionStorage.removeItem('banda_token');
       document.getElementById('app-shell').classList.add('hidden');
@@ -914,12 +969,14 @@
       if (res.ok) {
         STATE.usuario = res.usuario;
         STATE.config = res.config || {};
-        iniciarApp();
+        iniciarApp(res.bootstrap);
         if (STATE.usuario.SenhaProvisoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
       } else {
         encerrarSessaoLocal();
       }
     });
+
+    
     /* ========================================================================
      * [BLOCO 06] SISTEMA DE NOTIFICAÇÕES (NOVOS SHOWS E ARQUIVOS/TEXTOS)
      * ======================================================================== */
@@ -1191,8 +1248,8 @@
       toast('Arquivo .ics gerado com lembretes (7d, 2d, 1d).');
     }
     
-   /* ========================================================================
-     * [BLOCO 08] NAVEGAÇÃO, MENU LATERAL, VERSÃO E DASHBOARD (2 POR LINHA)
+  /* ========================================================================
+     * [BLOCO 08] NAVEGAÇÃO, VERSÃO, BOOTSTRAP INSTANTÂNEO E DASHBOARD (2/LINHA)
      * ======================================================================== */
 
     function obterVersaoApp() {
@@ -1204,14 +1261,77 @@
       const versao = obterVersaoApp();
       const el = document.getElementById('app-version-display');
       if (el) el.textContent = 'Versão ' + versao;
-      document.title = (STATE.config.NOME_BANDA || 'Agenda da Banda') + ' (' + versao + ')';
+      document.title = (STATE.config.NOME_BANDA || 'Banda Reprise') + ' (' + versao + ')';
     }
 
-    function iniciarApp() {
+    function aplicarBootstrap(boot) {
+      if (!boot) return;
+      if (boot.config) STATE.config = boot.config;
+      if (boot.eventos) {
+        STATE.eventos = boot.eventos;
+        cacheFrontSet('eventos', boot.eventos);
+      }
+      if (boot.proximosShows) cacheFrontSet('dashboard', { ok: true, proximosShows: boot.proximosShows });
+      if (boot.usuarios) {
+        STATE.usuarios = boot.usuarios;
+        cacheFrontSet('usuariosAtivos', boot.usuarios);
+      }
+      if (boot.arquivos) cacheFrontSet('arquivos', { ok: true, arquivos: boot.arquivos });
+      atualizarNotificacoesComCache();
+    }
+
+    function atualizarNotificacoesComCache() {
+      const lidas = obterIdsLidos();
+      const lista = [];
+      const hoje = toISODataLocal(new Date());
+
+      (STATE.eventos || [])
+        .filter(ev => ev.Data >= hoje && String(ev.Status || '').toLowerCase() !== 'cancelado')
+        .slice(0, 10)
+        .forEach(ev => {
+          const nid = 'EVT_' + ev.ID_Evento + '_' + ev.Data;
+          lista.push({
+            id: nid,
+            tipo: 'agenda',
+            titulo: `📅 Show: ${ev.Local} (${ev.Cidade})`,
+            detalhe: `Data: ${formatarDataBR(ev.Data)} • Banda: ${ev.Horario_Show_Banda || '-'}`,
+            lida: lidas.includes(nid)
+          });
+        });
+
+      const arqsCache = cacheFrontGet('arquivos');
+      const arqs = (arqsCache && arqsCache.arquivos) ? arqsCache.arquivos : [];
+      arqs.slice(0, 10).forEach(a => {
+        const nid = 'ARQ_' + (a.ID_Drive || a.Nome_Arquivo);
+        lista.push({
+          id: nid,
+          tipo: 'arquivos',
+          titulo: `📁 Novo arquivo/comunicado: ${a.Nome_Arquivo}`,
+          detalhe: `Enviado por ${a.Autor || 'Produção'} em ${formatarDataBR(a.Data_Upload)}`,
+          lida: lidas.includes(nid)
+        });
+      });
+
+      STATE.notificacoes = lista;
+      atualizarSinoNotificacoes();
+    }
+
+    async function forcarAtualizacaoTela() {
+      invalidarCacheFront();
+      const res = await api('bootstrap', {});
+      if (res.ok && res.bootstrap) {
+        aplicarBootstrap(res.bootstrap);
+        toast('Dados atualizados da planilha!');
+      }
+      await navegar(STATE.telaAtual);
+    }
+
+    function iniciarApp(bootstrapInicial) {
       document.getElementById('view-login').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
       document.getElementById('user-nome').textContent = STATE.usuario.Nome;
       document.getElementById('user-perfil').textContent = STATE.usuario.Perfil.replace(/_/g, ' ');
+
       const elBanda = document.getElementById('sidebar-banda');
       if (elBanda && STATE.config.NOME_BANDA) {
         if (elBanda.tagName === 'IMG') {
@@ -1221,11 +1341,13 @@
           elBanda.textContent = '🎸 ' + STATE.config.NOME_BANDA;
         }
       }
+
       aplicarVersaoApp();
       atualizarBotaoGcalMaster();
       montarMenu();
+      if (bootstrapInicial) aplicarBootstrap(bootstrapInicial);
+      else verificarNotificacoes(true);
       navegar('dashboard');
-      verificarNotificacoes(true);
     }
 
     aplicarVersaoApp();
@@ -1281,14 +1403,26 @@
       if (rotas[tela]) await rotas[tela]();
     }
 
-    async function carregarEventosCache(filtros = {}) {
+    async function carregarEventosCache(filtros = {}, forcar = false) {
+      const temFiltro = Boolean(filtros.mes || filtros.status || filtros.cidade);
+      if (!temFiltro && !forcar) {
+        const cached = cacheFrontGet('eventos');
+        if (cached) { STATE.eventos = cached; return cached; }
+      }
       const res = await api('listarEventos', { filtros });
-      if (res.ok) STATE.eventos = res.eventos || [];
+      if (res.ok) {
+        STATE.eventos = res.eventos || [];
+        if (!temFiltro) cacheFrontSet('eventos', STATE.eventos);
+      }
       return STATE.eventos;
     }
 
     async function renderDashboard() {
-      const res = await api('dashboard', {});
+      let res = cacheFrontGet('dashboard');
+      if (!res) {
+        res = await api('dashboard', {});
+        if (res.ok) cacheFrontSet('dashboard', res);
+      }
       const box = document.getElementById('main-content');
       if (!res.ok) return (box.innerHTML = `<div class="card">${esc(res.erro)}</div>`);
 
