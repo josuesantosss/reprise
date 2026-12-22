@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v2.1.0" />
+  <meta name="app-version" content="v2.1.1" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -562,6 +562,10 @@
       .content-container { padding: 14px; }
       .palco-canvas-paisagem { min-height: 250px; }
     }
+    .topbar { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+      .topbar-left { width: 100%; }
+      .topbar-left h2 { font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .topbar-right { width: 100%; justify-content: flex-end; gap: 6px; }
     @media (max-width: 700px) {
       .grid-dashboard-2 { grid-template-columns: 1fr; }
     }
@@ -680,6 +684,11 @@
         </div>
 
         <div class="topbar-right">
+          <!-- BOTÃO DE NOTIFICAÇÕES PUSH NO CELULAR -->
+          <button id="btn-push-ativar" class="btn btn-accent btn-sm" onclick="ativarNotificacoesPushUI()" title="Receber avisos de shows e comunicados no celular">
+            📲 Ativar Alertas
+          </button>
+
           <!-- BOTÃO DE LOGIN GOOGLE CALENDAR (EXCLUSIVO MASTER) -->
           <button id="btn-master-gcal" class="btn btn-outline btn-sm hidden" onclick="conectarGoogleCalendarMaster()" title="Logar na conta Google do Master para sincronizar eventos">
             📆 Conectar Google
