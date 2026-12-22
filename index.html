@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v2.0" />
+  <meta name="app-version" content="v2.1" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -1164,7 +1164,132 @@
     // Verifica atualizações silenciosamente a cada 3 minutos (somente com aba ativa)
     setInterval(() => { if (STATE.token && !document.hidden) verificarNotificacoes(true); }, 180000);
 
+    /* ========================================================================
+       [BLOCO 06B] PWA + NOTIFICAÇÕES PUSH NO CELULAR (ONESIGNAL SDK v16)
+       ======================================================================== */
+
     const ONESIGNAL_APP_ID = '0c156d72-2080-4445-916a-97e069b23eb2';
+    let _oneSignalInst = null;
+    let _pushErroInit = '';
+
+    function obterBasePathRepo_() {
+      const p = window.location.pathname || '/';
+      if (p.endsWith('/')) return p;
+      if (/\/[^/]+\.[^/]+$/.test(p)) return p.replace(/\/[^/]+$/, '/');
+      return p + '/';
+    }
+
+    function ehIOS_() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function ehPWAInstalado_() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function atualizarBotaoPushUI(ativo) {
+      const btn = document.getElementById('btn-push-ativar');
+      if (!btn || usandoGasNativo() || ONESIGNAL_APP_ID.indexOf('COLE_') !== -1) return;
+      btn.classList.remove('hidden');
+      if (ativo) {
+        btn.textContent = '🔔 Alertas Ativos';
+        btn.className = 'btn btn-success btn-sm';
+      } else {
+        btn.textContent = '📲 Ativar Alertas';
+        btn.className = 'btn btn-accent btn-sm';
+      }
+    }
+
+    // Exibe o botão imediatamente fora do iframe do GAS (mesmo no iOS antes de instalar)
+    atualizarBotaoPushUI(false);
+
+    if (!usandoGasNativo() && ONESIGNAL_APP_ID && ONESIGNAL_APP_ID.indexOf('COLE_') === -1) {
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          const basePath = obterBasePathRepo_();
+          const swPath = basePath.replace(/^\//, '') + 'OneSignalSDKWorker.js';
+
+          await OneSignal.init({
+            appId: ONESIGNAL_APP_ID,
+            serviceWorkerPath: swPath,
+            serviceWorkerParam: { scope: basePath },
+            allowLocalhostAsSecureOrigin: true,
+            persistNotification: false
+          });
+
+          _oneSignalInst = OneSignal;
+          _pushErroInit = '';
+          atualizarBotaoPushUI(Boolean(OneSignal.Notifications.permission));
+
+          OneSignal.Notifications.addEventListener('permissionChange', function (permitido) {
+            atualizarBotaoPushUI(Boolean(permitido));
+          });
+
+          if (STATE.usuario && STATE.usuario.ID) {
+            await OneSignal.login(String(STATE.usuario.ID));
+            OneSignal.User.addTag('perfil', String(STATE.usuario.Perfil || ''));
+          }
+        } catch (err) {
+          _pushErroInit = err && err.message ? err.message : String(err);
+          console.error('Erro OneSignal.init:', err);
+        }
+      });
+    }
+
+    function vincularUsuarioPush(usuario) {
+      atualizarBotaoPushUI(Boolean(_oneSignalInst && _oneSignalInst.Notifications.permission));
+      if (!usuario || !usuario.ID || !window.OneSignalDeferred) return;
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        if (!_oneSignalInst) return;
+        try {
+          await OneSignal.login(String(usuario.ID));
+          OneSignal.User.addTag('perfil', String(usuario.Perfil || ''));
+          atualizarBotaoPushUI(Boolean(OneSignal.Notifications.permission));
+        } catch (e) {}
+      });
+    }
+
+    function desvincularUsuarioPush() {
+      if (!_oneSignalInst) return;
+      try { _oneSignalInst.logout(); } catch (e) {}
+    }
+
+    async function ativarNotificacoesPushUI() {
+      if (ehIOS_() && !ehPWAInstalado_()) {
+        return toast('No iPhone: toque em Compartilhar (⬆️) → "Adicionar à Tela de Início", abra o ícone criado e toque aqui novamente.');
+      }
+      if (_pushErroInit) {
+        return toast('Erro no OneSignal: ' + _pushErroInit);
+      }
+      if (!_oneSignalInst) {
+        return toast('OneSignal bloqueado pelo navegador/extensão ou ainda carregando. Desative o bloqueador de rastreamento para este site e recarregue.');
+      }
+      if (!_oneSignalInst.Notifications.isPushSupported()) {
+        return toast('Este navegador não suporta notificações push.');
+      }
+      if (_oneSignalInst.Notifications.permission) {
+        try { await _oneSignalInst.User.PushSubscription.optIn(); } catch (e) {}
+        atualizarBotaoPushUI(true);
+        return toast('As notificações já estão ativas para este aparelho!');
+      }
+
+      try {
+        await _oneSignalInst.Notifications.requestPermission();
+        const permitido = Boolean(_oneSignalInst.Notifications.permission);
+        if (permitido && STATE.usuario && STATE.usuario.ID) {
+          await _oneSignalInst.login(String(STATE.usuario.ID));
+          _oneSignalInst.User.addTag('perfil', String(STATE.usuario.Perfil || ''));
+        }
+        atualizarBotaoPushUI(permitido);
+        toast(permitido
+          ? 'Notificações ativadas! Você receberá avisos de shows e comunicados.'
+          : 'Permissão recusada. Libere as notificações nas configurações do navegador.');
+      } catch (err) {
+        toast('Falha ao ativar alertas: ' + (err.message || err));
+      }
+    }
 
     /* ========================================================================
      * [BLOCO 07] GOOGLE CALENDAR (CORREÇÃO DESKTOP + LOGIN OAUTH DO MASTER)
