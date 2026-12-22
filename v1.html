@@ -7,10 +7,10 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v1.0.6" />
+  <meta name="app-version" content="v1.0.7" />
 
-  <link rel="icon" type="image/png" href="https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png" />
-  <link rel="apple-touch-icon" href="https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png" />
+  <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
+  <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
 
   <title>Banda Reprise — Gestão de Produção</title>
   <!-- Google Identity Services (Login Google Calendar do Master) -->
@@ -319,6 +319,34 @@
     .alert-danger { background: #FEE2E2; color: #991B1B; }
     .alert-warn { background: #FEF3C7; color: #92400E; }
     .alert-info { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+    /* COMUNICADOS EM TEXTO NA PÁGINA */
+    .comunicado-card {
+      background: #FAFCFF;
+      border: 1px solid var(--cor-borda);
+      border-left: 5px solid var(--cor-secundaria);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .comunicado-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .comunicado-texto {
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--cor-texto);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
 
     
     /* ========================================================================
@@ -703,7 +731,8 @@
 
     const ACOES_ESCRITA_FRONT = [
       'criarEvento', 'atualizarEvento', 'deletarEvento', 'salvarEquipe', 'salvarTodasEquipes',
-      'calcularDespesas', 'salvarReuniao', 'salvarSub', 'salvarCache', 'uploadArquivo',
+      'calcularDespesas', 'salvarReuniao', 'salvarSub', 'salvarCache',
+      'uploadArquivo', 'enviarComunicado', 'deletarComunicado',
       'salvarMesaSomCompleta', 'salvarCanalSom', 'salvarRetornoSom', 'salvarMapaLuz',
       'cadastrarUsuario', 'alternarStatusUsuario', 'salvarConfig'
     ];
@@ -996,10 +1025,21 @@
 
     async function verificarNotificacoes(silencioso = true) {
       if (!STATE.token || !STATE.usuario) return;
-      const [evRes, arqRes] = await Promise.all([
+      const [evRes, arqRes, comRes] = await Promise.all([
         api('listarEventos', { filtros: {} }, silencioso),
-        api('listarArquivos', {}, silencioso)
+        api('listarArquivos', {}, silencioso),
+        api('listarComunicados', {}, silencioso)
       ]);
+
+      if (evRes && evRes.ok) {
+        STATE.eventos = evRes.eventos || [];
+        cacheFrontSet('eventos', STATE.eventos);
+      }
+      if (arqRes && arqRes.ok) cacheFrontSet('arquivos', arqRes);
+      if (comRes && comRes.ok) cacheFrontSet('comunicados', comRes);
+
+      atualizarNotificacoesComCache();
+    }
 
       const lidas = obterIdsLidos();
       const lista = [];
@@ -1277,6 +1317,7 @@
         cacheFrontSet('usuariosAtivos', boot.usuarios);
       }
       if (boot.arquivos) cacheFrontSet('arquivos', { ok: true, arquivos: boot.arquivos });
+      if (boot.comunicados) cacheFrontSet('comunicados', { ok: true, comunicados: boot.comunicados });
       atualizarNotificacoesComCache();
     }
 
@@ -1299,6 +1340,19 @@
           });
         });
 
+      const comsCache = cacheFrontGet('comunicados');
+      const coms = (comsCache && comsCache.comunicados) ? comsCache.comunicados : [];
+      coms.slice(0, 10).forEach(c => {
+        const nid = 'COM_' + c.ID_Comunicado;
+        lista.push({
+          id: nid,
+          tipo: 'arquivos',
+          titulo: `📢 Comunicado: ${c.Titulo}`,
+          detalhe: `${c.Autor} • ${c.Data_Envio}`,
+          lida: lidas.includes(nid)
+        });
+      });
+
       const arqsCache = cacheFrontGet('arquivos');
       const arqs = (arqsCache && arqsCache.arquivos) ? arqsCache.arquivos : [];
       arqs.slice(0, 10).forEach(a => {
@@ -1306,7 +1360,7 @@
         lista.push({
           id: nid,
           tipo: 'arquivos',
-          titulo: `📁 Novo arquivo/comunicado: ${a.Nome_Arquivo}`,
+          titulo: `📁 Novo arquivo: ${a.Nome_Arquivo}`,
           detalhe: `Enviado por ${a.Autor || 'Produção'} em ${formatarDataBR(a.Data_Upload)}`,
           lida: lidas.includes(nid)
         });
@@ -2490,42 +2544,35 @@
     }
 
     /* ========================================================================
-     * [BLOCO 16] ARQUIVOS & COMUNICADOS (UPLOAD E TEXTO RESTRITOS A PRODUTORES)
+     * [BLOCO 16] ARQUIVOS & COMUNICADOS (TEXTO NA PÁGINA + UPLOAD P/ PRODUTORES)
      * ======================================================================== */
 
-    function textoParaBase64UTF8(texto) {
-      const bytes = new TextEncoder().encode(texto);
-      let bin = '';
-      bytes.forEach(b => { bin += String.fromCharCode(b); });
-      return btoa(bin);
+    function rotuloEventoComunicado(idEvento) {
+      if (!idEvento || idEvento === 'GERAL') return 'Geral da Banda';
+      const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
+      return ev ? `${formatarDataBR(ev.Data)} — ${ev.Local} (${ev.Cidade})` : idEvento;
     }
 
     async function renderArquivos() {
-      const [eventos, aRes] = await Promise.all([carregarEventosCache(), api('listarArquivos', {})]);
+      const [eventos, aRes, cRes] = await Promise.all([
+        carregarEventosCache(),
+        cacheFrontGet('arquivos') || api('listarArquivos', {}),
+        cacheFrontGet('comunicados') || api('listarComunicados', {})
+      ]);
+      if (aRes && aRes.ok) cacheFrontSet('arquivos', aRes);
+      if (cRes && cRes.ok) cacheFrontSet('comunicados', cRes);
+
       const ehProdutor = PERFIS_PRODUTORES.includes(STATE.usuario.Perfil);
+      const comunicados = (cRes && cRes.comunicados) ? cRes.comunicados : [];
+      const arquivos = (aRes && aRes.arquivos) ? aRes.arquivos : [];
 
       document.getElementById('main-content').innerHTML = `
         ${ehProdutor ? `
         <div class="grid-2">
           <div class="card">
-            <h3>⬆️ Enviar Arquivo para o Google Drive</h3>
+            <h3>📝 Publicar Comunicado (Texto na Página)</h3>
             <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:10px;">
-              Exclusivo para Produtores. O arquivo é compartilhado automaticamente com toda a banda.
-            </p>
-            <div class="form-group"><label>Evento</label>
-              <select id="arq-ev">
-                <option value="GERAL">Geral da Banda</option>
-                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group"><label>Selecionar Arquivo (PDF, áudio, imagem, mapa...)</label><input type="file" id="arq-input" /></div>
-            <button class="btn btn-primary btn-block" onclick="enviarArquivoUI()">⬆️ Fazer Upload</button>
-          </div>
-
-          <div class="card">
-            <h3>📝 Enviar Texto / Comunicado para a Banda</h3>
-            <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:10px;">
-              Salva o texto como comunicado no Google Drive, compartilha com os músicos e dispara notificação no sino.
+              O texto aparece diretamente nesta página para todos os integrantes da banda, sem gerar arquivo.
             </p>
             <div class="form-group"><label>Evento</label>
               <select id="txt-ev">
@@ -2533,35 +2580,94 @@
                 ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
               </select>
             </div>
-            <div class="form-group"><label>Título do Texto / Comunicado *</label><input id="txt-titulo" placeholder="Ex.: Dress Code / Repertório Extra / Orientações de Van" /></div>
-            <div class="form-group"><label>Mensagem / Texto *</label><textarea id="txt-conteudo" rows="4" placeholder="Digite o texto completo que deseja enviar à equipe..."></textarea></div>
-            <button class="btn btn-success btn-block" onclick="enviarTextoDriveUI()">📨 Enviar Texto</button>
+            <div class="form-group"><label>Título do Comunicado *</label><input id="txt-titulo" placeholder="Ex.: Dress Code / Repertório Extra / Orientações de Van" /></div>
+            <div class="form-group"><label>Mensagem *</label><textarea id="txt-conteudo" rows="4" placeholder="Escreva aqui o comunicado para a equipe..."></textarea></div>
+            <button class="btn btn-success btn-block" onclick="enviarComunicadoUI()">📢 Publicar Comunicado</button>
+          </div>
+
+          <div class="card">
+            <h3>⬆️ Enviar Arquivo para o Google Drive</h3>
+            <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:10px;">
+              Exclusivo para Produtores. Envie PDFs, áudios, mapas ou partituras compartilhados com a banda.
+            </p>
+            <div class="form-group"><label>Evento</label>
+              <select id="arq-ev">
+                <option value="GERAL">Geral da Banda</option>
+                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group"><label>Selecionar Arquivo</label><input type="file" id="arq-input" /></div>
+            <button class="btn btn-primary btn-block" onclick="enviarArquivoUI()">⬆️ Fazer Upload no Drive</button>
           </div>
         </div>` : `
         <div class="alert alert-info" style="margin-top:0; margin-bottom:16px;">
-          📂 Visualização de arquivos e comunicados compartilhados pela produção. Apenas produtores podem enviar novos arquivos ou textos.
+          📢 Leia abaixo os comunicados publicados pela produção e acesse os arquivos compartilhados no Google Drive.
         </div>`}
 
         <div class="card">
-          <h3>Arquivos e Comunicados Disponíveis</h3>
+          <h3>📢 Comunicados da Produção (${comunicados.length})</h3>
+          ${comunicados.length ? comunicados.map(c => `
+            <div class="comunicado-card">
+              <div class="comunicado-header">
+                <div>
+                  <span class="badge">${esc(rotuloEventoComunicado(c.ID_Evento))}</span>
+                  <h4 style="margin-top:6px; color:var(--cor-primaria); font-size:1.05rem;">${esc(c.Titulo)}</h4>
+                  <small style="color:var(--cor-texto-suave);">Publicado por <strong>${esc(c.Autor)}</strong> em ${esc(c.Data_Envio)}</small>
+                </div>
+                ${ehProdutor ? `<button class="btn btn-danger btn-sm" onclick="excluirComunicadoUI('${esc(c.ID_Comunicado)}')">Excluir</button>` : ''}
+              </div>
+              <div class="comunicado-texto">${esc(c.Mensagem)}</div>
+            </div>
+          `).join('') : '<p style="color:#64748B;">Nenhum comunicado publicado até o momento.</p>'}
+        </div>
+
+        <div class="card">
+          <h3>📁 Arquivos no Google Drive (${arquivos.length})</h3>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Evento</th><th>Arquivo / Comunicado</th><th>Enviado por</th><th>Data</th><th>Ação</th></tr></thead>
+              <thead><tr><th>Evento</th><th>Arquivo</th><th>Enviado por</th><th>Data</th><th>Ação</th></tr></thead>
               <tbody>
-                ${(aRes.arquivos || []).map(a => `
+                ${arquivos.map(a => `
                   <tr>
-                    <td>${esc(a.ID_Evento)}</td>
+                    <td>${esc(rotuloEventoComunicado(a.ID_Evento))}</td>
                     <td><strong>${esc(a.Nome_Arquivo)}</strong></td>
                     <td>${esc(a.Autor)}</td>
                     <td>${formatarDataBR(a.Data_Upload)}</td>
                     <td><a href="${esc(a.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Abrir no Drive</a></td>
                   </tr>
-                `).join('') || '<tr><td colspan="5">Nenhum arquivo ou comunicado enviado ainda.</td></tr>'}
+                `).join('') || '<tr><td colspan="5">Nenhum arquivo enviado ainda.</td></tr>'}
               </tbody>
             </table>
           </div>
         </div>
       `;
+    }
+
+    async function enviarComunicadoUI() {
+      if (!PERFIS_PRODUTORES.includes(STATE.usuario.Perfil)) return toast('Apenas produtores podem publicar comunicados.');
+      const titulo = document.getElementById('txt-titulo').value.trim();
+      const mensagem = document.getElementById('txt-conteudo').value.trim();
+      const idEvento = document.getElementById('txt-ev').value;
+      if (!titulo || !mensagem) return toast('Preencha o título e a mensagem do comunicado.');
+
+      const res = await api('enviarComunicado', { idEvento, titulo, mensagem });
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['comunicados']);
+        await renderArquivos();
+        atualizarNotificacoesComCache();
+      } else toast(res.erro);
+    }
+
+    async function excluirComunicadoUI(idComunicado) {
+      if (!confirm('Deseja excluir este comunicado?')) return;
+      const res = await api('deletarComunicado', { idComunicado });
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['comunicados']);
+        await renderArquivos();
+        atualizarNotificacoesComCache();
+      } else toast(res.erro);
     }
 
     function enviarArquivoUI() {
@@ -2580,45 +2686,12 @@
         });
         if (res.ok) {
           toast(res.mensagem);
-          renderArquivos();
-          verificarNotificacoes(true);
+          invalidarCacheFront(['arquivos']);
+          await renderArquivos();
+          atualizarNotificacoesComCache();
         } else toast(res.erro);
       };
       reader.readAsDataURL(file);
-    }
-
-    async function enviarTextoDriveUI() {
-      if (!PERFIS_PRODUTORES.includes(STATE.usuario.Perfil)) return toast('Apenas produtores podem enviar comunicados.');
-      const titulo = document.getElementById('txt-titulo').value.trim();
-      const conteudo = document.getElementById('txt-conteudo').value.trim();
-      const idEvento = document.getElementById('txt-ev').value;
-      if (!titulo || !conteudo) return toast('Preencha o título e o texto do comunicado.');
-
-      const textoFormatado = [
-        '==================================================',
-        (STATE.config.NOME_BANDA || 'Banda Reprise').toUpperCase(),
-        'COMUNICADO: ' + titulo,
-        'EVENTO: ' + idEvento,
-        'AUTOR: ' + STATE.usuario.Nome,
-        'DATA: ' + new Date().toLocaleString('pt-BR'),
-        '==================================================',
-        '',
-        conteudo
-      ].join('\n');
-
-      const nomeArquivo = 'COMUNICADO_' + titulo.replace(/[^a-zA-Z0-9À-ÿ _-]/g, '').replace(/\s+/g, '_') + '.txt';
-      const res = await api('uploadArquivo', {
-        base64: textoParaBase64UTF8(textoFormatado),
-        nome: nomeArquivo,
-        mimeType: 'text/plain;charset=utf-8',
-        idEvento
-      });
-
-      if (res.ok) {
-        toast('Texto enviado ao Drive e compartilhado com toda a banda!');
-        renderArquivos();
-        verificarNotificacoes(true);
-      } else toast(res.erro);
     }
 
     /* ========================================================================
