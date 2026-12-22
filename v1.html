@@ -58,7 +58,15 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
       text-align: center;
     }
-    .brand-badge { font-size: 2.6rem; margin-bottom: 6px; }
+    .login-logo {
+      display: block;
+      max-width: 240px;
+      max-height: 95px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      margin: 0 auto 16px;
+    }
     .subtitle { color: var(--cor-texto-suave); font-size: 0.92rem; margin-bottom: 22px; }
 
     /* SHELL PRINCIPAL */
@@ -545,9 +553,14 @@
   <!-- TELA DE LOGIN -->
   <div id="view-login" class="login-wrapper">
     <div class="login-card">
-      <div class="brand-badge">🎸</div>
-      <h1 id="login-titulo-banda">Agenda da Banda</h1>
-      <p class="subtitle">Gestão de shows, equipes, som, iluminação e cachês</p>
+      <!-- TELA DE LOGIN -->
+  <div id="view-login" class="login-wrapper">
+    <div class="login-card">
+      <img
+        src="https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png"
+        alt="Banda Reprise"
+        class="login-logo"
+      />
       <div id="aviso-url-gas" class="alert alert-warn hidden">
         Configure a constante <strong>GAS_WEBAPP_URL</strong> no [BLOCO 04] do <code>index.html</code> com a URL <code>/exec</code> do seu Google Apps Script.
       </div>
