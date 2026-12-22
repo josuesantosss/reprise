@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v1.0.7" />
+  <meta name="app-version" content="v1.0.8" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -720,22 +720,40 @@
   <script>
     
   /* ========================================================================
-     * [BLOCO 04] CONFIGURAÇÃO DA API, CACHE INSTANTÂNEO E CABEÇALHO A4
-     * ======================================================================== */
+     [BLOCO 04] CONFIGURAÇÃO DA API, CACHE INSTANTÂNEO E CABEÇALHO A4
+     ======================================================================== */
 
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
     const LOGO_BANDA_URL = 'https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png';
     const IDLE_LIMIT_PADRAO_MS = 3600000; // 1 hora
-    const CACHE_FRONT_TTL_MS = 180000;    // 3 minutos de cache instantâneo por tela
+    const CACHE_FRONT_TTL_MS = 300000;    // 5 minutos de cache instantâneo por tela
     const CACHE_FRONT = {};
+    const IN_FLIGHT = {};
+    let _loaderAtivos = 0;
+    let _ultimoPersistAtividade = 0;
 
-    const ACOES_ESCRITA_FRONT = [
-      'criarEvento', 'atualizarEvento', 'deletarEvento', 'salvarEquipe', 'salvarTodasEquipes',
-      'calcularDespesas', 'salvarReuniao', 'salvarSub', 'salvarCache',
-      'uploadArquivo', 'enviarComunicado', 'deletarComunicado',
-      'salvarMesaSomCompleta', 'salvarCanalSom', 'salvarRetornoSom', 'salvarMapaLuz',
-      'cadastrarUsuario', 'alternarStatusUsuario', 'salvarConfig'
-    ];
+    // Invalidação seletiva: cada escrita limpa apenas o cache afetado
+    const INVALIDACAO_POR_ACAO = {
+      criarEvento: ['eventos', 'dashboard', 'ganhos'],
+      atualizarEvento: ['eventos', 'dashboard', 'ganhos'],
+      deletarEvento: ['eventos', 'dashboard', 'ganhos'],
+      salvarEquipe: ['dashboard', 'eventos', 'ganhos', 'equipes_'],
+      salvarTodasEquipes: ['dashboard', 'eventos', 'ganhos', 'equipes_'],
+      calcularDespesas: ['despesas', 'ganhos'],
+      salvarReuniao: ['reunioes'],
+      salvarSub: ['contatos'],
+      salvarCache: ['ganhos', 'usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios'],
+      uploadArquivo: ['arquivos'],
+      enviarComunicado: ['comunicados'],
+      deletarComunicado: ['comunicados'],
+      salvarMesaSomCompleta: ['som_'],
+      salvarCanalSom: ['som_'],
+      salvarRetornoSom: ['som_'],
+      salvarMapaLuz: ['luz_'],
+      cadastrarUsuario: ['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos'],
+      alternarStatusUsuario: ['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos'],
+      salvarConfig: []
+    };
 
     const STATE = {
       token: localStorage.getItem('banda_token') || sessionStorage.getItem('banda_token') || '',
@@ -784,10 +802,31 @@
       'Dançarino(a) 1', 'Dançarino(a) 2', 'Dançarino(a) 3', 'Dançarino(a) 4'
     ];
 
+    function obterChaveCacheLeitura(action, data = {}) {
+      switch (action) {
+        case 'dashboard': return 'dashboard';
+        case 'listarUsuariosAtivos': return 'api_usuariosAtivos';
+        case 'listarTodosUsuarios': return 'todosUsuarios';
+        case 'listarEquipes': return 'equipes_' + (data.idEvento || '');
+        case 'listarDespesas': return 'despesas';
+        case 'listarReunioes': return 'reunioes';
+        case 'listarContatos': return 'contatos';
+        case 'calcularGanhos': return 'ganhos';
+        case 'listarArquivos': return 'arquivos';
+        case 'listarComunicados': return 'comunicados';
+        case 'listarMesasSom': return 'som_' + (data.nomeMesa || '__PADRAO__');
+        case 'carregarMapaLuz': return 'luz_' + (data.idEvento || '');
+        default: return '';
+      }
+    }
+
     function cacheFrontGet(chave) {
       const item = CACHE_FRONT[chave];
       if (!item) return null;
-      if (Date.now() - item.ts > CACHE_FRONT_TTL_MS) return null;
+      if (Date.now() - item.ts > CACHE_FRONT_TTL_MS) {
+        delete CACHE_FRONT[chave];
+        return null;
+      }
       return item.dados;
     }
 
@@ -800,7 +839,15 @@
         Object.keys(CACHE_FRONT).forEach(k => delete CACHE_FRONT[k]);
         return;
       }
-      chaves.forEach(k => delete CACHE_FRONT[k]);
+      chaves.forEach(alvo => {
+        if (alvo.endsWith('_')) {
+          Object.keys(CACHE_FRONT).forEach(k => {
+            if (k.startsWith(alvo)) delete CACHE_FRONT[k];
+          });
+        } else {
+          delete CACHE_FRONT[alvo];
+        }
+      });
     }
 
     function gerarCabecalhoA4(titulo, subtituloHtml) {
@@ -853,7 +900,8 @@
     }
 
     function mostrarLoader(ativo) {
-      document.getElementById('loader').classList.toggle('hidden', !ativo);
+      _loaderAtivos = ativo ? _loaderAtivos + 1 : Math.max(0, _loaderAtivos - 1);
+      document.getElementById('loader').classList.toggle('hidden', _loaderAtivos === 0);
     }
 
     function toast(msg) {
@@ -864,60 +912,83 @@
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
     }
 
-    function registrarAtividade() {
-      STATE.ultimaAcao = Date.now();
-      localStorage.setItem('banda_ultima_acao', String(STATE.ultimaAcao));
+    function registrarAtividade(forcar = false) {
+      const agora = Date.now();
+      STATE.ultimaAcao = agora;
+      if (forcar || (agora - _ultimoPersistAtividade >= 10000)) {
+        _ultimoPersistAtividade = agora;
+        localStorage.setItem('banda_ultima_acao', String(agora));
+      }
     }
 
     function usandoGasNativo() {
       return typeof google !== 'undefined' && google.script && google.script.run;
     }
 
-    async function api(action, data = {}, silencioso = false) {
+    async function api(action, data = {}, silencioso = false, ignorarCache = false) {
       registrarAtividade();
-      if (!silencioso) mostrarLoader(true);
-      try {
-        if (usandoGasNativo()) {
-          return await new Promise((resolve, reject) => {
-            google.script.run
-              .withSuccessHandler(res => {
-                if (res && res.sessaoExpirada) encerrarSessaoLocal(res.erro);
-                if (res && res.ok && ACOES_ESCRITA_FRONT.includes(action)) invalidarCacheFront();
-                resolve(res);
-              })
-              .withFailureHandler(err => reject(new Error(err.message || 'Erro GAS')))
-              .rotearAcao(action, STATE.token, data);
-          });
-        }
+      const chaveCache = ignorarCache ? '' : obterChaveCacheLeitura(action, data);
 
-        if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1) {
-          return { ok: false, erro: 'Configure GAS_WEBAPP_URL no [BLOCO 04] do index.html.' };
-        }
-
-        const resp = await fetch(GAS_WEBAPP_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, token: STATE.token, data })
-        });
-        const json = await resp.json();
-        if (json && json.sessaoExpirada) encerrarSessaoLocal(json.erro || 'Sessão expirada.');
-        if (json && json.ok && ACOES_ESCRITA_FRONT.includes(action)) invalidarCacheFront();
-        return json;
-      } catch (err) {
-        if (!silencioso) toast('Falha de comunicação: ' + err.message);
-        return { ok: false, erro: err.message };
-      } finally {
-        if (!silencioso) mostrarLoader(false);
+      if (chaveCache) {
+        const cached = cacheFrontGet(chaveCache);
+        if (cached) return cached;
+        if (IN_FLIGHT[chaveCache]) return IN_FLIGHT[chaveCache];
       }
+
+      const executar = (async () => {
+        if (!silencioso) mostrarLoader(true);
+        try {
+          let json;
+          if (usandoGasNativo()) {
+            json = await new Promise((resolve, reject) => {
+              google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(err => reject(new Error(err.message || 'Erro GAS')))
+                .rotearAcao(action, STATE.token, data);
+            });
+          } else {
+            if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1) {
+              return { ok: false, erro: 'Configure GAS_WEBAPP_URL no [BLOCO 04] do index.html.' };
+            }
+            const resp = await fetch(GAS_WEBAPP_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action, token: STATE.token, data })
+            });
+            json = await resp.json();
+          }
+
+          if (json && json.sessaoExpirada) {
+            encerrarSessaoLocal(json.erro || 'Sessão expirada.');
+          }
+          if (json && json.ok) {
+            if (chaveCache && STATE.token) cacheFrontSet(chaveCache, json);
+            if (Object.prototype.hasOwnProperty.call(INVALIDACAO_POR_ACAO, action)) {
+              const alvos = INVALIDACAO_POR_ACAO[action];
+              if (alvos.length) invalidarCacheFront(alvos);
+            }
+          }
+          return json;
+        } catch (err) {
+          if (!silencioso) toast('Falha de comunicação: ' + err.message);
+          return { ok: false, erro: err.message };
+        } finally {
+          if (chaveCache) delete IN_FLIGHT[chaveCache];
+          if (!silencioso) mostrarLoader(false);
+        }
+      })();
+
+      if (chaveCache) IN_FLIGHT[chaveCache] = executar;
+      return executar;
     }
 
     
     /* ========================================================================
-     * [BLOCO 05] AUTENTICAÇÃO, SESSÃO PERSISTENTE E IDLE TIMEOUT (1H)
-     * ======================================================================== */
+       [BLOCO 05] AUTENTICAÇÃO, SESSÃO PERSISTENTE E IDLE TIMEOUT (1H)
+       ======================================================================== */
 
     ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => {
-      window.addEventListener(ev, registrarAtividade, { passive: true });
+      window.addEventListener(ev, () => registrarAtividade(false), { passive: true });
     });
 
     setInterval(() => {
@@ -951,7 +1022,7 @@
       STATE.config = res.config || {};
       localStorage.setItem('banda_token', res.token);
       sessionStorage.setItem('banda_token', res.token);
-      registrarAtividade();
+      registrarAtividade(true);
 
       iniciarApp(res.bootstrap);
       if (res.trocaObrigatoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
@@ -980,6 +1051,8 @@
     function encerrarSessaoLocal(msg) {
       STATE.token = '';
       STATE.usuario = null;
+      _loaderAtivos = 0;
+      document.getElementById('loader').classList.add('hidden');
       invalidarCacheFront();
       localStorage.removeItem('banda_token');
       sessionStorage.removeItem('banda_token');
@@ -1007,8 +1080,8 @@
 
     
     /* ========================================================================
-     * [BLOCO 06] SISTEMA DE NOTIFICAÇÕES (NOVOS SHOWS E ARQUIVOS/TEXTOS)
-     * ======================================================================== */
+       [BLOCO 06] SISTEMA DE NOTIFICAÇÕES (NOVOS SHOWS, COMUNICADOS E ARQUIVOS)
+       ======================================================================== */
 
     function chaveNotifsLidas() {
       return 'banda_notifs_lidas_' + (STATE.usuario ? STATE.usuario.ID : 'anon');
@@ -1025,58 +1098,13 @@
 
     async function verificarNotificacoes(silencioso = true) {
       if (!STATE.token || !STATE.usuario) return;
-      const [evRes, arqRes, comRes] = await Promise.all([
-        api('listarEventos', { filtros: {} }, silencioso),
-        api('listarArquivos', {}, silencioso),
-        api('listarComunicados', {}, silencioso)
-      ]);
+      if (silencioso && document.hidden) return;
 
-      if (evRes && evRes.ok) {
-        STATE.eventos = evRes.eventos || [];
-        cacheFrontSet('eventos', STATE.eventos);
+      // 1 única chamada (bootstrap) em vez de 3 requisições paralelas
+      const res = await api('bootstrap', {}, silencioso, true);
+      if (res && res.ok && res.bootstrap) {
+        aplicarBootstrap(res.bootstrap);
       }
-      if (arqRes && arqRes.ok) cacheFrontSet('arquivos', arqRes);
-      if (comRes && comRes.ok) cacheFrontSet('comunicados', comRes);
-
-      atualizarNotificacoesComCache();
-    }
-
-      const lidas = obterIdsLidos();
-      const lista = [];
-      const hoje = toISODataLocal(new Date());
-
-      if (evRes && evRes.ok) {
-        STATE.eventos = evRes.eventos || [];
-        STATE.eventos
-          .filter(ev => ev.Data >= hoje && String(ev.Status || '').toLowerCase() !== 'cancelado')
-          .slice(0, 10)
-          .forEach(ev => {
-            const nid = 'EVT_' + ev.ID_Evento + '_' + ev.Data;
-            lista.push({
-              id: nid,
-              tipo: 'agenda',
-              titulo: `📅 Show: ${ev.Local} (${ev.Cidade})`,
-              detalhe: `Data: ${formatarDataBR(ev.Data)} • Banda: ${ev.Horario_Show_Banda || '-'}`,
-              lida: lidas.includes(nid)
-            });
-          });
-      }
-
-      if (arqRes && arqRes.ok) {
-        (arqRes.arquivos || []).slice(0, 10).forEach(a => {
-          const nid = 'ARQ_' + (a.ID_Drive || a.Nome_Arquivo);
-          lista.push({
-            id: nid,
-            tipo: 'arquivos',
-            titulo: `📁 Novo arquivo/comunicado: ${a.Nome_Arquivo}`,
-            detalhe: `Enviado por ${a.Autor || 'Produção'} em ${formatarDataBR(a.Data_Upload)}`,
-            lida: lidas.includes(nid)
-          });
-        });
-      }
-
-      STATE.notificacoes = lista;
-      atualizarSinoNotificacoes();
     }
 
     function atualizarSinoNotificacoes() {
@@ -1133,8 +1161,9 @@
       }
     });
 
-    // Verifica novas notificações automaticamente a cada 2 minutos
-    setInterval(() => { if (STATE.token) verificarNotificacoes(true); }, 120000);
+    // Verifica atualizações silenciosamente a cada 3 minutos (somente com aba ativa)
+    setInterval(() => { if (STATE.token && !document.hidden) verificarNotificacoes(true); }, 180000);
+
     /* ========================================================================
      * [BLOCO 07] GOOGLE CALENDAR (CORREÇÃO DESKTOP + LOGIN OAUTH DO MASTER)
      * ======================================================================== */
@@ -1288,9 +1317,9 @@
       toast('Arquivo .ics gerado com lembretes (7d, 2d, 1d).');
     }
     
-  /* ========================================================================
-     * [BLOCO 08] NAVEGAÇÃO, VERSÃO, BOOTSTRAP INSTANTÂNEO E DASHBOARD (2/LINHA)
-     * ======================================================================== */
+    /* ========================================================================
+     [BLOCO 08] NAVEGAÇÃO, VERSÃO, BOOTSTRAP INSTANTÂNEO E DASHBOARD (2/LINHA)
+     ======================================================================== */
 
     function obterVersaoApp() {
       const meta = document.querySelector('meta[name="app-version"]');
@@ -1315,6 +1344,7 @@
       if (boot.usuarios) {
         STATE.usuarios = boot.usuarios;
         cacheFrontSet('usuariosAtivos', boot.usuarios);
+        cacheFrontSet('api_usuariosAtivos', { ok: true, usuarios: boot.usuarios });
       }
       if (boot.arquivos) cacheFrontSet('arquivos', { ok: true, arquivos: boot.arquivos });
       if (boot.comunicados) cacheFrontSet('comunicados', { ok: true, comunicados: boot.comunicados });
@@ -1372,7 +1402,7 @@
 
     async function forcarAtualizacaoTela() {
       invalidarCacheFront();
-      const res = await api('bootstrap', {});
+      const res = await api('bootstrap', {}, false, true);
       if (res.ok && res.bootstrap) {
         aplicarBootstrap(res.bootstrap);
         toast('Dados atualizados da planilha!');
@@ -1458,12 +1488,14 @@
     }
 
     async function carregarEventosCache(filtros = {}, forcar = false) {
-      const temFiltro = Boolean(filtros.mes || filtros.status || filtros.cidade);
+      const temFiltro = Boolean(
+        filtros.mes || filtros.status || filtros.cidade || filtros.apenasMeusConfirmados
+      );
       if (!temFiltro && !forcar) {
         const cached = cacheFrontGet('eventos');
         if (cached) { STATE.eventos = cached; return cached; }
       }
-      const res = await api('listarEventos', { filtros });
+      const res = await api('listarEventos', { filtros }, false, forcar);
       if (res.ok) {
         STATE.eventos = res.eventos || [];
         if (!temFiltro) cacheFrontSet('eventos', STATE.eventos);
@@ -1472,11 +1504,7 @@
     }
 
     async function renderDashboard() {
-      let res = cacheFrontGet('dashboard');
-      if (!res) {
-        res = await api('dashboard', {});
-        if (res.ok) cacheFrontSet('dashboard', res);
-      }
+      const res = await api('dashboard', {});
       const box = document.getElementById('main-content');
       if (!res.ok) return (box.innerHTML = `<div class="card">${esc(res.erro)}</div>`);
 
