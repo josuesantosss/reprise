@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v1.0.4" />
+  <meta name="app-version" content="v1.0.5" />
 
   <link rel="icon" type="image/png" href="https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png" />
   <link rel="apple-touch-icon" href="https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png" />
@@ -1462,7 +1462,7 @@
     }
     
     /* ========================================================================
-     * [BLOCO 09] AGENDA DE SHOWS — FILTROS, CADASTRO E ESTRUTURA RESPONSIVA
+     * [BLOCO 09] AGENDA DE SHOWS — FILTROS POR PERFIL, CADASTRO E ESTRUTURA
      * ======================================================================== */
 
     async function renderAgenda() {
@@ -1477,15 +1477,30 @@
             <h3 style="margin:0;">Filtros da Agenda</h3>
             ${isMaster ? `<button class="btn btn-outline btn-sm" onclick="conectarGoogleCalendarMaster()">📆 Sincronizar Conta Google (Master)</button>` : ''}
           </div>
+
+          ${!podeEditar ? `
+            <div class="alert alert-info" style="margin-top:0; margin-bottom:12px;">
+              ✅ Exibindo somente shows <strong>confirmados</strong> em que você está escalado na equipe.
+            </div>
+          ` : ''}
+
           <div class="grid-4">
             <div class="form-group"><label>Mês</label><input type="month" id="flt-mes" /></div>
+            ${podeEditar ? `
             <div class="form-group"><label>Status</label>
               <select id="flt-status">
                 <option value="">Todos</option>
                 <option>Confirmado</option><option>Orçamento</option><option>Cancelado</option>
               </select>
-            </div>
+            </div>` : ''}
             <div class="form-group"><label>Cidade</label><input type="text" id="flt-cidade" placeholder="Digite a cidade" /></div>
+            ${podeEditar ? `
+            <div class="form-group" style="display:flex; align-items:center;">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:18px 0 0;">
+                <input type="checkbox" id="flt-meus-confirmados" style="width:auto;" onchange="aplicarFiltrosAgenda()" />
+                <span>Somente meus confirmados</span>
+              </label>
+            </div>` : ''}
             <div class="form-group" style="display:flex; align-items:flex-end;">
               <button class="btn btn-primary btn-block" onclick="aplicarFiltrosAgenda()">Filtrar</button>
             </div>
@@ -1544,7 +1559,7 @@
         </div>
 
         <div class="card">
-          <h3>Lista Completa de Shows Filtrados</h3>
+          <h3>${podeEditar ? 'Lista Completa de Shows Filtrados' : 'Meus Shows Confirmados'}</h3>
           <div id="lista-agenda-container"></div>
         </div>
       `;
@@ -1590,13 +1605,16 @@
         const [y, m] = mes.split('-').map(Number);
         STATE.calMesRef = new Date(y, m - 1, 1);
       }
-      const eventos = await carregarEventosCache({
+      const filtros = {
         mes,
-        status: document.getElementById('flt-status').value,
-        cidade: document.getElementById('flt-cidade').value
-      });
+        status: podeEditar ? (document.getElementById('flt-status')?.value || '') : 'Confirmado',
+        cidade: document.getElementById('flt-cidade').value,
+        apenasMeusConfirmados: podeEditar ? Boolean(document.getElementById('flt-meus-confirmados')?.checked) : true
+      };
+      const eventos = await carregarEventosCache(filtros, true);
       atualizarVisoesAgenda(eventos, podeEditar);
     }
+    
     /* ========================================================================
      * [BLOCO 10] AGENDA — CALENDÁRIO MENSAL (DESKTOP), SEMANAL (MOBILE) E MODAL
      * ======================================================================== */
@@ -1706,7 +1724,10 @@
               ? evsDia.map(ev => `
                   <div style="padding:8px; background:#F8FAFC; border-radius:6px; margin-bottom:6px; border-left:3px solid var(--cor-primaria);" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">
                     <strong>${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
-                    <div style="font-size:0.83rem; color:#475569;">Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</div>
+                    ${ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe)}</span>` : ''}
+                    <div style="font-size:0.83rem; color:#475569;">
+                      ${ev.Participo ? `Saída: ${esc(ev.Minha_Saida)} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}
+                    </div>
                   </div>
                 `).join('')
               : '<small style="color:#94A3B8;">Sem eventos neste dia.</small>'}
@@ -1722,11 +1743,20 @@
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
       document.getElementById('modal-detalhe-corpo').innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
+          <div class="actions-row">
+            <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
+            ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe)}</span>` : ''}
+          </div>
           <button class="btn-icon" onclick="fecharModalEvento()">✕</button>
         </div>
         <h3 style="margin-bottom:6px; color:var(--cor-primaria);">${esc(ev.Local)}</h3>
         <p style="margin-bottom:8px;">📍 <strong>${esc(ev.Cidade)}</strong> ${ev.Endereco ? '— ' + esc(ev.Endereco) : ''} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</p>
+        ${ev.Participo ? `
+          <div class="alert alert-info" style="margin:8px 0 10px;">
+            <strong>Sua Escala (${esc(ev.Minha_Equipe)}):</strong><br/>
+            Saída: <strong>${esc(ev.Minha_Saida)}</strong> | Montagem: <strong>${esc(ev.Minha_Montagem_Inicio)} às ${esc(ev.Minha_Montagem_Fim)}</strong>
+          </div>
+        ` : ''}
         <p><strong>Início Evento:</strong> ${esc(ev.Horario_Inicio_Evento || '-')}</p>
         <p><strong>Show Acústico:</strong> ${esc(ev.Horario_Show_Acustico || '-')}</p>
         <p><strong>Show Banda:</strong> ${esc(ev.Horario_Show_Banda || '-')}</p>
@@ -1746,12 +1776,18 @@
 
     function desenharListaAgenda(eventos, podeEditar) {
       const c = document.getElementById('lista-agenda-container');
-      if (!eventos.length) return (c.innerHTML = '<p>Nenhum evento encontrado.</p>');
+      if (!eventos.length) {
+        c.innerHTML = podeEditar
+          ? '<p>Nenhum evento encontrado com os filtros aplicados.</p>'
+          : '<p>Nenhum show confirmado com a sua participação até o momento.</p>';
+        return;
+      }
       c.innerHTML = eventos.map(ev => `
         <div class="card" style="background:#F8FAFC;">
           <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
             <div>
               <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
+              ${ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe)} • Saída ${esc(ev.Minha_Saida)}</span>` : ''}
               <h4 style="margin-top:6px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
               <p><small>${esc(ev.Endereco)} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
               <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
