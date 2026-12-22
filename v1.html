@@ -13,6 +13,9 @@
   <!-- Google Identity Services (Login Google Calendar do Master) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
+    /* ========================================================================
+       [BLOCO 01] CSS BASE (TEMA, LAYOUT, SINO E DASHBOARD 2 POR LINHA)
+       ======================================================================== */
     :root {
       --cor-primaria: #1F3864;
       --cor-primaria-hover: #16294B;
@@ -120,8 +123,7 @@
       transition: background 0.15s;
     }
     .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.18); color: #FFF; font-weight: 600; }
-
-     .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.12); }
+    .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.12); }
     .app-version-label {
       text-align: center;
       font-size: 0.78rem;
@@ -302,9 +304,12 @@
     .alert-danger { background: #FEE2E2; color: #991B1B; }
     .alert-warn { background: #FEF3C7; color: #92400E; }
     .alert-info { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
-    <!-- ==========================================================================
-     [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO MENSAL/SEMANAL, EQUIPES, PALCO E A4)
-     ========================================================================== -->
+
+    
+    /* ========================================================================
+       [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO MENSAL/SEMANAL, EQUIPES, PALCO E A4)
+       ======================================================================== */
+
     /* CALENDÁRIO MENSAL (DESKTOP) E AGENDA SEMANAL (MOBILE/TELAS MENORES) */
     .cal-toolbar {
       display: flex;
@@ -545,7 +550,8 @@
     }
   </style>
 </head>
-<!-- ==========================================================================
+  
+ <!-- ==========================================================================
      [BLOCO 03] ESTRUTURA HTML (LOGIN, MODAIS, SIDEBAR E TOPBAR COM SINO)
      ========================================================================== -->
 <body>
@@ -553,14 +559,12 @@
   <!-- TELA DE LOGIN -->
   <div id="view-login" class="login-wrapper">
     <div class="login-card">
-      <!-- TELA DE LOGIN -->
-  <div id="view-login" class="login-wrapper">
-    <div class="login-card">
       <img
         src="https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png"
         alt="Banda Reprise"
         class="login-logo"
       />
+      <p class="subtitle">Gestão de shows, equipes, som, iluminação e cachês</p>
       <div id="aviso-url-gas" class="alert alert-warn hidden">
         Configure a constante <strong>GAS_WEBAPP_URL</strong> no [BLOCO 04] do <code>index.html</code> com a URL <code>/exec</code> do seu Google Apps Script.
       </div>
@@ -660,6 +664,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
+    
   /* ========================================================================
      * [BLOCO 04] CONFIGURAÇÃO DA API, ESTADO GLOBAL E UTILITÁRIOS
      * ======================================================================== */
@@ -1167,9 +1172,22 @@
       a.remove();
       toast('Arquivo .ics gerado com lembretes (7d, 2d, 1d).');
     }
-    /* ========================================================================
-     * [BLOCO 08] NAVEGAÇÃO, MENU LATERAL E DASHBOARD (2 EVENTOS POR LINHA)
+    
+   /* ========================================================================
+     * [BLOCO 08] NAVEGAÇÃO, MENU LATERAL, VERSÃO E DASHBOARD (2 POR LINHA)
      * ======================================================================== */
+
+    function obterVersaoApp() {
+      const meta = document.querySelector('meta[name="app-version"]');
+      return meta ? meta.getAttribute('content').trim() : 'v1.0.0';
+    }
+
+    function aplicarVersaoApp() {
+      const versao = obterVersaoApp();
+      const el = document.getElementById('app-version-display');
+      if (el) el.textContent = 'Versão ' + versao;
+      document.title = (STATE.config.NOME_BANDA || 'Agenda da Banda') + ' (' + versao + ')';
+    }
 
     function iniciarApp() {
       document.getElementById('view-login').classList.add('hidden');
@@ -1177,11 +1195,14 @@
       document.getElementById('user-nome').textContent = STATE.usuario.Nome;
       document.getElementById('user-perfil').textContent = STATE.usuario.Perfil.replace(/_/g, ' ');
       if (STATE.config.NOME_BANDA) document.getElementById('sidebar-banda').textContent = '🎸 ' + STATE.config.NOME_BANDA;
+      aplicarVersaoApp();
       atualizarBotaoGcalMaster();
       montarMenu();
       navegar('dashboard');
       verificarNotificacoes(true);
     }
+
+    aplicarVersaoApp();
 
     function montarMenu() {
       const nav = document.getElementById('nav-menu');
@@ -1279,6 +1300,7 @@
         </div>
       `;
     }
+    
     /* ========================================================================
      * [BLOCO 09] AGENDA DE SHOWS — FILTROS, CADASTRO E ESTRUTURA RESPONSIVA
      * ======================================================================== */
