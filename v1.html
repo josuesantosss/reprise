@@ -1,17 +1,19 @@
+<!-- ==========================================================================
+     [BLOCO 01] ABERTURA HTML + CSS BASE (TEMA, LAYOUT, SINO E DASHBOARD 2/LINHA)
+     ========================================================================== -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Agenda da Banda — Gestão de Produção</title>
-
-  <!-- ========================================================================
-       [BLOCO 01] ESTILOS GERAIS, RESPONSIVIDADE, PALCO PAISAGEM E IMPRESSÃO A4
-       ======================================================================== -->
+  <!-- Google Identity Services (Login Google Calendar do Master) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --cor-primaria: #1F3864;
       --cor-primaria-hover: #16294B;
+      --cor-secundaria: #2E75B6;
       --cor-destaque: #D97706;
       --cor-fundo: #F4F6FA;
       --cor-superficie: #FFFFFF;
@@ -119,15 +121,81 @@
     .topbar {
       background: var(--cor-superficie);
       border-bottom: 1px solid var(--cor-borda);
-      padding: 14px 22px;
+      padding: 12px 22px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 900;
     }
-    .content-container { padding: 22px; max-width: 1360px; width: 100%; margin: 0 auto; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; position: relative; }
+    .content-container { padding: 22px; max-width: 1380px; width: 100%; margin: 0 auto; }
+
+    /* NOTIFICAÇÕES (SINO NO TOPO) */
+    .notif-wrapper { position: relative; }
+    .btn-notif {
+      position: relative;
+      background: #F1F5F9;
+      border: 1px solid var(--cor-borda);
+      border-radius: 999px;
+      width: 42px; height: 42px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-notif:hover { background: #E2E8F0; }
+    .notif-badge {
+      position: absolute;
+      top: -4px; right: -4px;
+      background: var(--cor-perigo);
+      color: #FFF;
+      font-size: 0.7rem;
+      font-weight: 800;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #FFF;
+    }
+    .notif-dropdown {
+      position: absolute;
+      top: 48px; right: 0;
+      width: 340px;
+      max-width: 90vw;
+      background: #FFF;
+      border: 1px solid var(--cor-borda);
+      border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+      z-index: 1500;
+      overflow: hidden;
+    }
+    .notif-header {
+      padding: 12px 14px;
+      background: var(--cor-primaria);
+      color: #FFF;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+    }
+    .notif-list { max-height: 320px; overflow-y: auto; }
+    .notif-item {
+      padding: 11px 14px;
+      border-bottom: 1px solid #F1F5F9;
+      cursor: pointer;
+      font-size: 0.86rem;
+    }
+    .notif-item:hover { background: #F8FAFC; }
+    .notif-item.nao-lida { background: #EFF6FF; border-left: 3px solid var(--cor-secundaria); }
+    .notif-item small { color: var(--cor-texto-suave); display: block; margin-top: 2px; }
 
     /* CARDS E GRIDS */
     .card {
@@ -139,6 +207,11 @@
       margin-bottom: 18px;
     }
     .card h3 { margin-bottom: 14px; color: var(--cor-primaria); }
+    .grid-dashboard-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
@@ -154,6 +227,7 @@
       font-size: 0.95rem;
       background: #FFF;
       color: var(--cor-texto);
+      font-family: inherit;
     }
     input:focus, select:focus, textarea:focus { outline: 2px solid var(--cor-primaria); border-color: transparent; }
 
@@ -165,7 +239,7 @@
       padding: 10px 16px;
       border: none;
       border-radius: 8px;
-      font-size: 0.94rem;
+      font-size: 0.93rem;
       font-weight: 600;
       cursor: pointer;
       min-height: 44px;
@@ -179,20 +253,19 @@
     .btn-success { background: var(--cor-sucesso); color: #FFF; }
     .btn-danger { background: var(--cor-perigo); color: #FFF; }
     .btn-outline { background: transparent; border: 1px solid var(--cor-borda); color: inherit; }
-    .btn-sm { padding: 7px 11px; font-size: 0.84rem; min-height: 36px; }
+    .btn-sm { padding: 7px 11px; font-size: 0.83rem; min-height: 36px; }
     .btn-lg { padding: 13px 20px; font-size: 1rem; }
     .btn-block { width: 100%; }
     .btn-icon { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: inherit; padding: 4px 8px; }
     .actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-    /* TABELAS */
+    /* TABELAS E BADGES */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--cor-borda); text-align: left; }
     th { background: var(--cor-primaria); color: #FFF; font-weight: 600; }
     tr:hover td { background: #F8FAFC; }
 
-    /* BADGES E ALERTAS */
     .badge {
       display: inline-block;
       padding: 4px 10px;
@@ -209,8 +282,86 @@
     .alert-danger { background: #FEE2E2; color: #991B1B; }
     .alert-warn { background: #FEF3C7; color: #92400E; }
     .alert-info { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+    <!-- ==========================================================================
+     [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO MENSAL/SEMANAL, EQUIPES, PALCO E A4)
+     ========================================================================== -->
+    /* CALENDÁRIO MENSAL (DESKTOP) E AGENDA SEMANAL (MOBILE/TELAS MENORES) */
+    .cal-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .cal-titulo { font-size: 1.15rem; font-weight: 700; color: var(--cor-primaria); text-transform: capitalize; }
+    .cal-desktop-wrap { display: block; }
+    .cal-mobile-wrap { display: none; }
 
-    /* SELEÇÃO DE EQUIPES */
+    .cal-grid-mensal {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      border-top: 1px solid var(--cor-borda);
+      border-left: 1px solid var(--cor-borda);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .cal-dow {
+      background: var(--cor-primaria);
+      color: #FFF;
+      text-align: center;
+      padding: 8px 4px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border-right: 1px solid rgba(255,255,255,0.15);
+    }
+    .cal-cell {
+      min-height: 112px;
+      background: #FFF;
+      border-right: 1px solid var(--cor-borda);
+      border-bottom: 1px solid var(--cor-borda);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cal-cell.fora-mes { background: #F8FAFC; color: #94A3B8; }
+    .cal-cell.hoje { background: #EFF6FF; outline: 2px inset var(--cor-secundaria); }
+    .cal-dia-num { font-size: 0.82rem; font-weight: 700; display: flex; justify-content: space-between; }
+    .cal-pill {
+      background: var(--cor-primaria);
+      color: #FFF;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 0.75rem;
+      line-height: 1.25;
+      cursor: pointer;
+      border: none;
+      text-align: left;
+      width: 100%;
+    }
+    .cal-pill.orcamento { background: var(--cor-destaque); }
+    .cal-pill.cancelado { background: #94A3B8; text-decoration: line-through; }
+
+    .semana-dia-card {
+      border: 1px solid var(--cor-borda);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #FFF;
+    }
+    .semana-dia-card.hoje { border-left: 4px solid var(--cor-secundaria); background: #F8FAFF; }
+    .semana-dia-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-weight: 700;
+      color: var(--cor-primaria);
+      text-transform: capitalize;
+    }
+
+    /* EQUIPES */
     .equipe-box-selecionados {
       min-height: 46px;
       padding: 8px;
@@ -232,9 +383,7 @@
       align-items: center;
       gap: 6px;
     }
-    .chip-membro button {
-      background: none; border: none; color: #FFF; cursor: pointer; font-weight: 700; font-size: 0.9rem;
-    }
+    .chip-membro button { background: none; border: none; color: #FFF; cursor: pointer; font-weight: 700; font-size: 0.9rem; }
     .lista-usuarios-equipe {
       max-height: 280px;
       overflow-y: auto;
@@ -257,37 +406,22 @@
     }
     .item-usuario-eq.bloqueado { opacity: 0.5; background: #F1F5F9; cursor: not-allowed; }
 
-    /* EDITOR A4 */
+    /* EDITOR A4 & MAPA DE SOM */
     .editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .folha-a4 {
-      background: #FFF;
-      border: 1px solid #CBD5E1;
-      padding: 24px;
-      min-height: 440px;
-      border-radius: 6px;
-    }
+    .folha-a4 { background: #FFF; border: 1px solid #CBD5E1; padding: 24px; min-height: 440px; border-radius: 6px; }
     .banner-placeholder {
-      border: 2px dashed #94A3B8;
-      padding: 18px;
-      text-align: center;
-      color: var(--cor-texto-suave);
-      margin-bottom: 18px;
-      border-radius: 6px;
+      border: 2px dashed #94A3B8; padding: 18px; text-align: center;
+      color: var(--cor-texto-suave); margin-bottom: 18px; border-radius: 6px;
     }
     .banner-placeholder img { max-height: 110px; max-width: 100%; object-fit: contain; }
     .editor-area { min-height: 300px; outline: none; padding: 12px; border: 1px solid #E2E8F0; border-radius: 6px; }
 
-    /* MAPA DE SOM */
     .mixer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px; }
     .canal-card { border: 1px solid var(--cor-borda); border-radius: 8px; padding: 10px; background: #F8FAFC; }
     .canal-header { font-weight: 700; color: var(--cor-primaria); margin-bottom: 6px; }
 
-    /* MAPA DE ILUMINAÇÃO — PAINEL GRANDE EM FORMATO PAISAGEM RETANGULAR */
-    .palco-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 22px;
-    }
+    /* MAPA DE ILUMINAÇÃO — PAINEL GRANDE PAISAGEM RETANGULAR */
+    .palco-stack { display: flex; flex-direction: column; gap: 22px; }
     .palco-canvas-paisagem {
       position: relative;
       width: 100%;
@@ -307,77 +441,51 @@
       box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.5);
     }
     .palco-label-topo {
-      position: absolute;
-      top: 10px; left: 14px;
-      color: #CBD5E1;
-      font-size: 0.82rem;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      background: rgba(15, 23, 42, 0.78);
-      padding: 4px 10px;
-      border-radius: 6px;
-      pointer-events: none;
+      position: absolute; top: 10px; left: 14px; color: #CBD5E1; font-size: 0.82rem; font-weight: 700;
+      background: rgba(15, 23, 42, 0.78); padding: 4px 10px; border-radius: 6px; pointer-events: none;
     }
     .palco-faixa-base {
-      position: absolute;
-      bottom: 8px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: #94A3B8;
-      font-size: 0.78rem;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      pointer-events: none;
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      color: #94A3B8; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; pointer-events: none;
     }
     .luz-item {
-      position: absolute;
-      width: 44px; height: 44px;
-      margin-left: -22px; margin-top: -22px;
-      border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 0.74rem; font-weight: 800;
-      color: #0F172A;
-      cursor: grab;
-      border: 2px solid #FFF;
-      box-shadow: 0 0 16px rgba(255,255,255,0.5);
+      position: absolute; width: 44px; height: 44px; margin-left: -22px; margin-top: -22px;
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      font-size: 0.74rem; font-weight: 800; color: #0F172A; cursor: grab;
+      border: 2px solid #FFF; box-shadow: 0 0 16px rgba(255,255,255,0.5);
     }
     .luz-item.selected { outline: 3px solid #38BDF8; z-index: 10; }
 
-    /* MODAL, LOADER E TOAST */
+    /* MODAIS, LOADER E TOAST */
     .modal {
-      position: fixed; inset: 0;
-      background: rgba(15, 23, 42, 0.72);
-      display: flex; align-items: center; justify-content: center;
-      z-index: 2000; padding: 16px;
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
+      display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
     }
     .modal-content {
-      background: #FFF; padding: 26px; border-radius: 12px;
-      width: 100%; max-width: 440px;
+      background: #FFF; padding: 24px; border-radius: 12px;
+      width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
     }
     .loader-overlay {
-      position: fixed; inset: 0;
-      background: rgba(255,255,255,0.74);
+      position: fixed; inset: 0; background: rgba(255,255,255,0.74);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       z-index: 3000; gap: 10px; font-weight: 600; color: var(--cor-primaria);
     }
     .spinner {
-      width: 38px; height: 38px;
-      border: 4px solid #CBD5E1;
-      border-top-color: var(--cor-primaria);
-      border-radius: 50%;
-      animation: spin 0.75s linear infinite;
+      width: 38px; height: 38px; border: 4px solid #CBD5E1; border-top-color: var(--cor-primaria);
+      border-radius: 50%; animation: spin 0.75s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .toast {
-      position: fixed; bottom: 20px; right: 20px;
-      background: #1E293B; color: #FFF;
-      padding: 12px 18px; border-radius: 8px;
-      z-index: 3500; box-shadow: 0 4px 16px rgba(0,0,0,0.28);
-      max-width: 90vw;
+      position: fixed; bottom: 20px; right: 20px; background: #1E293B; color: #FFF;
+      padding: 12px 18px; border-radius: 8px; z-index: 3500; box-shadow: 0 4px 16px rgba(0,0,0,0.28); max-width: 90vw;
     }
 
-    /* RESPONSIVO MOBILE */
+    /* RESPONSIVIDADE */
     .mobile-only { display: none; }
+    @media (max-width: 900px) {
+      .cal-desktop-wrap { display: none; }
+      .cal-mobile-wrap { display: block; }
+    }
     @media (max-width: 860px) {
       .mobile-only { display: inline-flex; }
       .sidebar { transform: translateX(-100%); }
@@ -385,40 +493,51 @@
       .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 950; }
       .main-area { margin-left: 0; }
       .content-container { padding: 14px; }
-      .palco-canvas-paisagem { min-height: 260px; }
+      .palco-canvas-paisagem { min-height: 250px; }
+    }
+    @media (max-width: 700px) {
+      .grid-dashboard-2 { grid-template-columns: 1fr; }
     }
 
-    /* IMPRESSÃO EM FOLHA A4 (CONTRATOS E MAPA DE SOM) */
-    @page { size: A4; margin: 12mm; }
+    /* IMPRESSÃO A4 (RETRATO PADRÃO E PAISAGEM PARA MAPA DE ILUMINAÇÃO) */
+    @page { size: A4 portrait; margin: 12mm; }
+    @page paisagemA4 { size: A4 landscape; margin: 10mm; }
     @media print {
-      body { background: #FFF; color: #000; }
-      .sidebar, .topbar, .no-print, .editor-toolbar, .sidebar-overlay, .toast, .loader-overlay { display: none !important; }
+      body { background: #FFF; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .sidebar, .topbar, .no-print, .editor-toolbar, .sidebar-overlay, .toast, .loader-overlay, .modal { display: none !important; }
       .main-area { margin-left: 0 !important; }
       .content-container { padding: 0 !important; max-width: none !important; }
       .card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
-      .folha-a4 { border: none !important; padding: 0 !important; }
-      .editor-area { border: none !important; padding: 0 !important; }
+      .folha-a4, .editor-area { border: none !important; padding: 0 !important; }
       .print-only { display: block !important; }
-      .som-print-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: 8px; }
-      .som-print-table th, .som-print-table td { border: 1px solid #475569; padding: 4px 6px; color: #000; }
-      .som-print-table th { background: #1F3864 !important; color: #FFF !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .som-print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .a4-print-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: 8px; }
+      .a4-print-table th, .a4-print-table td { border: 1px solid #475569; padding: 4px 6px; color: #000; }
+      .a4-print-table th { background: #1F3864 !important; color: #FFF !important; }
+      .a4-print-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      body.print-paisagem .luz-print-page { page: paisagemA4; }
+      body.print-paisagem .palco-canvas-paisagem {
+        min-height: 255px !important;
+        max-height: 280px !important;
+        aspect-ratio: auto !important;
+        height: 265px !important;
+        page-break-inside: avoid;
+      }
     }
   </style>
 </head>
+<!-- ==========================================================================
+     [BLOCO 03] ESTRUTURA HTML (LOGIN, MODAIS, SIDEBAR E TOPBAR COM SINO)
+     ========================================================================== -->
 <body>
 
-  <!-- ========================================================================
-       [BLOCO 02] ESTRUTURA HTML (LOGIN, MODAL DE SENHA E SHELL PRINCIPAL)
-       ======================================================================== -->
-
+  <!-- TELA DE LOGIN -->
   <div id="view-login" class="login-wrapper">
     <div class="login-card">
       <div class="brand-badge">🎸</div>
       <h1 id="login-titulo-banda">Agenda da Banda</h1>
       <p class="subtitle">Gestão de shows, equipes, som, iluminação e cachês</p>
       <div id="aviso-url-gas" class="alert alert-warn hidden">
-        Configure a constante <strong>GAS_WEBAPP_URL</strong> no [BLOCO 03] do <code>index.html</code> com a URL <code>/exec</code> do seu Google Apps Script.
+        Configure a constante <strong>GAS_WEBAPP_URL</strong> no [BLOCO 04] do <code>index.html</code> com a URL <code>/exec</code> do seu Google Apps Script.
       </div>
       <form id="form-login" style="margin-top:14px;">
         <div class="form-group">
@@ -435,6 +554,7 @@
     </div>
   </div>
 
+  <!-- MODAL: TROCA OBRIGATÓRIA DE SENHA -->
   <div id="modal-troca-senha" class="modal hidden">
     <div class="modal-content">
       <h2 style="margin-bottom:8px;">🔒 Troca Obrigatória de Senha</h2>
@@ -442,19 +562,19 @@
         No primeiro acesso, defina uma nova senha pessoal (mínimo 6 caracteres).
       </p>
       <form id="form-troca-senha">
-        <div class="form-group">
-          <label for="nova-senha">Nova Senha</label>
-          <input type="password" id="nova-senha" minlength="6" required />
-        </div>
-        <div class="form-group">
-          <label for="confirma-senha">Confirmar Nova Senha</label>
-          <input type="password" id="confirma-senha" minlength="6" required />
-        </div>
+        <div class="form-group"><label for="nova-senha">Nova Senha</label><input type="password" id="nova-senha" minlength="6" required /></div>
+        <div class="form-group"><label for="confirma-senha">Confirmar Nova Senha</label><input type="password" id="confirma-senha" minlength="6" required /></div>
         <button type="submit" class="btn btn-primary btn-lg btn-block">Salvar Nova Senha</button>
       </form>
     </div>
   </div>
 
+  <!-- MODAL GENÉRICO (DETALHES DE EVENTO NO CALENDÁRIO) -->
+  <div id="modal-detalhe-evento" class="modal hidden" onclick="if(event.target===this) fecharModalEvento()">
+    <div class="modal-content" id="modal-detalhe-corpo"></div>
+  </div>
+
+  <!-- SHELL PRINCIPAL -->
   <div id="app-shell" class="app-shell hidden">
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-header">
@@ -475,10 +595,34 @@
 
     <div class="main-area">
       <header class="topbar">
-        <button class="btn-icon mobile-only" onclick="toggleMenu()" aria-label="Abrir menu">☰</button>
-        <h2 id="page-title">Dashboard</h2>
-        <span class="badge" id="status-sessao">Sessão ativa</span>
+        <div class="topbar-left">
+          <button class="btn-icon mobile-only" onclick="toggleMenu()" aria-label="Abrir menu">☰</button>
+          <h2 id="page-title">Dashboard</h2>
+        </div>
+
+        <div class="topbar-right">
+          <!-- BOTÃO DE LOGIN GOOGLE CALENDAR (EXCLUSIVO MASTER) -->
+          <button id="btn-master-gcal" class="btn btn-outline btn-sm hidden" onclick="conectarGoogleCalendarMaster()" title="Logar na conta Google do Master para sincronizar eventos">
+            📆 Conectar Google
+          </button>
+
+          <!-- ÍCONE DE NOTIFICAÇÕES -->
+          <div class="notif-wrapper">
+            <button class="btn-notif" id="btn-notif" onclick="toggleDropdownNotif()" aria-label="Notificações" title="Notificações">
+              🔔
+              <span id="notif-badge" class="notif-badge hidden">0</span>
+            </button>
+            <div id="notif-dropdown" class="notif-dropdown hidden">
+              <div class="notif-header">
+                <strong>Notificações</strong>
+                <button type="button" style="background:none;border:none;color:#CBD5E1;cursor:pointer;font-size:0.8rem;" onclick="marcarTodasNotifsLidas()">Marcar lidas</button>
+              </div>
+              <div id="notif-list" class="notif-list"></div>
+            </div>
+          </div>
+        </div>
       </header>
+
       <main id="main-content" class="content-container"></main>
     </div>
   </div>
@@ -490,11 +634,12 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    /* ========================================================================
-     * [BLOCO 03] CONFIGURAÇÃO DA API, ESTADO GLOBAL E UTILITÁRIOS
+  /* ========================================================================
+     * [BLOCO 04] CONFIGURAÇÃO DA API, ESTADO GLOBAL E UTILITÁRIOS
      * ======================================================================== */
 
-    const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
+    // COLE AQUI A URL /exec DO SEU GOOGLE APPS SCRIPT
+    const GAS_WEBAPP_URL = 'COLE_AQUI_A_URL_DO_SEU_WEBAPP_GAS';
     const IDLE_LIMIT_PADRAO_MS = 3600000; // 1 hora
 
     const STATE = {
@@ -505,16 +650,27 @@
       usuarios: [],
       telaAtual: 'dashboard',
       ultimaAcao: Number(localStorage.getItem('banda_ultima_acao') || Date.now()),
-      equipesEstado: { '1': [], '2': [], '3': [] },
-      reunioesLista: [],
+      // Agenda (mês/semana ativos)
+      calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+      calSemanaRef: new Date(),
       editandoEventoId: '',
+      // Equipes
+      equipesEstado: { '1': [], '2': [], '3': [] },
+      // Reuniões
+      reunioesLista: [],
+      // Mapa de Som
       mesaSomAtual: 'PreSonus StudioLive 32R',
       mesasSomLista: [],
       canaisSom: [],
       retornosSom: [],
+      // Mapa de Luz
       luzItens: [],
       luzSelecionadoId: null,
-      luzEventoId: ''
+      luzEventoId: '',
+      // Notificações e Google Calendar OAuth do Master
+      notificacoes: [],
+      gcalAccessToken: sessionStorage.getItem('master_gcal_token') || '',
+      gcalTokenExp: Number(sessionStorage.getItem('master_gcal_exp') || 0)
     };
 
     const ITENS_MENU = [
@@ -525,12 +681,14 @@
       { id: 'reunioes', label: '📄 Reuniões / Contratos', perfis: ['master', 'produtor_evento', 'produtor_musical'] },
       { id: 'contatos', label: '📞 Contatos & Subs', perfis: ['master', 'produtor_evento', 'produtor_musical'] },
       { id: 'caches', label: '💰 Cachês e Ganhos', perfis: ['master'] },
-      { id: 'arquivos', label: '📁 Arquivos (Drive)', perfis: ['*'] },
+      { id: 'arquivos', label: '📁 Arquivos & Comunicados', perfis: ['*'] },
       { id: 'som', label: '🎛️ Mapa de Som (32R)', perfis: ['master', 'tecnico_som', 'roadie'] },
       { id: 'luz', label: '💡 Mapa de Iluminação', perfis: ['master', 'tecnico_luz', 'roadie'] },
       { id: 'usuarios', label: '👤 Cadastrar Usuários', perfis: ['master'] },
       { id: 'config', label: '⚙️ Configurações', perfis: ['master'] }
     ];
+
+    const PERFIS_PRODUTORES = ['master', 'produtor_evento', 'produtor_musical'];
 
     const ADICIONAIS_OPCOES = [
       'Saxofone', 'Trombone', 'Percussão', 'Sanfona', 'Teclado',
@@ -551,6 +709,19 @@
       let v = el.value.replace(/\D/g, '').slice(0, 11);
       v = v.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
       el.value = v;
+    }
+
+    function formatarDataBR(iso) {
+      if (!iso) return '-';
+      const p = String(iso).substring(0, 10).split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+
+    function toISODataLocal(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const dia = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${dia}`;
     }
 
     function mostrarLoader(ativo) {
@@ -574,9 +745,9 @@
       return typeof google !== 'undefined' && google.script && google.script.run;
     }
 
-    async function api(action, data = {}) {
+    async function api(action, data = {}, silencioso = false) {
       registrarAtividade();
-      mostrarLoader(true);
+      if (!silencioso) mostrarLoader(true);
       try {
         if (usandoGasNativo()) {
           return await new Promise((resolve, reject) => {
@@ -591,7 +762,7 @@
         }
 
         if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1) {
-          return { ok: false, erro: 'Configure GAS_WEBAPP_URL no [BLOCO 03] do index.html.' };
+          return { ok: false, erro: 'Configure GAS_WEBAPP_URL no [BLOCO 04] do index.html.' };
         }
 
         const resp = await fetch(GAS_WEBAPP_URL, {
@@ -603,15 +774,14 @@
         if (json && json.sessaoExpirada) encerrarSessaoLocal(json.erro || 'Sessão expirada.');
         return json;
       } catch (err) {
-        toast('Falha de comunicação: ' + err.message);
+        if (!silencioso) toast('Falha de comunicação: ' + err.message);
         return { ok: false, erro: err.message };
       } finally {
-        mostrarLoader(false);
+        if (!silencioso) mostrarLoader(false);
       }
     }
-
     /* ========================================================================
-     * [BLOCO 04] AUTENTICAÇÃO, SESSÃO PERSISTENTE E IDLE TIMEOUT (1H)
+     * [BLOCO 05] AUTENTICAÇÃO, SESSÃO PERSISTENTE E IDLE TIMEOUT (1H)
      * ======================================================================== */
 
     ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => {
@@ -701,9 +871,278 @@
         encerrarSessaoLocal();
       }
     });
-
     /* ========================================================================
-     * [BLOCO 05] NAVEGAÇÃO, MENU LATERAL E DASHBOARD
+     * [BLOCO 06] SISTEMA DE NOTIFICAÇÕES (NOVOS SHOWS E ARQUIVOS/TEXTOS)
+     * ======================================================================== */
+
+    function chaveNotifsLidas() {
+      return 'banda_notifs_lidas_' + (STATE.usuario ? STATE.usuario.ID : 'anon');
+    }
+
+    function obterIdsLidos() {
+      try { return JSON.parse(localStorage.getItem(chaveNotifsLidas()) || '[]'); }
+      catch (e) { return []; }
+    }
+
+    function salvarIdsLidos(ids) {
+      localStorage.setItem(chaveNotifsLidas(), JSON.stringify(ids.slice(-200)));
+    }
+
+    async function verificarNotificacoes(silencioso = true) {
+      if (!STATE.token || !STATE.usuario) return;
+      const [evRes, arqRes] = await Promise.all([
+        api('listarEventos', { filtros: {} }, silencioso),
+        api('listarArquivos', {}, silencioso)
+      ]);
+
+      const lidas = obterIdsLidos();
+      const lista = [];
+      const hoje = toISODataLocal(new Date());
+
+      if (evRes && evRes.ok) {
+        STATE.eventos = evRes.eventos || [];
+        STATE.eventos
+          .filter(ev => ev.Data >= hoje && String(ev.Status || '').toLowerCase() !== 'cancelado')
+          .slice(0, 10)
+          .forEach(ev => {
+            const nid = 'EVT_' + ev.ID_Evento + '_' + ev.Data;
+            lista.push({
+              id: nid,
+              tipo: 'agenda',
+              titulo: `📅 Show: ${ev.Local} (${ev.Cidade})`,
+              detalhe: `Data: ${formatarDataBR(ev.Data)} • Banda: ${ev.Horario_Show_Banda || '-'}`,
+              lida: lidas.includes(nid)
+            });
+          });
+      }
+
+      if (arqRes && arqRes.ok) {
+        (arqRes.arquivos || []).slice(0, 10).forEach(a => {
+          const nid = 'ARQ_' + (a.ID_Drive || a.Nome_Arquivo);
+          lista.push({
+            id: nid,
+            tipo: 'arquivos',
+            titulo: `📁 Novo arquivo/comunicado: ${a.Nome_Arquivo}`,
+            detalhe: `Enviado por ${a.Autor || 'Produção'} em ${formatarDataBR(a.Data_Upload)}`,
+            lida: lidas.includes(nid)
+          });
+        });
+      }
+
+      STATE.notificacoes = lista;
+      atualizarSinoNotificacoes();
+    }
+
+    function atualizarSinoNotificacoes() {
+      const naoLidas = STATE.notificacoes.filter(n => !n.lida).length;
+      const badge = document.getElementById('notif-badge');
+      badge.textContent = naoLidas > 9 ? '9+' : String(naoLidas);
+      badge.classList.toggle('hidden', naoLidas === 0);
+
+      const listEl = document.getElementById('notif-list');
+      if (!STATE.notificacoes.length) {
+        listEl.innerHTML = '<div style="padding:14px; color:#64748B; font-size:0.86rem;">Nenhuma notificação no momento.</div>';
+        return;
+      }
+      listEl.innerHTML = STATE.notificacoes.map(n => `
+        <div class="notif-item ${n.lida ? '' : 'nao-lida'}" onclick="abrirNotificacao('${esc(n.id)}','${esc(n.tipo)}')">
+          <strong>${esc(n.titulo)}</strong>
+          <small>${esc(n.detalhe)}</small>
+        </div>
+      `).join('');
+    }
+
+    function toggleDropdownNotif() {
+      document.getElementById('notif-dropdown').classList.toggle('hidden');
+    }
+
+    function abrirNotificacao(id, destino) {
+      const lidas = obterIdsLidos();
+      if (!lidas.includes(id)) {
+        lidas.push(id);
+        salvarIdsLidos(lidas);
+      }
+      STATE.notificacoes.forEach(n => { if (n.id === id) n.lida = true; });
+      atualizarSinoNotificacoes();
+      document.getElementById('notif-dropdown').classList.add('hidden');
+      navegar(destino);
+    }
+
+    function marcarTodasNotifsLidas() {
+      const lidas = obterIdsLidos();
+      STATE.notificacoes.forEach(n => {
+        n.lida = true;
+        if (!lidas.includes(n.id)) lidas.push(n.id);
+      });
+      salvarIdsLidos(lidas);
+      atualizarSinoNotificacoes();
+      toast('Notificações marcadas como lidas.');
+    }
+
+    document.addEventListener('click', e => {
+      const dd = document.getElementById('notif-dropdown');
+      const btn = document.getElementById('btn-notif');
+      if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && !btn.contains(e.target)) {
+        dd.classList.add('hidden');
+      }
+    });
+
+    // Verifica novas notificações automaticamente a cada 2 minutos
+    setInterval(() => { if (STATE.token) verificarNotificacoes(true); }, 120000);
+    /* ========================================================================
+     * [BLOCO 07] GOOGLE CALENDAR (CORREÇÃO DESKTOP + LOGIN OAUTH DO MASTER)
+     * ======================================================================== */
+
+    function atualizarBotaoGcalMaster() {
+      const btn = document.getElementById('btn-master-gcal');
+      if (!STATE.usuario || STATE.usuario.Perfil !== 'master') {
+        btn.classList.add('hidden');
+        return;
+      }
+      btn.classList.remove('hidden');
+      const conectado = STATE.gcalAccessToken && Date.now() < STATE.gcalTokenExp;
+      btn.textContent = conectado ? '✅ Google Calendar Conectado' : '📆 Conectar Google Calendar';
+      btn.className = conectado ? 'btn btn-success btn-sm' : 'btn btn-outline btn-sm';
+    }
+
+    /**
+     * Permite ao usuário Master logar diretamente na sua conta Google via OAuth2 (GIS)
+     * para sincronizar eventos do WebApp direto no seu Google Calendar.
+     */
+    function conectarGoogleCalendarMaster() {
+      const clientId = String(STATE.config.GOOGLE_CLIENT_ID || '').trim();
+      if (!clientId) {
+        toast('Informe o "Google OAuth Client ID" na tela ⚙️ Configurações para conectar sua conta Google.');
+        navegar('config');
+        return;
+      }
+      if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+        return toast('Biblioteca Google OAuth ainda carregando. Tente novamente em 2 segundos.');
+      }
+
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/calendar.events',
+        callback: (resp) => {
+          if (resp.error) return toast('Login Google cancelado ou recusado: ' + resp.error);
+          STATE.gcalAccessToken = resp.access_token;
+          STATE.gcalTokenExp = Date.now() + (Number(resp.expires_in || 3500) * 1000);
+          sessionStorage.setItem('master_gcal_token', STATE.gcalAccessToken);
+          sessionStorage.setItem('master_gcal_exp', String(STATE.gcalTokenExp));
+          atualizarBotaoGcalMaster();
+          toast('Google Calendar do Master conectado! Novos eventos serão sincronizados automaticamente.');
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
+
+    /**
+     * Envia um evento diretamente para o Google Calendar do Master autenticado via OAuth2
+     * com lembretes automáticos (7 dias, 2 dias e 1 dia antes).
+     */
+    async function enviarEventoGcalOAuthMaster(ev) {
+      if (!STATE.gcalAccessToken || Date.now() >= STATE.gcalTokenExp) return false;
+      const horaIni = (ev.Horario_Inicio_Evento || ev.Horario_Show_Banda || '20:00') + ':00';
+      const inicioDate = new Date(`${ev.Data}T${horaIni}-03:00`);
+      const fimDate = new Date(inicioDate.getTime() + 4 * 60 * 60 * 1000);
+
+      const corpoEvento = {
+        summary: `Show: ${ev.Local} (${ev.Cidade})`,
+        location: `${ev.Endereco || ev.Local}, ${ev.Cidade}`,
+        description: [
+          `Local: ${ev.Local}`,
+          `Endereço: ${ev.Endereco || '-'} | CEP: ${ev.CEP || '-'}`,
+          `Início Evento: ${ev.Horario_Inicio_Evento || '-'}`,
+          `Show Acústico: ${ev.Horario_Show_Acustico || '-'}`,
+          `Show Banda: ${ev.Horario_Show_Banda || '-'}`,
+          `Observações: ${ev.Observacoes || '-'}`
+        ].join('\n'),
+        start: { dateTime: inicioDate.toISOString(), timeZone: 'America/Sao_Paulo' },
+        end: { dateTime: fimDate.toISOString(), timeZone: 'America/Sao_Paulo' },
+        reminders: {
+          useDefault: false,
+          overrides: [
+            { method: 'popup', minutes: 10080 },
+            { method: 'email', minutes: 10080 },
+            { method: 'popup', minutes: 2880 },
+            { method: 'popup', minutes: 1440 }
+          ]
+        }
+      };
+
+      const resp = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + STATE.gcalAccessToken,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(corpoEvento)
+      });
+      return resp.ok;
+    }
+
+    /**
+     * Monta URL oficial do Google Calendar (funciona no desktop e celular para qualquer usuário
+     * sem nunca gerar erro "Ação não permitida").
+     */
+    function montarUrlGoogleCalendar(ev) {
+      const dataLimpa = String(ev.Data || '').replace(/-/g, '');
+      const horaStr = (ev.Horario_Inicio_Evento || ev.Horario_Show_Banda || '20:00').replace(':', '');
+      const hhIni = parseInt(horaStr.substring(0, 2) || '20', 10);
+      const mmIni = horaStr.substring(2, 4) || '00';
+      const hhFim = String(Math.min(23, hhIni + 4)).padStart(2, '0');
+      const dates = `${dataLimpa}T${String(hhIni).padStart(2, '0')}${mmIni}00/${dataLimpa}T${hhFim}${mmIni}00`;
+
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: `Show: ${ev.Local} (${ev.Cidade})`,
+        dates: dates,
+        ctz: 'America/Sao_Paulo',
+        location: `${ev.Endereco || ev.Local}, ${ev.Cidade}`,
+        details: `Início: ${ev.Horario_Inicio_Evento || '-'}\nAcústico: ${ev.Horario_Show_Acustico || '-'}\nBanda: ${ev.Horario_Show_Banda || '-'}\nObs: ${ev.Observacoes || '-'}`
+      });
+      return 'https://calendar.google.com/calendar/render?' + params.toString();
+    }
+
+    /**
+     * Ação unificada do botão "Google Calendar" (resolve o erro "Ação não permitida" no desktop):
+     * 1) Se Master estiver logado no OAuth Google Calendar -> sincroniza direto na conta dele.
+     * 2) Caso contrário -> abre o Google Calendar oficial pré-preenchido em nova aba.
+     */
+    async function syncGoogleCal(idEvento) {
+      const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
+      if (!ev) return toast('Evento não encontrado.');
+
+      if (STATE.usuario.Perfil === 'master' && STATE.gcalAccessToken && Date.now() < STATE.gcalTokenExp) {
+        mostrarLoader(true);
+        try {
+          const ok = await enviarEventoGcalOAuthMaster(ev);
+          if (ok) return toast('Show sincronizado diretamente no seu Google Calendar (lembretes 7d, 2d, 1d)!');
+        } finally {
+          mostrarLoader(false);
+        }
+      }
+
+      // Abre o Google Calendar diretamente no navegador (desktop/mobile) sem bloqueio de permissão
+      const url = montarUrlGoogleCalendar(ev);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      toast('Abrindo evento pronto para salvar no seu Google Calendar.');
+    }
+
+    async function baixarICS(idEvento) {
+      const res = await api('gerarICS', { idEvento });
+      if (!res.ok) return toast(res.erro);
+      const blob = new Blob([res.conteudoICS], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = res.nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      toast('Arquivo .ics gerado com lembretes (7d, 2d, 1d).');
+    }
+    /* ========================================================================
+     * [BLOCO 08] NAVEGAÇÃO, MENU LATERAL E DASHBOARD (2 EVENTOS POR LINHA)
      * ======================================================================== */
 
     function iniciarApp() {
@@ -712,8 +1151,10 @@
       document.getElementById('user-nome').textContent = STATE.usuario.Nome;
       document.getElementById('user-perfil').textContent = STATE.usuario.Perfil.replace(/_/g, ' ');
       if (STATE.config.NOME_BANDA) document.getElementById('sidebar-banda').textContent = '🎸 ' + STATE.config.NOME_BANDA;
+      atualizarBotaoGcalMaster();
       montarMenu();
       navegar('dashboard');
+      verificarNotificacoes(true);
     }
 
     function montarMenu() {
@@ -745,6 +1186,7 @@
 
     async function navegar(tela) {
       STATE.telaAtual = tela;
+      document.body.classList.remove('print-paisagem');
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.id === tela));
       const item = ITENS_MENU.find(i => i.id === tela);
       document.getElementById('page-title').textContent = item ? item.label : tela;
@@ -786,36 +1228,47 @@
       box.innerHTML = `
         <div class="card">
           <h3>Próximos 4 Shows — Programação da Sua Função</h3>
-          <div class="grid-4">
+          <div class="grid-dashboard-2">
             ${shows.map(s => `
-              <div class="card" style="margin:0; border-left:4px solid var(--cor-primaria);">
-                <span class="badge">${esc(s.Data)} • ${esc(s.Status)}</span>
-                <h4 style="margin:8px 0 4px;">${esc(s.Local)}</h4>
+              <div class="card" style="margin:0; border-left:5px solid var(--cor-primaria); background:#FAFCFF;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                  <span class="badge">${esc(formatarDataBR(s.Data))} • ${esc(s.Status)}</span>
+                  <span class="badge badge-ok">${esc(s.Minha_Equipe)}</span>
+                </div>
+                <h4 style="font-size:1.08rem; margin-bottom:4px;">${esc(s.Local)}</h4>
                 <p style="color:var(--cor-texto-suave); margin-bottom:10px;">📍 ${esc(s.Cidade)}</p>
-                <p><strong>Sua Equipe:</strong> ${esc(s.Minha_Equipe)}</p>
-                <p><strong>Saída:</strong> ${esc(s.Minha_Saida)}</p>
-                <p><strong>Montagem:</strong> ${esc(s.Minha_Montagem_Inicio)} às ${esc(s.Minha_Montagem_Fim)}</p>
-                <hr style="margin:8px 0; border:0; border-top:1px solid #E2E8F0;" />
-                <p><small>Início: ${esc(s.Horario_Inicio_Evento || '-')} | Acústico: ${esc(s.Horario_Show_Acustico || '-')} | Banda: ${esc(s.Horario_Show_Banda || '-')}</small></p>
+                <div class="grid-2" style="gap:8px; font-size:0.9rem;">
+                  <div><strong>Saída:</strong> ${esc(s.Minha_Saida)}</div>
+                  <div><strong>Montagem:</strong> ${esc(s.Minha_Montagem_Inicio)} às ${esc(s.Minha_Montagem_Fim)}</div>
+                </div>
+                <hr style="margin:10px 0; border:0; border-top:1px solid #E2E8F0;" />
+                <p style="font-size:0.85rem; color:#475569;">
+                  Início: <strong>${esc(s.Horario_Inicio_Evento || '-')}</strong> |
+                  Acústico: <strong>${esc(s.Horario_Show_Acustico || '-')}</strong> |
+                  Banda: <strong>${esc(s.Horario_Show_Banda || '-')}</strong>
+                </p>
               </div>
             `).join('')}
           </div>
         </div>
       `;
     }
-
     /* ========================================================================
-     * [BLOCO 06] AGENDA DE SHOWS (CRUD, GOOGLE CALENDAR E .ICS)
+     * [BLOCO 09] AGENDA DE SHOWS — FILTROS, CADASTRO E ESTRUTURA RESPONSIVA
      * ======================================================================== */
 
     async function renderAgenda() {
       STATE.editandoEventoId = '';
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+      const isMaster = STATE.usuario.Perfil === 'master';
       const eventos = await carregarEventosCache();
 
       document.getElementById('main-content').innerHTML = `
         <div class="card">
-          <h3>Filtrar Agenda</h3>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0;">Filtros da Agenda</h3>
+            ${isMaster ? `<button class="btn btn-outline btn-sm" onclick="conectarGoogleCalendarMaster()">📆 Sincronizar Conta Google (Master)</button>` : ''}
+          </div>
           <div class="grid-4">
             <div class="form-group"><label>Mês</label><input type="month" id="flt-mes" /></div>
             <div class="form-group"><label>Status</label>
@@ -855,8 +1308,35 @@
           </form>
         </div>` : ''}
 
+        <!-- CALENDÁRIO MENSAL (DESKTOP) + AGENDA SEMANAL (TELAS MENORES) -->
         <div class="card">
-          <h3>Shows Agendados</h3>
+          <div class="cal-desktop-wrap">
+            <div class="cal-toolbar">
+              <div class="actions-row">
+                <button class="btn btn-outline btn-sm" onclick="mudarMesCalendario(-1)">◀ Mês Anterior</button>
+                <button class="btn btn-outline btn-sm" onclick="irHojeCalendario()">Hoje</button>
+                <button class="btn btn-outline btn-sm" onclick="mudarMesCalendario(1)">Próximo Mês ▶</button>
+              </div>
+              <div class="cal-titulo" id="cal-mes-titulo"></div>
+            </div>
+            <div id="cal-mensal-container"></div>
+          </div>
+
+          <div class="cal-mobile-wrap">
+            <div class="cal-toolbar">
+              <div class="actions-row">
+                <button class="btn btn-outline btn-sm" onclick="mudarSemanaCalendario(-7)">◀ Sem. Ant.</button>
+                <button class="btn btn-outline btn-sm" onclick="irHojeCalendario()">Hoje</button>
+                <button class="btn btn-outline btn-sm" onclick="mudarSemanaCalendario(7)">Próx. Sem. ▶</button>
+              </div>
+              <div class="cal-titulo" id="cal-semana-titulo" style="font-size:1rem;"></div>
+            </div>
+            <div id="cal-semanal-container"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Lista Completa de Shows Filtrados</h3>
           <div id="lista-agenda-container"></div>
         </div>
       `;
@@ -879,12 +1359,205 @@
             Observacoes: document.getElementById('ev-obs').value
           };
           const res = await api(STATE.editandoEventoId ? 'atualizarEvento' : 'criarEvento', dados);
-          if (res.ok) { toast(res.mensagem); renderAgenda(); }
-          else toast(res.erro);
+          if (res.ok) {
+            if (isMaster && STATE.gcalAccessToken && Date.now() < STATE.gcalTokenExp) {
+              await enviarEventoGcalOAuthMaster(dados);
+              toast('Show salvo e sincronizado automaticamente no Google Calendar do Master!');
+            } else {
+              toast(res.mensagem);
+            }
+            renderAgenda();
+            verificarNotificacoes(true);
+          } else toast(res.erro);
         });
       }
 
+      atualizarVisoesAgenda(eventos, podeEditar);
+    }
+
+    async function aplicarFiltrosAgenda() {
+      const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+      const mes = document.getElementById('flt-mes').value;
+      if (mes) {
+        const [y, m] = mes.split('-').map(Number);
+        STATE.calMesRef = new Date(y, m - 1, 1);
+      }
+      const eventos = await carregarEventosCache({
+        mes,
+        status: document.getElementById('flt-status').value,
+        cidade: document.getElementById('flt-cidade').value
+      });
+      atualizarVisoesAgenda(eventos, podeEditar);
+    }
+    /* ========================================================================
+     * [BLOCO 10] AGENDA — CALENDÁRIO MENSAL (DESKTOP), SEMANAL (MOBILE) E MODAL
+     * ======================================================================== */
+
+    function atualizarVisoesAgenda(eventos, podeEditar) {
+      desenharCalendarioMensal(eventos);
+      desenharAgendaSemanal(eventos);
       desenharListaAgenda(eventos, podeEditar);
+    }
+
+    function mudarMesCalendario(delta) {
+      STATE.calMesRef = new Date(STATE.calMesRef.getFullYear(), STATE.calMesRef.getMonth() + delta, 1);
+      desenharCalendarioMensal(STATE.eventos);
+    }
+
+    function mudarSemanaCalendario(deltaDias) {
+      STATE.calSemanaRef = new Date(STATE.calSemanaRef.getFullYear(), STATE.calSemanaRef.getMonth(), STATE.calSemanaRef.getDate() + deltaDias);
+      desenharAgendaSemanal(STATE.eventos);
+    }
+
+    function irHojeCalendario() {
+      const agora = new Date();
+      STATE.calMesRef = new Date(agora.getFullYear(), agora.getMonth(), 1);
+      STATE.calSemanaRef = agora;
+      desenharCalendarioMensal(STATE.eventos);
+      desenharAgendaSemanal(STATE.eventos);
+    }
+
+    function desenharCalendarioMensal(eventos) {
+      const container = document.getElementById('cal-mensal-container');
+      const tituloEl = document.getElementById('cal-mes-titulo');
+      if (!container) return;
+
+      const ano = STATE.calMesRef.getFullYear();
+      const mes = STATE.calMesRef.getMonth();
+      tituloEl.textContent = STATE.calMesRef.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+
+      const primeiroDia = new Date(ano, mes, 1);
+      const ultimoDia = new Date(ano, mes + 1, 0);
+      const inicioGrade = new Date(ano, mes, 1 - primeiroDia.getDay());
+      const totalCelulas = Math.ceil((primeiroDia.getDay() + ultimoDia.getDate()) / 7) * 7;
+      const hojeISO = toISODataLocal(new Date());
+
+      const mapaEventos = {};
+      (eventos || []).forEach(ev => {
+        if (!mapaEventos[ev.Data]) mapaEventos[ev.Data] = [];
+        mapaEventos[ev.Data].push(ev);
+      });
+
+      const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+      let html = `<div class="cal-grid-mensal">${diasSemana.map(d => `<div class="cal-dow">${d}</div>`).join('')}`;
+
+      for (let i = 0; i < totalCelulas; i++) {
+        const d = new Date(inicioGrade.getFullYear(), inicioGrade.getMonth(), inicioGrade.getDate() + i);
+        const iso = toISODataLocal(d);
+        const fora = d.getMonth() !== mes;
+        const ehHoje = iso === hojeISO;
+        const evsDia = mapaEventos[iso] || [];
+
+        html += `
+          <div class="cal-cell ${fora ? 'fora-mes' : ''} ${ehHoje ? 'hoje' : ''}">
+            <div class="cal-dia-num">
+              <span>${d.getDate()}</span>
+              ${ehHoje ? '<small style="color:var(--cor-secundaria);">Hoje</small>' : ''}
+            </div>
+            ${evsDia.map(ev => {
+              const cls = String(ev.Status || '').toLowerCase() === 'cancelado'
+                ? 'cancelado'
+                : (String(ev.Status || '').toLowerCase().indexOf('orç') !== -1 ? 'orcamento' : '');
+              return `<button type="button" class="cal-pill ${cls}" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">
+                <strong>${esc(ev.Horario_Show_Banda || ev.Horario_Inicio_Evento || '')}</strong> ${esc(ev.Local)}
+              </button>`;
+            }).join('')}
+          </div>
+        `;
+      }
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    function desenharAgendaSemanal(eventos) {
+      const container = document.getElementById('cal-semanal-container');
+      const tituloEl = document.getElementById('cal-semana-titulo');
+      if (!container) return;
+
+      const ref = STATE.calSemanaRef;
+      const inicioSem = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - ref.getDay());
+      const fimSem = new Date(inicioSem.getFullYear(), inicioSem.getMonth(), inicioSem.getDate() + 6);
+      tituloEl.textContent = `${formatarDataBR(toISODataLocal(inicioSem))} a ${formatarDataBR(toISODataLocal(fimSem))}`;
+
+      const hojeISO = toISODataLocal(new Date());
+      let html = '';
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(inicioSem.getFullYear(), inicioSem.getMonth(), inicioSem.getDate() + i);
+        const iso = toISODataLocal(d);
+        const evsDia = (eventos || []).filter(e => e.Data === iso);
+        const nomeDia = d.toLocaleDateString('pt-BR', { weekday: 'long' });
+
+        html += `
+          <div class="semana-dia-card ${iso === hojeISO ? 'hoje' : ''}">
+            <div class="semana-dia-header">
+              <span>${esc(nomeDia)}</span>
+              <span class="badge">${formatarDataBR(iso)}</span>
+            </div>
+            ${evsDia.length
+              ? evsDia.map(ev => `
+                  <div style="padding:8px; background:#F8FAFC; border-radius:6px; margin-bottom:6px; border-left:3px solid var(--cor-primaria);" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">
+                    <strong>${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
+                    <div style="font-size:0.83rem; color:#475569;">Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</div>
+                  </div>
+                `).join('')
+              : '<small style="color:#94A3B8;">Sem eventos neste dia.</small>'}
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    function abrirModalEvento(idEvento) {
+      const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
+      if (!ev) return;
+      const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+      document.getElementById('modal-detalhe-corpo').innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
+          <button class="btn-icon" onclick="fecharModalEvento()">✕</button>
+        </div>
+        <h3 style="margin-bottom:6px; color:var(--cor-primaria);">${esc(ev.Local)}</h3>
+        <p style="margin-bottom:8px;">📍 <strong>${esc(ev.Cidade)}</strong> ${ev.Endereco ? '— ' + esc(ev.Endereco) : ''} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</p>
+        <p><strong>Início Evento:</strong> ${esc(ev.Horario_Inicio_Evento || '-')}</p>
+        <p><strong>Show Acústico:</strong> ${esc(ev.Horario_Show_Acustico || '-')}</p>
+        <p><strong>Show Banda:</strong> ${esc(ev.Horario_Show_Banda || '-')}</p>
+        ${ev.Observacoes ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(ev.Observacoes)}</p>` : ''}
+        <div class="actions-row" style="margin-top:16px;">
+          <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
+          <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
+          ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="fecharModalEvento(); editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
+        </div>
+      `;
+      document.getElementById('modal-detalhe-evento').classList.remove('hidden');
+    }
+
+    function fecharModalEvento() {
+      document.getElementById('modal-detalhe-evento').classList.add('hidden');
+    }
+
+    function desenharListaAgenda(eventos, podeEditar) {
+      const c = document.getElementById('lista-agenda-container');
+      if (!eventos.length) return (c.innerHTML = '<p>Nenhum evento encontrado.</p>');
+      c.innerHTML = eventos.map(ev => `
+        <div class="card" style="background:#F8FAFC;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div>
+              <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
+              <h4 style="margin-top:6px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
+              <p><small>${esc(ev.Endereco)} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
+              <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
+              ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
+            </div>
+            <div class="actions-row">
+              <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
+              <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
+              ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
+              ${podeEditar ? `<button class="btn btn-danger btn-sm" onclick="excluirEvento('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
     }
 
     function editarEventoUI(idEvento) {
@@ -908,58 +1581,6 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    async function aplicarFiltrosAgenda() {
-      const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
-      const eventos = await carregarEventosCache({
-        mes: document.getElementById('flt-mes').value,
-        status: document.getElementById('flt-status').value,
-        cidade: document.getElementById('flt-cidade').value
-      });
-      desenharListaAgenda(eventos, podeEditar);
-    }
-
-    function desenharListaAgenda(eventos, podeEditar) {
-      const c = document.getElementById('lista-agenda-container');
-      if (!eventos.length) return (c.innerHTML = '<p>Nenhum evento encontrado.</p>');
-      c.innerHTML = eventos.map(ev => `
-        <div class="card" style="background:#F8FAFC;">
-          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-            <div>
-              <span class="badge">${esc(ev.Data)} • ${esc(ev.Status)}</span>
-              <h4 style="margin-top:6px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
-              <p><small>${esc(ev.Endereco)} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
-              <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
-              ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
-            </div>
-            <div class="actions-row">
-              <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
-              <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
-              ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
-              ${podeEditar ? `<button class="btn btn-danger btn-sm" onclick="excluirEvento('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
-            </div>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    async function syncGoogleCal(idEvento) {
-      const res = await api('sincronizarGoogleCalendar', { idEvento });
-      toast(res.ok ? res.mensagem : res.erro);
-    }
-
-    async function baixarICS(idEvento) {
-      const res = await api('gerarICS', { idEvento });
-      if (!res.ok) return toast(res.erro);
-      const blob = new Blob([res.conteudoICS], { type: 'text/calendar;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = res.nomeArquivo;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      toast('Arquivo .ics baixado com lembretes (7d, 2d, 1d).');
-    }
-
     async function excluirEvento(idEvento) {
       if (!confirm('Confirma a exclusão definitiva deste show?')) return;
       const res = await api('deletarEvento', { idEvento });
@@ -967,8 +1588,8 @@
       else toast(res.erro);
     }
 
-    /* ========================================================================
-     * [BLOCO 07] EQUIPES E HORÁRIOS (SELEÇÃO COM BLOQUEIO ENTRE EQUIPES)
+/* ========================================================================
+     * [BLOCO 11] EQUIPES E HORÁRIOS (BLOQUEIO AUTOMÁTICO + IMPRESSÃO A4)
      * ======================================================================== */
 
     async function renderEquipes() {
@@ -976,31 +1597,34 @@
       STATE.usuarios = uRes.ok ? (uRes.usuarios || []) : [];
 
       document.getElementById('main-content').innerHTML = `
-        <div class="card">
+        <div class="card no-print">
           <h3>Selecionar Evento para Montar Equipes</h3>
           <div class="grid-2" style="align-items:end;">
             <div class="form-group" style="margin:0;">
               <label>Show / Evento</label>
               <select id="eq-evento" onchange="carregarEquipesEvento(this.value)">
                 <option value="">-- Escolha um show --</option>
-                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
+                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
               </select>
             </div>
-            <div id="eq-salvar-tudo-wrap" class="hidden">
-              <button class="btn btn-success btn-block" onclick="salvarTodasEquipesUI()">💾 Salvar Todas as Equipes do Evento</button>
+            <div id="eq-acoes-topo" class="actions-row hidden">
+              <button class="btn btn-success" onclick="salvarTodasEquipesUI()">💾 Salvar Todas</button>
+              <button class="btn btn-accent" onclick="imprimirEquipesA4()">🖨️ Imprimir A4</button>
             </div>
           </div>
         </div>
-        <div id="equipes-blocos" class="grid-3"></div>
+
+        <div id="equipes-blocos" class="grid-3 no-print"></div>
+        <div id="equipes-print-area" class="print-only"></div>
       `;
     }
 
     async function carregarEquipesEvento(idEvento) {
       const container = document.getElementById('equipes-blocos');
-      const wrapTudo = document.getElementById('eq-salvar-tudo-wrap');
+      const acoesTopo = document.getElementById('eq-acoes-topo');
       if (!idEvento) {
         container.innerHTML = '';
-        wrapTudo.classList.add('hidden');
+        acoesTopo.classList.add('hidden');
         return;
       }
 
@@ -1021,7 +1645,7 @@
         }
       });
 
-      wrapTudo.classList.remove('hidden');
+      acoesTopo.classList.remove('hidden');
       desenharBlocosEquipes(idEvento, horariosMap);
     }
 
@@ -1056,7 +1680,7 @@
             </div>
             <div class="form-group"><label>Montagem Fim</label><input type="time" id="eq-${num}-mfim" value="${esc(h.montagemFim || '')}" /></div>
 
-            <label style="font-size:0.85rem; font-weight:700; margin-bottom:5px;">Selecionados nesta equipe:</label>
+            <label style="font-size:0.85rem; font-weight:700; margin-bottom:5px;">Integrantes selecionados:</label>
             <div class="equipe-box-selecionados">
               ${selecionados.length
                 ? selecionados.map(u => `
@@ -1065,10 +1689,10 @@
                       <button type="button" title="Remover" onclick="alternarMembroEquipe('${esc(idEvento)}','${num}','${esc(u.ID)}',false)">×</button>
                     </span>
                   `).join('')
-                : '<small style="color:#64748B;">Nenhum integrante selecionado ainda.</small>'}
+                : '<small style="color:#64748B;">Nenhum integrante selecionado.</small>'}
             </div>
 
-            <label style="font-size:0.85rem; font-weight:700; margin-bottom:5px;">Espaço de Seleção de Usuários:</label>
+            <label style="font-size:0.85rem; font-weight:700; margin-bottom:5px;">Selecionar usuários disponíveis:</label>
             <div class="lista-usuarios-equipe" style="margin-bottom:14px;">
               ${STATE.usuarios.map(u => {
                 const eqAlocada = obterEquipeDoUsuario(u.ID);
@@ -1108,7 +1732,7 @@
     function alternarMembroEquipe(idEvento, num, uid, marcado) {
       const horariosAtuais = lerHorariosEquipesDOM();
       if (marcado) {
-        if (obterEquipeDoUsuario(uid)) return toast('Usuário já selecionado em outra equipe.');
+        if (obterEquipeDoUsuario(uid)) return toast('Usuário já está alocado em outra equipe.');
         STATE.equipesEstado[num].push(uid);
       } else {
         STATE.equipesEstado[num] = STATE.equipesEstado[num].filter(id => id !== uid);
@@ -1117,12 +1741,11 @@
     }
 
     async function salvarEquipeUI(idEvento, num) {
-      const h = lerHorariosEquipesDOM()[num];
       const res = await api('salvarEquipe', {
         idEvento,
         equipe: num,
         usuarios: STATE.equipesEstado[num],
-        horarios: h
+        horarios: lerHorariosEquipesDOM()[num]
       });
       toast(res.ok ? res.mensagem : res.erro);
     }
@@ -1138,8 +1761,60 @@
       toast(res.ok ? res.mensagem : res.erro);
     }
 
+    function imprimirEquipesA4() {
+      const idEvento = document.getElementById('eq-evento').value;
+      const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
+      if (!ev) return toast('Selecione um evento antes de imprimir.');
+
+      const horarios = lerHorariosEquipesDOM();
+      const blocosHtml = ['1', '2', '3'].map(num => {
+        const h = horarios[num] || {};
+        const membros = STATE.equipesEstado[num]
+          .map(uid => STATE.usuarios.find(u => u.ID === uid))
+          .filter(Boolean);
+        return `
+          <div style="margin-top:14px; page-break-inside:avoid;">
+            <h3 style="margin-bottom:4px; color:#1F3864;">EQUIPE ${num} ${num === '1' ? '(SAÍDA OBRIGATÓRIA)' : '(OPCIONAL)'}</h3>
+            <p style="font-size:10pt; margin-bottom:6px;">
+              <strong>Saída:</strong> ${esc(h.saida || '-')} &nbsp;|&nbsp;
+              <strong>Montagem Início:</strong> ${esc(h.montagemInicio || '-')} &nbsp;|&nbsp;
+              <strong>Montagem Fim:</strong> ${esc(h.montagemFim || '-')}
+            </p>
+            <table class="a4-print-table">
+              <thead><tr><th>Integrante</th><th>Função / Perfil</th><th>Telefone</th></tr></thead>
+              <tbody>
+                ${membros.length
+                  ? membros.map(m => `<tr><td><strong>${esc(m.Nome)}</strong></td><td>${esc(m.Perfil)}</td><td>${esc(m.Telefone || '-')}</td></tr>`).join('')
+                  : '<tr><td colspan="3">Sem integrantes escalados nesta equipe.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('equipes-print-area').innerHTML = `
+        <div style="border-bottom:2px solid #1F3864; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:flex-end;">
+          <div>
+            <h2 style="margin:0; color:#1F3864;">ESCALA DE EQUIPES E HORÁRIOS</h2>
+            <p style="margin:3px 0 0; font-size:10.5pt;"><strong>Show:</strong> ${esc(ev.Local)} — ${esc(ev.Cidade)} (${formatarDataBR(ev.Data)})</p>
+            <p style="margin:2px 0 0; font-size:9.5pt;">
+              Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}
+            </p>
+          </div>
+          <div style="text-align:right; font-size:9.5pt;">
+            <strong>${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}</strong><br/>
+            Emitido em: ${new Date().toLocaleDateString('pt-BR')}
+          </div>
+        </div>
+        ${blocosHtml}
+      `;
+
+      document.body.classList.remove('print-paisagem');
+      window.print();
+    }
+
     /* ========================================================================
-     * [BLOCO 08] DESPESAS (VALOR DO COMBUSTÍVEL + CONSULTA AUTOMÁTICA DE PEDÁGIOS)
+     * [BLOCO 12] DESPESAS (VALOR DO COMBUSTÍVEL + CONSULTA AUTOMÁTICA DE PEDÁGIOS)
      * ======================================================================== */
 
     async function renderDespesas() {
@@ -1149,12 +1824,12 @@
 
       document.getElementById('main-content').innerHTML = `
         <div class="card">
-          <h3>Calcular Despesas (Combustível + Consulta Automática de Pedágios)</h3>
+          <h3>Calcular Despesas (Combustível + Pedágios Automáticos)</h3>
           <form id="form-despesa" class="grid-3">
             <div class="form-group"><label>Evento *</label>
               <select id="desp-ev" required onchange="preencherCepDestino(this.value)">
                 <option value="">-- Selecione o evento --</option>
-                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
+                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
               </select>
             </div>
             <div class="form-group"><label>CEP ou Endereço de Origem *</label><input id="desp-origem" placeholder="Ex.: 14700-000 ou Bebedouro, SP" required /></div>
@@ -1162,7 +1837,7 @@
 
             <div class="form-group"><label>Valor do Combustível (R$/L) *</label><input type="number" step="0.01" id="desp-preco-comb" value="${esc(precoGasPadrao)}" required /></div>
             <div class="form-group"><label>Consumo do Veículo (km/L)</label><input type="number" step="0.1" id="desp-consumo" value="${esc(consumoPadrao)}" /></div>
-            <div class="form-group"><label>Pedágio (automático — deixe vazio para consultar)</label><input type="number" step="0.01" id="desp-pedagio" placeholder="Consulta automática" /></div>
+            <div class="form-group"><label>Pedágio (automático — vazio para consultar)</label><input type="number" step="0.01" id="desp-pedagio" placeholder="Consulta automática" /></div>
 
             <div class="form-group"><label>Hotel (R$ — manual)</label><input type="number" step="0.01" id="desp-hotel" value="0" /></div>
             <div class="form-group"><label>Observações</label><input id="desp-obs" placeholder="Ex.: 2 carros, estacionamento..." /></div>
@@ -1221,7 +1896,7 @@
 
     async function consultarRotaPedagioUI() {
       const dados = coletarDadosDespesaDOM();
-      dados.pedagioManual = ''; // força nova consulta automática
+      dados.pedagioManual = '';
       const res = await api('consultarDespesasPreview', dados);
       if (!res.ok) return toast(res.erro);
 
@@ -1230,7 +1905,7 @@
       const box = document.getElementById('desp-preview-box');
       box.classList.remove('hidden');
       box.innerHTML = `
-        <strong>Resultado da Consulta Automática:</strong><br/>
+        <strong>Consulta Automática de Rota e Pedágios:</strong><br/>
         • Distância ida e volta: <strong>${d.Distancia_Ida_Volta_Km} km</strong> (${d.Litros} L × ${moeda(d.Preco_Combustivel)} = <strong>${moeda(d.Gasolina)}</strong>)<br/>
         • Pedágios: <strong>${moeda(d.Pedagio)}</strong> — ${esc(d.Detalhe_Pedagio)}<br/>
         • Hotel: <strong>${moeda(d.Hotel)}</strong> | <strong>TOTAL ESTIMADO: ${moeda(d.Total)}</strong>
@@ -1243,7 +1918,7 @@
     }
 
     /* ========================================================================
-     * [BLOCO 09] REUNIÕES/CONTRATOS (A4), CONTATOS/SUBS, CACHÊS E DRIVE
+     * [BLOCO 13] REUNIÕES / CONTRATOS (EDITOR RICH-TEXT + FOLHA A4)
      * ======================================================================== */
 
     async function renderReunioes() {
@@ -1261,7 +1936,7 @@
               <div class="form-group"><label>Evento Vinculado</label>
                 <select id="reu-ev">
                   <option value="GERAL">Geral / Sem evento específico</option>
-                  ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+                  ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
                 </select>
               </div>
               <div class="form-group"><label>Título do Documento</label><input id="reu-titulo" placeholder="Ex.: Contrato Show / Ata de Reunião" /></div>
@@ -1273,7 +1948,7 @@
               <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('insertUnorderedList')">• Lista</button>
               <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('insertOrderedList')">1. Lista</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="salvarReuniaoUI()">💾 Salvar</button>
-              <button type="button" class="btn btn-accent btn-sm" onclick="window.print()">🖨️ Imprimir A4</button>
+              <button type="button" class="btn btn-accent btn-sm" onclick="document.body.classList.remove('print-paisagem'); window.print();">🖨️ Imprimir A4</button>
             </div>
           </div>
 
@@ -1290,7 +1965,7 @@
           <h3>Documentos Salvos</h3>
           ${STATE.reunioesLista.map((r, i) => `
             <div style="padding:10px 0; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <div><strong>${esc(r.Titulo)}</strong> <small>(${esc(r.Data)} — ${esc(r.Autor)})</small></div>
+              <div><strong>${esc(r.Titulo)}</strong> <small>(${formatarDataBR(r.Data)} — ${esc(r.Autor)})</small></div>
               <button class="btn btn-outline btn-sm" onclick="carregarReuniaoNoEditor(${i})">Abrir</button>
             </div>
           `).join('') || '<p>Nenhum documento salvo ainda.</p>'}
@@ -1314,6 +1989,10 @@
       if (res.ok) { toast(res.mensagem); renderReunioes(); }
       else toast(res.erro);
     }
+
+    /* ========================================================================
+     * [BLOCO 14] CONTATOS DA BANDA E SUBSTITUTOS (SUBS — MASTER)
+     * ======================================================================== */
 
     async function renderContatos() {
       const res = await api('listarContatos', {});
@@ -1374,6 +2053,10 @@
       }
     }
 
+    /* ========================================================================
+     * [BLOCO 15] CACHÊS E GANHOS CONSOLIDADOS (EXCLUSIVO MASTER)
+     * ======================================================================== */
+
     async function renderCaches() {
       const [eventos, uRes, gRes] = await Promise.all([
         carregarEventosCache(),
@@ -1396,7 +2079,7 @@
           <div class="card">
             <h3>Lançar Cachê de Adicional por Evento</h3>
             <div class="form-group"><label>Evento</label>
-              <select id="add-ev">${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)}</option>`).join('')}</select>
+              <select id="add-ev">${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}</select>
             </div>
             <div class="form-group"><label>Função Adicional</label>
               <select id="add-inst">${ADICIONAIS_OPCOES.map(o => `<option>${esc(o)}</option>`).join('')}</select>
@@ -1429,7 +2112,7 @@
               <tbody>
                 ${(gRes.porEvento || []).map(ev => `
                   <tr>
-                    <td>${esc(ev.Data)} — ${esc(ev.Local)}</td>
+                    <td>${formatarDataBR(ev.Data)} — ${esc(ev.Local)}</td>
                     <td>${moeda(ev.Cache_Bruto)}</td>
                     <td>${moeda(ev.Total_Fixos)}</td>
                     <td>${moeda(ev.Total_Adicionais)}</td>
@@ -1466,38 +2149,74 @@
       else toast(res.erro);
     }
 
+    /* ========================================================================
+     * [BLOCO 16] ARQUIVOS & COMUNICADOS (UPLOAD E TEXTO RESTRITOS A PRODUTORES)
+     * ======================================================================== */
+
+    function textoParaBase64UTF8(texto) {
+      const bytes = new TextEncoder().encode(texto);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
     async function renderArquivos() {
       const [eventos, aRes] = await Promise.all([carregarEventosCache(), api('listarArquivos', {})]);
+      const ehProdutor = PERFIS_PRODUTORES.includes(STATE.usuario.Perfil);
+
       document.getElementById('main-content').innerHTML = `
-        <div class="card">
-          <h3>Upload para o Google Drive (Compartilhamento Automático com a Banda)</h3>
-          <div class="grid-2">
+        ${ehProdutor ? `
+        <div class="grid-2">
+          <div class="card">
+            <h3>⬆️ Enviar Arquivo para o Google Drive</h3>
+            <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:10px;">
+              Exclusivo para Produtores. O arquivo é compartilhado automaticamente com toda a banda.
+            </p>
             <div class="form-group"><label>Evento</label>
               <select id="arq-ev">
                 <option value="GERAL">Geral da Banda</option>
-                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
               </select>
             </div>
-            <div class="form-group"><label>Selecionar Arquivo</label><input type="file" id="arq-input" /></div>
+            <div class="form-group"><label>Selecionar Arquivo (PDF, áudio, imagem, mapa...)</label><input type="file" id="arq-input" /></div>
+            <button class="btn btn-primary btn-block" onclick="enviarArquivoUI()">⬆️ Fazer Upload</button>
           </div>
-          <button class="btn btn-primary" onclick="enviarArquivoUI()">⬆️ Enviar para o Drive</button>
-        </div>
+
+          <div class="card">
+            <h3>📝 Enviar Texto / Comunicado para a Banda</h3>
+            <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:10px;">
+              Salva o texto como comunicado no Google Drive, compartilha com os músicos e dispara notificação no sino.
+            </p>
+            <div class="form-group"><label>Evento</label>
+              <select id="txt-ev">
+                <option value="GERAL">Geral da Banda</option>
+                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group"><label>Título do Texto / Comunicado *</label><input id="txt-titulo" placeholder="Ex.: Dress Code / Repertório Extra / Orientações de Van" /></div>
+            <div class="form-group"><label>Mensagem / Texto *</label><textarea id="txt-conteudo" rows="4" placeholder="Digite o texto completo que deseja enviar à equipe..."></textarea></div>
+            <button class="btn btn-success btn-block" onclick="enviarTextoDriveUI()">📨 Enviar Texto</button>
+          </div>
+        </div>` : `
+        <div class="alert alert-info" style="margin-top:0; margin-bottom:16px;">
+          📂 Visualização de arquivos e comunicados compartilhados pela produção. Apenas produtores podem enviar novos arquivos ou textos.
+        </div>`}
 
         <div class="card">
-          <h3>Arquivos Disponíveis</h3>
+          <h3>Arquivos e Comunicados Disponíveis</h3>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Evento</th><th>Arquivo</th><th>Autor</th><th>Data</th><th>Ação</th></tr></thead>
+              <thead><tr><th>Evento</th><th>Arquivo / Comunicado</th><th>Enviado por</th><th>Data</th><th>Ação</th></tr></thead>
               <tbody>
                 ${(aRes.arquivos || []).map(a => `
                   <tr>
                     <td>${esc(a.ID_Evento)}</td>
-                    <td>${esc(a.Nome_Arquivo)}</td>
+                    <td><strong>${esc(a.Nome_Arquivo)}</strong></td>
                     <td>${esc(a.Autor)}</td>
-                    <td>${esc(a.Data_Upload)}</td>
+                    <td>${formatarDataBR(a.Data_Upload)}</td>
                     <td><a href="${esc(a.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Abrir no Drive</a></td>
                   </tr>
-                `).join('') || '<tr><td colspan="5">Nenhum arquivo enviado ainda.</td></tr>'}
+                `).join('') || '<tr><td colspan="5">Nenhum arquivo ou comunicado enviado ainda.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -1506,6 +2225,7 @@
     }
 
     function enviarArquivoUI() {
+      if (!PERFIS_PRODUTORES.includes(STATE.usuario.Perfil)) return toast('Apenas produtores podem fazer upload.');
       const file = document.getElementById('arq-input').files[0];
       if (!file) return toast('Selecione um arquivo primeiro.');
       if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado: arquivos de até 15 MB.');
@@ -1518,14 +2238,51 @@
           mimeType: file.type,
           idEvento: document.getElementById('arq-ev').value
         });
-        if (res.ok) { toast(res.mensagem); renderArquivos(); }
-        else toast(res.erro);
+        if (res.ok) {
+          toast(res.mensagem);
+          renderArquivos();
+          verificarNotificacoes(true);
+        } else toast(res.erro);
       };
       reader.readAsDataURL(file);
     }
 
+    async function enviarTextoDriveUI() {
+      if (!PERFIS_PRODUTORES.includes(STATE.usuario.Perfil)) return toast('Apenas produtores podem enviar comunicados.');
+      const titulo = document.getElementById('txt-titulo').value.trim();
+      const conteudo = document.getElementById('txt-conteudo').value.trim();
+      const idEvento = document.getElementById('txt-ev').value;
+      if (!titulo || !conteudo) return toast('Preencha o título e o texto do comunicado.');
+
+      const textoFormatado = [
+        '==================================================',
+        (STATE.config.NOME_BANDA || 'Banda Reprise').toUpperCase(),
+        'COMUNICADO: ' + titulo,
+        'EVENTO: ' + idEvento,
+        'AUTOR: ' + STATE.usuario.Nome,
+        'DATA: ' + new Date().toLocaleString('pt-BR'),
+        '==================================================',
+        '',
+        conteudo
+      ].join('\n');
+
+      const nomeArquivo = 'COMUNICADO_' + titulo.replace(/[^a-zA-Z0-9À-ÿ _-]/g, '').replace(/\s+/g, '_') + '.txt';
+      const res = await api('uploadArquivo', {
+        base64: textoParaBase64UTF8(textoFormatado),
+        nome: nomeArquivo,
+        mimeType: 'text/plain;charset=utf-8',
+        idEvento
+      });
+
+      if (res.ok) {
+        toast('Texto enviado ao Drive e compartilhado com toda a banda!');
+        renderArquivos();
+        verificarNotificacoes(true);
+      } else toast(res.erro);
+    }
+
     /* ========================================================================
-     * [BLOCO 10] MAPA DE SOM (DROPDOWN DE MESAS SALVAS + IMPRESSÃO A4)
+     * [BLOCO 17] MAPA DE SOM (DROPDOWN DE MESAS SALVAS + IMPRESSÃO A4)
      * ======================================================================== */
 
     async function renderMapaSom(nomeMesaSelecionada) {
@@ -1550,7 +2307,7 @@
               </select>
             </div>
             <div class="form-group">
-              <label>Nome da Mesa Utilizada (para salvar ou criar nova)</label>
+              <label>Nome da Mesa Utilizada (salvar ou criar nova)</label>
               <input id="som-nome-mesa" value="${esc(STATE.mesaSomAtual)}" placeholder="Ex.: PreSonus StudioLive 32R / Behringer X32" ${somenteLeitura ? 'disabled' : ''} />
             </div>
             <div class="form-group actions-row">
@@ -1603,7 +2360,6 @@
           </div>
         </div>
 
-        <!-- ÁREA FORMATADA EXCLUSIVA PARA IMPRESSÃO A4 -->
         <div id="som-print-area" class="print-only"></div>
       `;
     }
@@ -1628,10 +2384,8 @@
     async function salvarMesaCompletaUI() {
       const dados = coletarMesaSomDOM();
       const res = await api('salvarMesaSomCompleta', dados);
-      if (res.ok) {
-        toast(res.mensagem);
-        renderMapaSom(dados.nomeMesa);
-      } else toast(res.erro);
+      if (res.ok) { toast(res.mensagem); renderMapaSom(dados.nomeMesa); }
+      else toast(res.erro);
     }
 
     async function salvarCanalUI(canal, idx) {
@@ -1658,12 +2412,8 @@
 
     function imprimirMapaSomA4() {
       const { nomeMesa, canais, retornos } = coletarMesaSomDOM();
-      const metade1 = canais.slice(0, 16);
-      const metade2 = canais.slice(16, 32);
-      const dataHoje = new Date().toLocaleDateString('pt-BR');
-
-      const montarTabelaCanais = (lista) => `
-        <table class="som-print-table">
+      const montarTabela = (lista) => `
+        <table class="a4-print-table">
           <thead><tr><th>Canal</th><th>Instrumento</th><th>Cabo</th><th>Obs</th></tr></thead>
           <tbody>
             ${lista.map(c => `<tr><td><strong>${esc(c['Canal#'])}</strong></td><td>${esc(c.Instrumento)}</td><td>${esc(c.Tipo_Cabo)}</td><td>${esc(c['Observação'])}</td></tr>`).join('')}
@@ -1679,18 +2429,18 @@
           </div>
           <div style="text-align:right; font-size:9.5pt;">
             <strong>${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}</strong><br/>
-            Emitido em: ${dataHoje}
+            Emitido em: ${new Date().toLocaleDateString('pt-BR')}
           </div>
         </div>
 
         <h3 style="margin:6px 0; font-size:11pt; color:#1F3864;">CANAIS DE ENTRADA (1 a 32)</h3>
-        <div class="som-print-grid">
-          ${montarTabelaCanais(metade1)}
-          ${montarTabelaCanais(metade2)}
+        <div class="a4-print-grid-2">
+          ${montarTabela(canais.slice(0, 16))}
+          ${montarTabela(canais.slice(16, 32))}
         </div>
 
         <h3 style="margin:14px 0 4px; font-size:11pt; color:#1F3864;">SAÍDAS DE RETORNO (AUX / MIX)</h3>
-        <table class="som-print-table">
+        <table class="a4-print-table">
           <thead><tr><th>Saída</th><th>Destinatário</th><th>Instrumento / Mix</th><th>Cabo</th></tr></thead>
           <tbody>
             ${retornos.map(r => `<tr><td><strong>${esc(r['Saída#'])}</strong></td><td>${esc(r['Destinatário'])}</td><td>${esc(r.Instrumento)}</td><td>${esc(r.Cabo)}</td></tr>`).join('')}
@@ -1698,11 +2448,12 @@
         </table>
       `;
 
+      document.body.classList.remove('print-paisagem');
       window.print();
     }
 
     /* ========================================================================
-     * [BLOCO 11] MAPA DE PALCO — ILUMINAÇÃO (PAINEL GRANDE PAISAGEM RETANGULAR)
+     * [BLOCO 18] MAPA DE ILUMINAÇÃO (PAINEL PAISAGEM GRANDE + IMPRESSÃO A4)
      * ======================================================================== */
 
     async function renderMapaLuz() {
@@ -1713,33 +2464,39 @@
       STATE.luzEventoId = '';
 
       document.getElementById('main-content').innerHTML = `
-        <div class="card">
-          <h3>Mapa de Palco — Iluminação (Paisagem Retangular • Frente + Topo Sincronizados) ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
-          <div class="grid-2" style="margin-bottom:12px;">
-            <div class="form-group">
-              <label>Evento</label>
-              <select id="luz-evento" onchange="carregarLuzEvento(this.value)">
-                <option value="">-- Selecione o evento --</option>
-                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${esc(e.Data)} — ${esc(e.Local)}</option>`).join('')}
-              </select>
+        <div class="card luz-print-page">
+          <div class="print-only" id="luz-print-header" style="border-bottom:2px solid #1F3864; padding-bottom:6px; margin-bottom:10px;"></div>
+
+          <div class="no-print">
+            <h3>Mapa de Palco — Iluminação (Paisagem Retangular • Frente + Topo Sincronizados) ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
+            <div class="grid-2" style="margin-bottom:12px;">
+              <div class="form-group">
+                <label>Evento</label>
+                <select id="luz-evento" onchange="carregarLuzEvento(this.value)">
+                  <option value="">-- Selecione o evento --</option>
+                  ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="actions-row" style="align-items:flex-end;">
+                ${somenteLeitura ? '' : `
+                  <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Strobe')">+ Strobe</button>
+                  <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Moving')">+ Moving</button>
+                  <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Espelho')">+ Esfera</button>
+                  <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Painel')">+ Painel LED</button>
+                  <button class="btn btn-success btn-sm" onclick="salvarLuzUI()">💾 Salvar</button>
+                `}
+                <button class="btn btn-accent btn-sm" onclick="imprimirMapaLuzA4()">🖨️ Imprimir A4 (Paisagem)</button>
+              </div>
             </div>
+
             ${somenteLeitura ? '' : `
-            <div class="actions-row" style="align-items:flex-end;">
-              <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Strobe')">+ Strobe</button>
-              <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Moving')">+ Moving</button>
-              <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Espelho')">+ Esfera</button>
-              <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Painel')">+ Painel LED</button>
-              <button class="btn btn-success btn-sm" onclick="salvarLuzUI()">💾 Salvar Layout</button>
+            <div class="actions-row" style="margin-bottom:14px; padding:10px; background:#F8FAFC; border-radius:8px; border:1px solid #E2E8F0;">
+              <span style="font-size:0.88rem;">Equipamento selecionado: <strong id="luz-sel-nome">Nenhum</strong></span>
+              <label style="display:flex; align-items:center; gap:6px;">Cor: <input type="color" id="luz-cor" style="width:46px; padding:2px;" onchange="alterarPropLuz('cor', this.value)" /></label>
+              <label style="display:flex; align-items:center; gap:6px;">Rotação (°): <input type="number" id="luz-rot" style="width:82px;" step="15" onchange="alterarPropLuz('rotacao', Number(this.value))" /></label>
+              <button class="btn btn-danger btn-sm" onclick="removerLuzSelecionada()">Remover Item</button>
             </div>`}
           </div>
-
-          ${somenteLeitura ? '' : `
-          <div class="actions-row" style="margin-bottom:14px; padding:10px; background:#F8FAFC; border-radius:8px; border:1px solid #E2E8F0;">
-            <span style="font-size:0.88rem;">Equipamento selecionado: <strong id="luz-sel-nome">Nenhum</strong></span>
-            <label style="display:flex; align-items:center; gap:6px;">Cor: <input type="color" id="luz-cor" style="width:46px; padding:2px;" onchange="alterarPropLuz('cor', this.value)" /></label>
-            <label style="display:flex; align-items:center; gap:6px;">Rotação (°): <input type="number" id="luz-rot" style="width:82px;" step="15" onchange="alterarPropLuz('rotacao', Number(this.value))" /></label>
-            <button class="btn btn-danger btn-sm" onclick="removerLuzSelecionada()">Remover Item</button>
-          </div>`}
 
           <div class="palco-stack">
             <div class="palco-canvas-paisagem" id="canvas-topo">
@@ -1857,8 +2614,32 @@
       toast(res.ok ? res.mensagem : res.erro);
     }
 
+    function imprimirMapaLuzA4() {
+      if (!STATE.luzEventoId) return toast('Selecione um evento para imprimir o mapa de iluminação.');
+      const ev = STATE.eventos.find(e => e.ID_Evento === STATE.luzEventoId);
+      const hdr = document.getElementById('luz-print-header');
+      hdr.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+          <div>
+            <h2 style="margin:0; color:#1F3864;">MAPA DE PALCO — ILUMINAÇÃO (TOPO + FRONTAL)</h2>
+            <p style="margin:2px 0 0; font-size:10pt;">
+              <strong>Evento:</strong> ${ev ? `${formatarDataBR(ev.Data)} — ${esc(ev.Local)} (${esc(ev.Cidade)})` : esc(STATE.luzEventoId)}
+              &nbsp;|&nbsp; <strong>Equipamentos:</strong> ${STATE.luzItens.length} (STR=Strobe, MOV=Moving, ESP=Esfera, LED=Painel)
+            </p>
+          </div>
+          <div style="text-align:right; font-size:9pt;">
+            <strong>${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}</strong><br/>
+            ${new Date().toLocaleDateString('pt-BR')}
+          </div>
+        </div>
+      `;
+      document.body.classList.add('print-paisagem');
+      window.print();
+      setTimeout(() => document.body.classList.remove('print-paisagem'), 500);
+    }
+
     /* ========================================================================
-     * [BLOCO 12] CADASTRO DE USUÁRIOS E CONFIGURAÇÕES (EXCLUSIVO MASTER)
+     * [BLOCO 19] CADASTRAR USUÁRIOS — MASTER (COM BOX DE INSTRUMENTO P/ MÚSICO)
      * ======================================================================== */
 
     async function renderUsuariosMaster() {
@@ -1880,16 +2661,23 @@
         <div class="card">
           <h3>Cadastrar Novo Usuário</h3>
           <p style="font-size:0.88rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-            Todos os novos usuários são criados com a senha inicial padrão (<strong>${esc(STATE.config.SENHA_PADRAO || 'reprise123')}</strong>) e troca obrigatória no 1º acesso.
+            Todos os novos usuários são criados com senha padrão (<strong>${esc(STATE.config.SENHA_PADRAO || 'reprise123')}</strong>) e troca obrigatória no 1º acesso.
           </p>
           <form id="form-novo-usuario" class="grid-3">
-            <div class="form-group"><label>Nome Completo *</label><input id="usr-nome" required placeholder="Ex.: João da Silva (Bateria)" /></div>
+            <div class="form-group"><label>Nome Completo *</label><input id="usr-nome" required placeholder="Ex.: João da Silva" /></div>
             <div class="form-group"><label>CPF *</label><input id="usr-cpf" required maxlength="14" placeholder="000.000.000-00" oninput="aplicarMascaraCPF(this)" /></div>
             <div class="form-group"><label>Perfil *</label>
-              <select id="usr-perfil" required>
-                ${perfis.map(p => `<option value="${esc(p['Código'])}">${esc(p['Descrição'])} (${esc(p['Código'])})</option>`).join('')}
+              <select id="usr-perfil" required onchange="alternarCampoInstrumento(this.value)">
+                ${perfis.map(p => `<option value="${esc(p['Código'])}" ${p['Código'] === 'musico' ? 'selected' : ''}>${esc(p['Descrição'])} (${esc(p['Código'])})</option>`).join('')}
               </select>
             </div>
+
+            <!-- BOX DE INSTRUMENTO (EXIBIDA AUTOMATICAMENTE QUANDO PERFIL = MUSICO) -->
+            <div class="form-group" id="box-usr-instrumento">
+              <label>Instrumento do Músico *</label>
+              <input id="usr-instrumento" placeholder="Ex.: Bateria, Guitarra, Baixo, Trompete, Vocal..." required />
+            </div>
+
             <div class="form-group"><label>Email</label><input type="email" id="usr-email" placeholder="email@banda.com" /></div>
             <div class="form-group"><label>Telefone</label><input id="usr-tel" placeholder="(17) 99999-9999" /></div>
             <div class="form-group"><label>Contato de Emergência</label><input id="usr-emerg" placeholder="Nome e telefone" /></div>
@@ -1904,7 +2692,7 @@
           <h3>Usuários Cadastrados (${usuarios.length})</h3>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Nome</th><th>CPF</th><th>Perfil</th><th>Contato</th><th>Cachê Base</th><th>Status</th><th>Ações</th></tr></thead>
+              <thead><tr><th>Nome / Instrumento</th><th>CPF</th><th>Perfil</th><th>Contato</th><th>Cachê Base</th><th>Status</th><th>Ações</th></tr></thead>
               <tbody>
                 ${usuarios.map(u => `
                   <tr>
@@ -1928,12 +2716,22 @@
         </div>
       `;
 
+      alternarCampoInstrumento(document.getElementById('usr-perfil').value);
+
       document.getElementById('form-novo-usuario').addEventListener('submit', async e => {
         e.preventDefault();
+        const perfil = document.getElementById('usr-perfil').value;
+        const nomeBase = document.getElementById('usr-nome').value.trim();
+        const instrumento = document.getElementById('usr-instrumento').value.trim();
+        const nomeFinal = (perfil === 'musico' && instrumento && nomeBase.toLowerCase().indexOf(instrumento.toLowerCase()) === -1)
+          ? `${nomeBase} (${instrumento})`
+          : nomeBase;
+
         const r = await api('cadastrarUsuario', {
-          Nome: document.getElementById('usr-nome').value,
+          Nome: nomeFinal,
+          Instrumento: perfil === 'musico' ? instrumento : '',
           CPF: document.getElementById('usr-cpf').value,
-          Perfil: document.getElementById('usr-perfil').value,
+          Perfil: perfil,
           Email: document.getElementById('usr-email').value,
           Telefone: document.getElementById('usr-tel').value,
           Emergencia: document.getElementById('usr-emerg').value,
@@ -1942,6 +2740,16 @@
         if (r.ok) { toast(r.mensagem); renderUsuariosMaster(); }
         else toast(r.erro);
       });
+    }
+
+    function alternarCampoInstrumento(perfil) {
+      const box = document.getElementById('box-usr-instrumento');
+      const inp = document.getElementById('usr-instrumento');
+      if (!box || !inp) return;
+      const ehMusico = String(perfil) === 'musico';
+      box.classList.toggle('hidden', !ehMusico);
+      inp.required = ehMusico;
+      if (!ehMusico) inp.value = '';
     }
 
     async function alternarStatusUsuarioUI(musicoID, ativo) {
@@ -1956,11 +2764,15 @@
       toast(r.ok ? r.mensagem : r.erro);
     }
 
+    /* ========================================================================
+     * [BLOCO 20] CONFIGURAÇÕES (MASTER + GOOGLE CALENDAR OAUTH) E FECHAMENTO
+     * ======================================================================== */
+
     async function renderConfig() {
       const c = STATE.config;
       document.getElementById('main-content').innerHTML = `
         <div class="card">
-          <h3>Parâmetros Gerais da Banda</h3>
+          <h3>Parâmetros Gerais da Banda e Integração Google Calendar</h3>
           <form id="form-config" class="grid-2">
             <div class="form-group"><label>Nome da Banda</label><input id="cfg-nome" value="${esc(c.NOME_BANDA || '')}" /></div>
             <div class="form-group"><label>URL do Banner (Contratos A4)</label><input id="cfg-banner" value="${esc(c.BANNER_URL || '')}" placeholder="https://..." /></div>
@@ -1968,7 +2780,17 @@
             <div class="form-group"><label>Consumo Padrão Veículo (km/L)</label><input type="number" step="0.1" id="cfg-kml" value="${esc(String(c.CONSUMO_KM_L || '9.5').replace(',', '.'))}" /></div>
             <div class="form-group"><label>Valor Médio por Praça de Pedágio (R$)</label><input type="number" step="0.01" id="cfg-praca" value="${esc(String(c.VALOR_MEDIO_PRACA_PEDAGIO || '11.80').replace(',', '.'))}" /></div>
             <div class="form-group"><label>Timeout de Inatividade (ms)</label><input type="number" id="cfg-idle" value="${esc(c.IDLE_TIMEOUT || '3600000')}" /></div>
-            <div class="form-group"><button type="submit" class="btn btn-primary">Salvar Configurações</button></div>
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label>Google OAuth Client ID (para o Master logar no próprio Google Calendar)</label>
+              <input id="cfg-gcal-client" value="${esc(c.GOOGLE_CLIENT_ID || '')}" placeholder="Ex.: 1234567890-xxxx.apps.googleusercontent.com" />
+              <small style="color:var(--cor-texto-suave);">
+                Opcional: crie um ID de cliente OAuth Web no Google Cloud Console adicionando a URL do seu GitHub Pages em "Origens JavaScript autorizadas".
+              </small>
+            </div>
+            <div class="form-group actions-row">
+              <button type="submit" class="btn btn-primary">💾 Salvar Configurações</button>
+              <button type="button" class="btn btn-outline" onclick="conectarGoogleCalendarMaster()">📆 Testar Login Google Calendar</button>
+            </div>
           </form>
         </div>
       `;
@@ -1981,7 +2803,8 @@
           PRECO_GASOLINA: document.getElementById('cfg-gas').value,
           CONSUMO_KM_L: document.getElementById('cfg-kml').value,
           VALOR_MEDIO_PRACA_PEDAGIO: document.getElementById('cfg-praca').value,
-          IDLE_TIMEOUT: document.getElementById('cfg-idle').value
+          IDLE_TIMEOUT: document.getElementById('cfg-idle').value,
+          GOOGLE_CLIENT_ID: document.getElementById('cfg-gcal-client').value.trim()
         };
         const res = await api('salvarConfig', dados);
         if (res.ok) {
