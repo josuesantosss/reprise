@@ -1164,6 +1164,8 @@
     // Verifica atualizações silenciosamente a cada 3 minutos (somente com aba ativa)
     setInterval(() => { if (STATE.token && !document.hidden) verificarNotificacoes(true); }, 180000);
 
+    const ONESIGNAL_APP_ID = '0c156d72-2080-4445-916a-97e069b23eb2';
+
     /* ========================================================================
      * [BLOCO 07] GOOGLE CALENDAR (CORREÇÃO DESKTOP + LOGIN OAUTH DO MASTER)
      * ======================================================================== */
