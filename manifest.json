@@ -1,0 +1,26 @@
+{
+  "name": "Banda Reprise — Gestão de Produção",
+  "short_name": "Banda Reprise",
+  "description": "Gestão de shows, equipes, som, iluminação, despesas e comunicados",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1F3864",
+  "theme_color": "#1F3864",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
