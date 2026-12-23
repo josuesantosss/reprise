@@ -2,15 +2,25 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v1.0.8" />
+  <meta name="app-version" content="v2.1.5" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
+
+  <!-- PWA Manifest & iOS Web App -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#1F3864" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Banda Reprise" />
+
+  <!-- OneSignal Web SDK v16 -->
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 
   <title>Banda Reprise — Gestão de Produção</title>
   <!-- Google Identity Services (Login Google Calendar do Master) -->
@@ -36,8 +46,19 @@
       --largura-sidebar: 260px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      min-width: 0;
+    }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
       font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
       background: var(--cor-fundo);
       color: var(--cor-texto);
@@ -49,6 +70,9 @@
     /* LOGIN */
     .login-wrapper {
       min-height: 100vh;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -80,7 +104,7 @@
     .subtitle { color: var(--cor-texto-suave); font-size: 0.92rem; margin-bottom: 22px; }
 
     /* SHELL PRINCIPAL */
-    .app-shell { display: flex; min-height: 100vh; }
+    .app-shell { display: flex; min-height: 100vh; width: 100%; max-width: 100%; overflow-x: clip; }
     .sidebar {
       width: var(--largura-sidebar);
       background: var(--cor-primaria);
@@ -118,6 +142,7 @@
     .nav-menu {
       flex: 1;
       overflow-y: auto;
+      overflow-x: hidden;
       padding: 10px 12px;
       display: flex;
       flex-direction: column;
@@ -136,6 +161,7 @@
       align-items: center;
       gap: 10px;
       transition: background 0.15s;
+      width: 100%;
     }
     .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.18); color: #FFF; font-weight: 600; }
     .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.12); }
@@ -154,22 +180,27 @@
       display: flex;
       flex-direction: column;
       min-width: 0;
+      max-width: 100%;
+      overflow-x: clip;
     }
     .topbar {
       background: var(--cor-superficie);
       border-bottom: 1px solid var(--cor-borda);
-      padding: 12px 22px;
+      padding: 10px 14px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
       position: sticky;
       top: 0;
       z-index: 900;
+      max-width: 100%;
     }
-    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .topbar-right { display: flex; align-items: center; gap: 10px; position: relative; flex-wrap: wrap; }
-    .content-container { padding: 22px; max-width: 1380px; width: 100%; margin: 0 auto; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%; }
+    .topbar-left h2 { font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-right { display: flex; align-items: center; gap: 6px; position: relative; flex-wrap: wrap; width: 100%; justify-content: flex-end; }
+    .content-container { padding: 22px; max-width: 1380px; width: 100%; margin: 0 auto; overflow-x: clip; }
 
     /* NOTIFICAÇÕES (SINO NO TOPO) */
     .notif-wrapper { position: relative; }
@@ -242,6 +273,8 @@
       padding: 20px;
       box-shadow: var(--sombra);
       margin-bottom: 18px;
+      max-width: 100%;
+      overflow-x: clip;
     }
     .card h3 { margin-bottom: 14px; color: var(--cor-primaria); }
     .grid-dashboard-2 {
@@ -249,23 +282,28 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 18px;
     }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; }
 
     /* FORMULÁRIOS E BOTÕES */
-    .form-group { margin-bottom: 12px; text-align: left; }
-    .form-group label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 4px; }
-    input, select, textarea {
+    .form-group { margin-bottom: 12px; text-align: left; max-width: 100%; }
+    .form-group label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 4px; overflow-wrap: anywhere; }
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+    select,
+    textarea {
+      display: block;
       width: 100%;
+      max-width: 100%;
       padding: 11px 12px;
       border: 1px solid var(--cor-borda);
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 16px;
       background: #FFF;
       color: var(--cor-texto);
       font-family: inherit;
     }
+    textarea { resize: vertical; overflow-wrap: anywhere; word-break: break-word; }
     input:focus, select:focus, textarea:focus { outline: 2px solid var(--cor-primaria); border-color: transparent; }
 
     .btn {
@@ -280,6 +318,7 @@
       font-weight: 600;
       cursor: pointer;
       min-height: 44px;
+      max-width: 100%;
       text-decoration: none;
       transition: opacity 0.15s, background 0.15s;
     }
@@ -294,10 +333,52 @@
     .btn-lg { padding: 13px 20px; font-size: 1rem; }
     .btn-block { width: 100%; }
     .btn-icon { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: inherit; padding: 4px 8px; }
-    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; }
+
+    /* SELETOR DE PARTICIPANTES NO EVENTO */
+    .evt-part-box {
+      grid-column: 1 / -1;
+      width: 100%;
+      max-width: 100%;
+      padding: 12px;
+      border: 1px solid var(--cor-borda);
+      border-radius: 10px;
+      background: #F8FAFC;
+      margin-bottom: 12px;
+    }
+    .evt-part-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .evt-part-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+      gap: 8px;
+      max-height: 230px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 2px;
+    }
+    .evt-part-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #FFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .evt-part-item input[type="checkbox"] { width: auto; flex: 0 0 auto; }
+    .evt-part-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* TABELAS E BADGES */
-    .table-wrap { overflow-x: auto; }
+    .table-wrap { overflow-x: auto; max-width: 100%; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--cor-borda); text-align: left; }
     th { background: var(--cor-primaria); color: #FFF; font-weight: 600; }
@@ -315,10 +396,11 @@
     .badge-ok { background: #DCFCE7; color: #166534; }
     .badge-off { background: #FEE2E2; color: #991B1B; }
     .badge-lock { background: #FEF3C7; color: #92400E; font-size: 0.72rem; }
-    .alert { padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.9rem; text-align: left; }
+    .alert { padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.9rem; text-align: left; overflow-wrap: anywhere; }
     .alert-danger { background: #FEE2E2; color: #991B1B; }
     .alert-warn { background: #FEF3C7; color: #92400E; }
     .alert-info { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+
     /* COMUNICADOS EM TEXTO NA PÁGINA */
     .comunicado-card {
       background: #FAFCFF;
@@ -327,6 +409,7 @@
       border-radius: 10px;
       padding: 16px;
       margin-bottom: 12px;
+      max-width: 100%;
     }
     .comunicado-header {
       display: flex;
@@ -338,6 +421,7 @@
     }
     .comunicado-texto {
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
       word-break: break-word;
       color: var(--cor-texto);
       font-size: 0.95rem;
@@ -348,7 +432,6 @@
       padding: 12px 14px;
     }
 
-    
     /* ========================================================================
        [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO MENSAL/SEMANAL, EQUIPES, PALCO E A4)
        ======================================================================== */
@@ -406,6 +489,8 @@
       border: none;
       text-align: left;
       width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .cal-pill.orcamento { background: var(--cor-destaque); }
     .cal-pill.cancelado { background: #94A3B8; text-decoration: line-through; }
@@ -449,6 +534,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      max-width: 100%;
     }
     .chip-membro button { background: none; border: none; color: #FFF; cursor: pointer; font-weight: 700; font-size: 0.9rem; }
     .lista-usuarios-equipe {
@@ -475,23 +561,24 @@
 
     /* EDITOR A4 & MAPA DE SOM */
     .editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .folha-a4 { background: #FFF; border: 1px solid #CBD5E1; padding: 24px; min-height: 440px; border-radius: 6px; }
+    .folha-a4 { background: #FFF; border: 1px solid #CBD5E1; padding: 24px; min-height: 440px; border-radius: 6px; max-width: 100%; }
     .banner-placeholder {
       border: 2px dashed #94A3B8; padding: 18px; text-align: center;
       color: var(--cor-texto-suave); margin-bottom: 18px; border-radius: 6px;
     }
     .banner-placeholder img { max-height: 110px; max-width: 100%; object-fit: contain; }
-    .editor-area { min-height: 300px; outline: none; padding: 12px; border: 1px solid #E2E8F0; border-radius: 6px; }
+    .editor-area { min-height: 300px; outline: none; padding: 12px; border: 1px solid #E2E8F0; border-radius: 6px; overflow-wrap: anywhere; }
 
-    .mixer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 10px; }
+    .mixer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr)); gap: 10px; }
     .canal-card { border: 1px solid var(--cor-borda); border-radius: 8px; padding: 10px; background: #F8FAFC; }
     .canal-header { font-weight: 700; color: var(--cor-primaria); margin-bottom: 6px; }
 
-    /* MAPA DE ILUMINAÇÃO — PAINEL GRANDE PAISAGEM RETANGULAR */
+    /* MAPA DE ILUMINAÇÃO */
     .palco-stack { display: flex; flex-direction: column; gap: 22px; }
     .palco-canvas-paisagem {
       position: relative;
       width: 100%;
+      max-width: 100%;
       aspect-ratio: 16 / 7;
       min-height: 380px;
       max-height: 540px;
@@ -527,10 +614,11 @@
     .modal {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
       display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
+      overflow-x: clip;
     }
     .modal-content {
       background: #FFF; padding: 24px; border-radius: 12px;
-      width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+      width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; overflow-x: clip;
     }
     .loader-overlay {
       position: fixed; inset: 0; background: rgba(255,255,255,0.74);
@@ -566,7 +654,7 @@
       .grid-dashboard-2 { grid-template-columns: 1fr; }
     }
 
-    /* IMPRESSÃO A4 (RETRATO PADRÃO E PAISAGEM PARA MAPA DE ILUMINAÇÃO) */
+    /* IMPRESSÃO A4 */
     @page { size: A4 portrait; margin: 12mm; }
     @page paisagemA4 { size: A4 landscape; margin: 10mm; }
     @media print {
@@ -680,6 +768,11 @@
         </div>
 
         <div class="topbar-right">
+          <!-- BOTÃO DE NOTIFICAÇÕES PUSH NO CELULAR -->
+          <button id="btn-push-ativar" class="btn btn-accent btn-sm" onclick="ativarNotificacoesPushUI()" title="Receber avisos de shows e comunicados no celular">
+            📲 Ativar Alertas
+          </button>
+
           <!-- BOTÃO DE LOGIN GOOGLE CALENDAR (EXCLUSIVO MASTER) -->
           <button id="btn-master-gcal" class="btn btn-outline btn-sm hidden" onclick="conectarGoogleCalendarMaster()" title="Logar na conta Google do Master para sincronizar eventos">
             📆 Conectar Google
@@ -718,6 +811,22 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
+
+    // Bloqueia zoom por pinça e duplo toque sem impedir o scroll vertical
+    (function bloquearZoomGestual() {
+      document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener('gestureend', function (e) { e.preventDefault(); }, { passive: false });
+
+      let ultimoToque = 0;
+      document.addEventListener('touchend', function (e) {
+        const agora = Date.now();
+        if (agora - ultimoToque <= 300) {
+          e.preventDefault();
+        }
+        ultimoToque = agora;
+      }, { passive: false });
+    })();
     
   /* ========================================================================
      [BLOCO 04] CONFIGURAÇÃO DA API, CACHE INSTANTÂNEO E CABEÇALHO A4
@@ -984,20 +1093,8 @@
 
     
     /* ========================================================================
-       [BLOCO 05] AUTENTICAÇÃO, SESSÃO PERSISTENTE E IDLE TIMEOUT (1H)
+       [BLOCO 05] AUTENTICAÇÃO E SESSÃO PERSISTENTE (SEM LOGOUT POR INATIVIDADE)
        ======================================================================== */
-
-    ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => {
-      window.addEventListener(ev, () => registrarAtividade(false), { passive: true });
-    });
-
-    setInterval(() => {
-      if (!STATE.token) return;
-      const limite = Number(STATE.config.IDLE_TIMEOUT || IDLE_LIMIT_PADRAO_MS);
-      if (Date.now() - STATE.ultimaAcao > limite) {
-        fazerLogout('Sessão encerrada automaticamente após 1 hora de inatividade.');
-      }
-    }, 30000);
 
     document.getElementById('login-cpf').addEventListener('input', e => aplicarMascaraCPF(e.target));
 
@@ -1022,9 +1119,9 @@
       STATE.config = res.config || {};
       localStorage.setItem('banda_token', res.token);
       sessionStorage.setItem('banda_token', res.token);
-      registrarAtividade(true);
 
       iniciarApp(res.bootstrap);
+      vincularUsuarioPush(res.usuario);
       if (res.trocaObrigatoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
     });
 
@@ -1056,6 +1153,7 @@
       invalidarCacheFront();
       localStorage.removeItem('banda_token');
       sessionStorage.removeItem('banda_token');
+      desvincularUsuarioPush();
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('modal-troca-senha').classList.add('hidden');
       document.getElementById('view-login').classList.remove('hidden');
@@ -1072,6 +1170,7 @@
         STATE.usuario = res.usuario;
         STATE.config = res.config || {};
         iniciarApp(res.bootstrap);
+        vincularUsuarioPush(res.usuario);
         if (STATE.usuario.SenhaProvisoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
       } else {
         encerrarSessaoLocal();
@@ -1163,6 +1262,133 @@
 
     // Verifica atualizações silenciosamente a cada 3 minutos (somente com aba ativa)
     setInterval(() => { if (STATE.token && !document.hidden) verificarNotificacoes(true); }, 180000);
+
+    /* ========================================================================
+       [BLOCO 06B] PWA + NOTIFICAÇÕES PUSH NO CELULAR (ONESIGNAL SDK v16)
+       ======================================================================== */
+
+    const ONESIGNAL_APP_ID = '0c156d72-2080-4445-916a-97e069b23eb2';
+    let _oneSignalInst = null;
+    let _pushErroInit = '';
+
+    function obterBasePathRepo_() {
+      const p = window.location.pathname || '/';
+      if (p.endsWith('/')) return p;
+      if (/\/[^/]+\.[^/]+$/.test(p)) return p.replace(/\/[^/]+$/, '/');
+      return p + '/';
+    }
+
+    function ehIOS_() {
+      return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+
+    function ehPWAInstalado_() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function atualizarBotaoPushUI(ativo) {
+      const btn = document.getElementById('btn-push-ativar');
+      if (!btn || usandoGasNativo() || ONESIGNAL_APP_ID.indexOf('COLE_') !== -1) return;
+      btn.classList.remove('hidden');
+      if (ativo) {
+        btn.textContent = '🔔 Alertas Ativos';
+        btn.className = 'btn btn-success btn-sm';
+      } else {
+        btn.textContent = '📲 Ativar Alertas';
+        btn.className = 'btn btn-accent btn-sm';
+      }
+    }
+
+    // Exibe o botão imediatamente fora do iframe do GAS (mesmo no iOS antes de instalar)
+    atualizarBotaoPushUI(false);
+
+    if (!usandoGasNativo() && ONESIGNAL_APP_ID && ONESIGNAL_APP_ID.indexOf('COLE_') === -1) {
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        try {
+          const basePath = obterBasePathRepo_();
+          const swPath = basePath.replace(/^\//, '') + 'OneSignalSDKWorker.js';
+
+          await OneSignal.init({
+            appId: ONESIGNAL_APP_ID,
+            serviceWorkerPath: swPath,
+            serviceWorkerParam: { scope: basePath },
+            allowLocalhostAsSecureOrigin: true,
+            persistNotification: false
+          });
+
+          _oneSignalInst = OneSignal;
+          _pushErroInit = '';
+          atualizarBotaoPushUI(Boolean(OneSignal.Notifications.permission));
+
+          OneSignal.Notifications.addEventListener('permissionChange', function (permitido) {
+            atualizarBotaoPushUI(Boolean(permitido));
+          });
+
+          if (STATE.usuario && STATE.usuario.ID) {
+            await OneSignal.login(String(STATE.usuario.ID));
+            OneSignal.User.addTag('perfil', String(STATE.usuario.Perfil || ''));
+          }
+        } catch (err) {
+          _pushErroInit = err && err.message ? err.message : String(err);
+          console.error('Erro OneSignal.init:', err);
+        }
+      });
+    }
+
+    function vincularUsuarioPush(usuario) {
+      atualizarBotaoPushUI(Boolean(_oneSignalInst && _oneSignalInst.Notifications.permission));
+      if (!usuario || !usuario.ID || !window.OneSignalDeferred) return;
+      window.OneSignalDeferred.push(async function (OneSignal) {
+        if (!_oneSignalInst) return;
+        try {
+          await OneSignal.login(String(usuario.ID));
+          OneSignal.User.addTag('perfil', String(usuario.Perfil || ''));
+          atualizarBotaoPushUI(Boolean(OneSignal.Notifications.permission));
+        } catch (e) {}
+      });
+    }
+
+    function desvincularUsuarioPush() {
+      if (!_oneSignalInst) return;
+      try { _oneSignalInst.logout(); } catch (e) {}
+    }
+
+    async function ativarNotificacoesPushUI() {
+      if (ehIOS_() && !ehPWAInstalado_()) {
+        return toast('No iPhone: toque em Compartilhar (⬆️) → "Adicionar à Tela de Início", abra o ícone criado e toque aqui novamente.');
+      }
+      if (_pushErroInit) {
+        return toast('Erro no OneSignal: ' + _pushErroInit);
+      }
+      if (!_oneSignalInst) {
+        return toast('OneSignal bloqueado pelo navegador/extensão ou ainda carregando. Desative o bloqueador de rastreamento para este site e recarregue.');
+      }
+      if (!_oneSignalInst.Notifications.isPushSupported()) {
+        return toast('Este navegador não suporta notificações push.');
+      }
+      if (_oneSignalInst.Notifications.permission) {
+        try { await _oneSignalInst.User.PushSubscription.optIn(); } catch (e) {}
+        atualizarBotaoPushUI(true);
+        return toast('As notificações já estão ativas para este aparelho!');
+      }
+
+      try {
+        await _oneSignalInst.Notifications.requestPermission();
+        const permitido = Boolean(_oneSignalInst.Notifications.permission);
+        if (permitido && STATE.usuario && STATE.usuario.ID) {
+          await _oneSignalInst.login(String(STATE.usuario.ID));
+          _oneSignalInst.User.addTag('perfil', String(STATE.usuario.Perfil || ''));
+        }
+        atualizarBotaoPushUI(permitido);
+        toast(permitido
+          ? 'Notificações ativadas! Você receberá avisos de shows e comunicados.'
+          : 'Permissão recusada. Libere as notificações nas configurações do navegador.');
+      } catch (err) {
+        toast('Falha ao ativar alertas: ' + (err.message || err));
+      }
+    }
 
     /* ========================================================================
      * [BLOCO 07] GOOGLE CALENDAR (CORREÇÃO DESKTOP + LOGIN OAUTH DO MASTER)
@@ -1544,14 +1770,60 @@
     }
     
     /* ========================================================================
-     * [BLOCO 09] AGENDA DE SHOWS — FILTROS POR PERFIL, CADASTRO E ESTRUTURA
+     * [BLOCO 09] AGENDA DE SHOWS — FILTROS, PARTICIPANTES DO EVENTO E CADASTRO
      * ======================================================================== */
+
+    function renderizarCheckboxesParticipantesEvento(selecionados = []) {
+      const box = document.getElementById('ev-participantes-grid');
+      if (!box) return;
+
+      const marcados = new Set((selecionados || []).map(String));
+      const usuarios = Array.isArray(STATE.usuarios) ? STATE.usuarios : [];
+
+      if (!usuarios.length) {
+        box.innerHTML = '<div style="font-size:0.86rem; color:#64748B;">Nenhum usuário ativo carregado.</div>';
+        return;
+      }
+
+      box.innerHTML = usuarios.map(u => {
+        const id = String(u.ID || '');
+        const checked = marcados.has(id) ? 'checked' : '';
+        const rotulo = u.Instrumento ? `${u.Nome} (${u.Instrumento})` : u.Nome;
+        return `
+          <label class="evt-part-item" title="${esc(rotulo)}">
+            <input type="checkbox" class="chk-ev-participante" value="${esc(id)}" ${checked} />
+            <span>${esc(rotulo)}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function marcarTodosParticipantesEvento(marcar) {
+      document.querySelectorAll('.chk-ev-participante').forEach(chk => {
+        chk.checked = Boolean(marcar);
+      });
+    }
+
+    function obterParticipantesEventoSelecionados() {
+      return Array.from(document.querySelectorAll('.chk-ev-participante:checked'))
+        .map(chk => String(chk.value || '').trim())
+        .filter(Boolean);
+    }
 
     async function renderAgenda() {
       STATE.editandoEventoId = '';
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
       const isMaster = STATE.usuario.Perfil === 'master';
-      const eventos = await carregarEventosCache();
+
+      const tarefas = [carregarEventosCache()];
+      if (podeEditar && (!STATE.usuarios || !STATE.usuarios.length)) {
+        tarefas.push(api('listarUsuariosAtivos', {}, true));
+      }
+      const resultados = await Promise.all(tarefas);
+      const eventos = resultados[0] || [];
+      if (podeEditar && resultados[1] && resultados[1].ok) {
+        STATE.usuarios = resultados[1].usuarios || [];
+      }
 
       document.getElementById('main-content').innerHTML = `
         <div class="card">
@@ -1562,7 +1834,7 @@
 
           ${!podeEditar ? `
             <div class="alert alert-info" style="margin-top:0; margin-bottom:12px;">
-              ✅ Exibindo somente shows <strong>confirmados</strong> em que você está escalado na equipe.
+              ✅ Exibindo somente shows <strong>confirmados</strong> em que você foi selecionado.
             </div>
           ` : ''}
 
@@ -1610,6 +1882,20 @@
               <button type="submit" class="btn btn-success btn-block" id="btn-salvar-ev">+ Salvar Show</button>
               <button type="button" class="btn btn-outline hidden" id="btn-cancelar-edicao" onclick="renderAgenda()">Cancelar</button>
             </div>
+
+            <div class="evt-part-box">
+              <div class="evt-part-toolbar">
+                <label style="font-weight:700; margin:0;">
+                  Participantes do Evento *
+                  <small style="font-weight:400; color:var(--cor-texto-suave);">(apenas os selecionados veem na agenda e recebem o banner)</small>
+                </label>
+                <div class="actions-row">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="marcarTodosParticipantesEvento(true)">Marcar todos</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="marcarTodosParticipantesEvento(false)">Limpar</button>
+                </div>
+              </div>
+              <div id="ev-participantes-grid" class="evt-part-grid"></div>
+            </div>
           </form>
         </div>` : ''}
 
@@ -1647,8 +1933,15 @@
       `;
 
       if (podeEditar) {
+        renderizarCheckboxesParticipantesEvento([]);
+
         document.getElementById('form-evento').addEventListener('submit', async e => {
           e.preventDefault();
+          const participantes = obterParticipantesEventoSelecionados();
+          if (!participantes.length) {
+            return toast('Selecione pelo menos 1 usuário participante do evento.');
+          }
+
           const dados = {
             ID_Evento: STATE.editandoEventoId,
             Data: document.getElementById('ev-data').value,
@@ -1661,7 +1954,8 @@
             Horario_Show_Banda: document.getElementById('ev-h-ban').value,
             Cache_Total: document.getElementById('ev-cache').value,
             Status: document.getElementById('ev-status').value,
-            Observacoes: document.getElementById('ev-obs').value
+            Observacoes: document.getElementById('ev-obs').value,
+            Participantes_IDs: participantes
           };
           const res = await api(STATE.editandoEventoId ? 'atualizarEvento' : 'criarEvento', dados);
           if (res.ok) {
@@ -1902,6 +2196,7 @@
       document.getElementById('ev-cache').value = ev.Cache_Total;
       document.getElementById('ev-status').value = ev.Status;
       document.getElementById('ev-obs').value = ev.Observacoes;
+      renderizarCheckboxesParticipantesEvento(ev.Participantes_IDs || []);
       document.getElementById('btn-salvar-ev').textContent = 'Atualizar Show';
       document.getElementById('btn-cancelar-edicao').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
