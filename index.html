@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v2.1.10" />
+  <meta name="app-version" content="v2.1.13" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -609,8 +609,102 @@
     }
 
     /* ========================================================================
-       [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO, EQUIPES, PALCO, RESPONSIVO E A4)
+       [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO, EQUIPES, PALCO, BOAS-VINDAS E A4)
        ======================================================================== */
+
+    /* TELA DE BOAS-VINDAS (ABERTURA APÓS LOGIN COM ZOOM-IN DO LOGO) */
+    .welcome-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 4000;
+      background: linear-gradient(135deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(24px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px));
+      text-align: center;
+      color: #FFF;
+      cursor: pointer;
+      opacity: 1;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .welcome-overlay.welcome-exit {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+    .welcome-logo-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 28px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+      margin-bottom: 24px;
+      max-width: 90vw;
+      animation: welcomeLogoZoomIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .welcome-logo-box img {
+      display: block;
+      max-width: min(76vw, 310px);
+      max-height: 120px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    .welcome-saudacao {
+      font-size: 0.95rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #F1E5FA;
+      opacity: 0;
+      animation: welcomeFadeUp 0.55s ease 0.35s forwards;
+    }
+    .welcome-nome {
+      font-size: clamp(1.55rem, 6vw, 2.3rem);
+      font-weight: 800;
+      margin-top: 6px;
+      color: #FFF;
+      max-width: 92vw;
+      overflow-wrap: anywhere;
+      opacity: 0;
+      animation: welcomeFadeUp 0.55s ease 0.48s forwards;
+    }
+    .welcome-funcao {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 12px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #FBE0B1;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      max-width: 92vw;
+      opacity: 0;
+      animation: welcomeFadeUp 0.55s ease 0.62s forwards;
+    }
+    .welcome-dica {
+      margin-top: 28px;
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.68);
+      opacity: 0;
+      animation: welcomeFadeUp 0.55s ease 0.85s forwards;
+    }
+    @keyframes welcomeLogoZoomIn {
+      0% { opacity: 0; transform: scale(0.32); }
+      68% { opacity: 1; transform: scale(1.06); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes welcomeFadeUp {
+      0% { opacity: 0; transform: translateY(18px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
 
     .cal-toolbar {
       display: flex;
@@ -654,10 +748,17 @@
       flex-direction: column;
       gap: 4px;
       overflow: hidden;
+      cursor: pointer;
+      transition: background 0.15s;
+      touch-action: manipulation;
     }
+    .cal-cell:hover { background: #F1F5F9; }
     .cal-cell.fora-mes { background: #F8FAFC; color: #94A3B8; }
     .cal-cell.hoje { background: #EFF6FF; outline: 2px inset var(--cor-secundaria); }
-    .cal-dia-num { font-size: 0.82rem; font-weight: 700; display: flex; justify-content: space-between; }
+    .cal-cell.hoje:hover { background: #DBEAFE; }
+    .cal-dia-num { font-size: 0.82rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .cal-dia-add { opacity: 0.4; font-size: 0.78rem; font-weight: 800; color: var(--reprise-logo-ini); transition: opacity 0.15s; }
+    .cal-cell:hover .cal-dia-add { opacity: 1; }
     .cal-pill {
       background: var(--cor-primaria);
       color: #FFF;
@@ -675,6 +776,7 @@
     }
     .cal-pill.orcamento { background: var(--cor-destaque); }
     .cal-pill.cancelado { background: #94A3B8; text-decoration: line-through; }
+    .cal-pill.usuario-privado { background: linear-gradient(90deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%); }
 
     .semana-dia-card {
       border: 1px solid var(--cor-borda);
@@ -684,7 +786,11 @@
       background: #FFF;
       max-width: 100%;
       overflow-wrap: anywhere;
+      cursor: pointer;
+      transition: background 0.15s;
+      touch-action: manipulation;
     }
+    .semana-dia-card:hover { background: #F8FAFC; }
     .semana-dia-card.hoje { border-left: 4px solid var(--cor-secundaria); background: #F8FAFF; }
     .semana-dia-header {
       display: flex;
@@ -696,6 +802,11 @@
       font-weight: 700;
       color: var(--cor-primaria);
       text-transform: capitalize;
+    }
+    .semana-add-hint {
+      font-size: 0.74rem;
+      color: var(--reprise-logo-ini);
+      font-weight: 700;
     }
 
     /* EQUIPES */
@@ -833,6 +944,7 @@
       background: #FFF; padding: 24px; border-radius: 12px;
       width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; overflow-x: clip;
     }
+    .modal-content.modal-content-lg { max-width: 720px; }
     .loader-overlay {
       position: fixed; inset: 0; background: rgba(255,255,255,0.74);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -846,7 +958,7 @@
     .toast {
       position: fixed; bottom: max(20px, env(safe-area-inset-bottom, 0px)); right: 20px;
       background: #1E293B; color: #FFF; padding: 12px 18px; border-radius: 8px;
-      z-index: 3500; box-shadow: 0 4px 16px rgba(0,0,0,0.28);
+      z-index: 4500; box-shadow: 0 4px 16px rgba(0,0,0,0.28);
       max-width: calc(100vw - 40px); overflow-wrap: anywhere;
     }
 
@@ -882,6 +994,7 @@
       .palco-canvas-paisagem { min-height: 250px; }
       .pag-ev-row { grid-template-columns: auto minmax(0, 1fr); }
       .pag-ev-row input[type="number"] { grid-column: 1 / -1; }
+      .modal-content { padding: 18px; }
     }
     @media (max-width: 700px) {
       .grid-dashboard-2 { grid-template-columns: 1fr; }
@@ -891,7 +1004,7 @@
     @page { size: A4 portrait; margin: 12mm; }
     @page paisagemA4 { size: A4 landscape; margin: 10mm; }
     @media print {
-      body::before { display: none !important; }
+      body::before, .welcome-overlay { display: none !important; }
       body { background: #FFF; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .sidebar, .topbar, .no-print, .editor-toolbar, .sidebar-overlay, .toast, .loader-overlay, .modal { display: none !important; }
       .main-area { margin-left: 0 !important; padding-top: 0 !important; }
@@ -919,8 +1032,8 @@
 </head>
   
  <!-- ==========================================================================
-     [BLOCO 03] ESTRUTURA HTML (LOGIN, MODAIS, SIDEBAR COM LOGO E TOPBAR)
-     ========================================================================== -->
+       [BLOCO 03] ESTRUTURA HTML (LOGIN, BOAS-VINDAS, MODAIS, SIDEBAR E TOPBAR)
+       ========================================================================== -->
 <body>
 
   <!-- TELA DE LOGIN -->
@@ -950,6 +1063,9 @@
     </div>
   </div>
 
+  <!-- ABERTURA DE BOAS-VINDAS (APÓS LOGIN) -->
+  <div id="modal-boas-vindas" class="welcome-overlay hidden" onclick="fecharBoasVindas()"></div>
+
   <!-- MODAL: TROCA OBRIGATÓRIA DE SENHA -->
   <div id="modal-troca-senha" class="modal hidden">
     <div class="modal-content">
@@ -968,6 +1084,11 @@
   <!-- MODAL GENÉRICO (DETALHES DE EVENTO NO CALENDÁRIO) -->
   <div id="modal-detalhe-evento" class="modal hidden" onclick="if(event.target===this) fecharModalEvento()">
     <div class="modal-content" id="modal-detalhe-corpo"></div>
+  </div>
+
+  <!-- MODAL: CRIAR NOVO EVENTO A PARTIR DO CLIQUE NO CALENDÁRIO -->
+  <div id="modal-novo-evento-cal" class="modal hidden" onclick="if(event.target===this) fecharPopupNovoEventoCal()">
+    <div class="modal-content" id="modal-novo-evento-corpo"></div>
   </div>
 
   <!-- SHELL PRINCIPAL -->
@@ -1003,22 +1124,15 @@
         </div>
 
         <div class="topbar-right">
-          <!-- BOTÃO DE NOTIFICAÇÕES PUSH NO CELULAR -->
           <button id="btn-push-ativar" class="btn btn-accent btn-sm" onclick="ativarNotificacoesPushUI()" title="Receber avisos de shows e comunicados no celular">
             📲 Ativar Alertas
           </button>
-
-          <!-- BOTÃO DE LOGIN GOOGLE CALENDAR (EXCLUSIVO MASTER) -->
           <button id="btn-master-gcal" class="btn btn-outline btn-sm hidden" onclick="conectarGoogleCalendarMaster()" title="Logar na conta Google do Master para sincronizar eventos">
             📆 Conectar Google
           </button>
-
-          <!-- BOTÃO DE ATUALIZAÇÃO MANUAL -->
           <button class="btn btn-outline btn-sm" onclick="forcarAtualizacaoTela()" title="Recarregar dados direto da planilha">
             🔄 Atualizar
           </button>
-
-          <!-- ÍCONE DE NOTIFICAÇÕES -->
           <div class="notif-wrapper">
             <button class="btn-notif" id="btn-notif" onclick="toggleDropdownNotif()" aria-label="Notificações" title="Notificações">
               🔔
@@ -1044,7 +1158,6 @@
     <span>Carregando...</span>
   </div>
   <div id="toast" class="toast hidden"></div>
-
   <script>
 
     // Bloqueia zoom por pinça e duplo toque sem impedir o scroll vertical
@@ -1063,7 +1176,7 @@
       }, { passive: false });
     })();
     
-  /* ========================================================================
+    /* ========================================================================
      * [BLOCO 04] CONFIGURAÇÃO DA API, CACHE INSTANTÂNEO E CABEÇALHO A4
      * ======================================================================== */
 
@@ -1095,9 +1208,13 @@
       enviarComunicado: ['comunicados'],
       deletarComunicado: ['comunicados'],
       salvarMesaSomCompleta: ['som_'],
+      uploadCenaMesaSom: ['som_'],
       salvarCanalSom: ['som_'],
       salvarRetornoSom: ['som_'],
       salvarMapaLuz: ['luz_'],
+      salvarCenaMesaLuz: ['luz_'],
+      uploadCenaMesaLuz: ['luz_'],
+      deletarCenaMesaLuz: ['luz_'],
       cadastrarUsuario: ['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos'],
       alternarStatusUsuario: ['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos'],
       salvarConfig: []
@@ -1123,11 +1240,17 @@
       reuniaoRotaAtual: null,
       mesaSomAtual: 'PreSonus StudioLive 32R',
       mesasSomLista: [],
+      mesasSomInfo: [],
+      cenaSomAtual: null,
+      somMesaAnexoPendente: '',
       canaisSom: [],
       retornosSom: [],
       luzItens: [],
       luzSelecionadoId: null,
       luzEventoId: '',
+      cenasLuzLista: [],
+      cenaLuzSelecionadaId: '',
+      luzCenaAnexoPendente: '',
       notificacoes: [],
       gcalAccessToken: sessionStorage.getItem('master_gcal_token') || '',
       gcalTokenExp: Number(sessionStorage.getItem('master_gcal_exp') || 0)
@@ -1174,6 +1297,7 @@
         case 'listarComunicados': return 'comunicados';
         case 'listarMesasSom': return 'som_' + (data.nomeMesa || '__PADRAO__');
         case 'carregarMapaLuz': return 'luz_' + (data.idEvento || '');
+        case 'listarCenasLuz': return 'luz_cenas_' + (data.idEvento || '__TODAS__');
         default: return '';
       }
     }
@@ -1332,8 +1456,11 @@
 
     
     /* ========================================================================
-     * [BLOCO 05] AUTENTICAÇÃO, SESSÃO PERSISTENTE E BLOQUEIO DE ZOOM GESTUAL
+     * [BLOCO 05] AUTENTICAÇÃO, BOAS-VINDAS COM ZOOM DO LOGO E SESSÃO PERSISTENTE
      * ======================================================================== */
+
+    let _welcomeTimerAuto = null;
+    let _welcomeTimerRemove = null;
 
     (function bloquearZoomGestual() {
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
@@ -1349,6 +1476,62 @@
         ultimoToque = agora;
       }, { passive: false });
     })();
+
+    function formatarFuncaoUsuarioBoasVindas(usuario) {
+      if (!usuario) return '';
+      const mapaPerfis = {
+        master: 'Produtor Master',
+        produtor_evento: 'Produtor de Evento',
+        produtor_musical: 'Produtor Musical',
+        tecnico_som: 'Técnico de Som',
+        tecnico_luz: 'Técnico de Iluminação',
+        roadie: 'Roadie / Staff',
+        musico: 'Músico'
+      };
+      const base = mapaPerfis[String(usuario.Perfil || '').trim()] || String(usuario.Perfil || '').replace(/_/g, ' ');
+      const inst = String(usuario.Instrumento || '').trim();
+      if (usuario.Perfil === 'musico' && inst) {
+        return `${base} • ${inst}`;
+      }
+      return base;
+    }
+
+    function mostrarBoasVindas(usuario) {
+      const overlay = document.getElementById('modal-boas-vindas');
+      if (!overlay || !usuario) return;
+
+      clearTimeout(_welcomeTimerAuto);
+      clearTimeout(_welcomeTimerRemove);
+
+      const nome = String(usuario.Nome || 'Integrante').trim();
+      const funcao = formatarFuncaoUsuarioBoasVindas(usuario);
+
+      overlay.classList.remove('hidden', 'welcome-exit');
+      overlay.innerHTML = `
+        <div class="welcome-logo-box">
+          <img src="${LOGO_BANDA_URL}" alt="${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}" />
+        </div>
+        <div class="welcome-saudacao">Bem-vindo(a)</div>
+        <div class="welcome-nome">${esc(nome)}</div>
+        <div class="welcome-funcao">${esc(funcao)}</div>
+        <div class="welcome-dica">Toque na tela para entrar agora</div>
+      `;
+
+      _welcomeTimerAuto = setTimeout(fecharBoasVindas, 2800);
+    }
+
+    function fecharBoasVindas() {
+      const overlay = document.getElementById('modal-boas-vindas');
+      if (!overlay || overlay.classList.contains('hidden')) return;
+      clearTimeout(_welcomeTimerAuto);
+      clearTimeout(_welcomeTimerRemove);
+      overlay.classList.add('welcome-exit');
+      _welcomeTimerRemove = setTimeout(() => {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('welcome-exit');
+        overlay.innerHTML = '';
+      }, 450);
+    }
 
     document.getElementById('login-cpf').addEventListener('input', e => aplicarMascaraCPF(e.target));
 
@@ -1375,7 +1558,8 @@
       sessionStorage.setItem('banda_token', res.token);
 
       iniciarApp(res.bootstrap);
-      vincularUsuarioPush(res.usuario);
+      mostrarBoasVindas(res.usuario);
+      if (typeof vincularUsuarioPush === 'function') vincularUsuarioPush(res.usuario);
       if (res.trocaObrigatoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
     });
 
@@ -1403,14 +1587,24 @@
       STATE.token = '';
       STATE.usuario = null;
       _loaderAtivos = 0;
+      clearTimeout(_welcomeTimerAuto);
+      clearTimeout(_welcomeTimerRemove);
+      const welcome = document.getElementById('modal-boas-vindas');
+      if (welcome) {
+        welcome.classList.add('hidden');
+        welcome.classList.remove('welcome-exit');
+        welcome.innerHTML = '';
+      }
       document.getElementById('loader').classList.add('hidden');
       invalidarCacheFront();
       localStorage.removeItem('banda_token');
       localStorage.removeItem('banda_ultima_acao');
       sessionStorage.removeItem('banda_token');
-      desvincularUsuarioPush();
+      if (typeof desvincularUsuarioPush === 'function') desvincularUsuarioPush();
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('modal-troca-senha').classList.add('hidden');
+      document.getElementById('modal-detalhe-evento').classList.add('hidden');
+      document.getElementById('modal-novo-evento-cal').classList.add('hidden');
       document.getElementById('view-login').classList.remove('hidden');
       if (msg) toast(msg);
     }
@@ -1425,7 +1619,7 @@
         STATE.usuario = res.usuario;
         STATE.config = res.config || {};
         iniciarApp(res.bootstrap);
-        vincularUsuarioPush(res.usuario);
+        if (typeof vincularUsuarioPush === 'function') vincularUsuarioPush(res.usuario);
         if (STATE.usuario.SenhaProvisoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
       } else {
         encerrarSessaoLocal();
@@ -1819,11 +2013,8 @@
       const versao = obterVersaoApp();
       const el = document.getElementById('app-version-display');
       if (el) el.textContent = 'Versão ' + versao;
-      // Versão removida do título da aba do navegador
       document.title = STATE.config.NOME_BANDA || 'Banda Reprise';
     }
-
-    /* ---------- Helpers globais de confirmação "Visto" ---------- */
 
     function obterRegistroVistoUsuario(tipo, idItem) {
       if (!STATE.usuario) return null;
@@ -1952,6 +2143,7 @@
       const lista = [];
       const hoje = toISODataLocal(new Date());
       const meuId = STATE.usuario ? String(STATE.usuario.ID || '') : '';
+      const ehMaster = STATE.usuario && STATE.usuario.Perfil === 'master';
 
       // 1) Meus pagamentos individuais e comprovantes
       (STATE.pagamentos || [])
@@ -1971,11 +2163,27 @@
           });
         });
 
-      // 2) Próximos shows
+      // 2) Próximos shows da banda e eventos adicionados por usuários
       (STATE.eventos || [])
         .filter(ev => ev.Data >= hoje && String(ev.Status || '').toLowerCase() !== 'cancelado')
-        .slice(0, 10)
+        .slice(0, 12)
         .forEach(ev => {
+          if (ev.Eh_Evento_Usuario) {
+            if (ehMaster) {
+              const nid = 'USR_EVT_' + ev.ID_Evento;
+              lista.push({
+                id: nid,
+                tipo: 'agenda',
+                vistoTipo: '',
+                vistoId: '',
+                titulo: `📝 Evento de ${ev.Autor_Nome}: ${ev.Local}`,
+                detalhe: `${ev.Cidade} • ${formatarDataBR(ev.Data)} (na sua agenda)`,
+                lida: lidas.includes(nid)
+              });
+            }
+            return;
+          }
+
           const nid = 'EVT_' + ev.ID_Evento + '_' + ev.Data;
           const visto = jaDeuVisto('EVENTO', ev.ID_Evento);
           lista.push({
@@ -2024,25 +2232,6 @@
         });
       });
 
-      // 5) Sugestões pendentes (exclusivo Master)
-      if (STATE.usuario && STATE.usuario.Perfil === 'master') {
-        (STATE.eventosSugeridos || [])
-          .filter(s => s.Status === 'Pendente')
-          .slice(0, 8)
-          .forEach(s => {
-            const nid = 'SUG_' + s.ID_Sugestao;
-            lista.push({
-              id: nid,
-              tipo: 'agenda',
-              vistoTipo: '',
-              vistoId: '',
-              titulo: `📝 Evento enviado por ${s.Autor_Nome}`,
-              detalhe: `${s.Local} (${s.Cidade}) • ${formatarDataBR(s.Data)}`,
-              lida: lidas.includes(nid)
-            });
-          });
-      }
-
       STATE.notificacoes = lista;
       atualizarSinoNotificacoes();
     }
@@ -2061,7 +2250,7 @@
       document.getElementById('view-login').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
       document.getElementById('user-nome').textContent = STATE.usuario.Nome;
-      document.getElementById('user-perfil').textContent = STATE.usuario.Perfil.replace(/_/g, ' ');
+      document.getElementById('user-perfil').textContent = formatarFuncaoUsuarioBoasVindas(STATE.usuario);
 
       const elBanda = document.getElementById('sidebar-banda');
       if (elBanda && STATE.config.NOME_BANDA) {
@@ -2198,11 +2387,11 @@
     }
     
     /* ========================================================================
-     * [BLOCO 09] AGENDA — PARTICIPANTES, SUGESTÕES (SÓ MASTER VÊ) E FILTROS
+     * [BLOCO 09] AGENDA — POPUP NO CALENDÁRIO, SEM FILTRO P/ USUÁRIOS E FORM ABAIXO
      * ======================================================================== */
 
-    function renderizarCheckboxesParticipantesEvento(selecionados = []) {
-      const box = document.getElementById('ev-participantes-grid');
+    function renderizarCheckboxesParticipantesEvento(selecionados = [], containerId = 'ev-participantes-grid', chkClass = 'chk-ev-participante') {
+      const box = document.getElementById(containerId);
       if (!box) return;
 
       const marcados = new Set((selecionados || []).map(String));
@@ -2219,38 +2408,32 @@
         const rotulo = u.Instrumento ? `${u.Nome} (${u.Instrumento})` : u.Nome;
         return `
           <label class="evt-part-item" title="${esc(rotulo)}">
-            <input type="checkbox" class="chk-ev-participante" value="${esc(id)}" ${checked} />
+            <input type="checkbox" class="${esc(chkClass)}" value="${esc(id)}" ${checked} />
             <span>${esc(rotulo)}</span>
           </label>
         `;
       }).join('');
     }
 
-    function marcarTodosParticipantesEvento(marcar) {
-      document.querySelectorAll('.chk-ev-participante').forEach(chk => {
+    function marcarTodosParticipantesEvento(marcar, chkClass = 'chk-ev-participante') {
+      document.querySelectorAll('.' + chkClass).forEach(chk => {
         chk.checked = Boolean(marcar);
       });
     }
 
-    function obterParticipantesEventoSelecionados() {
-      return Array.from(document.querySelectorAll('.chk-ev-participante:checked'))
+    function obterParticipantesEventoSelecionados(chkClass = 'chk-ev-participante') {
+      return Array.from(document.querySelectorAll('.' + chkClass + ':checked'))
         .map(chk => String(chk.value || '').trim())
         .filter(Boolean);
     }
 
-    function renderCardSugestoesMaster() {
-      const lista = Array.isArray(STATE.eventosSugeridos) ? STATE.eventosSugeridos : [];
-      const badgeStatus = st => {
-        if (st === 'Aprovado') return 'badge-ok';
-        if (st === 'Arquivado') return 'badge-off';
-        return 'badge-lock';
-      };
-
+    function renderCardEventosUsuariosMaster() {
+      const lista = (STATE.eventos || []).filter(e => e.Eh_Evento_Usuario);
       return `
         <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
-          <h3>🔒 Eventos Enviados pelos Usuários (Exclusivo Produtor Master) — ${lista.length}</h3>
+          <h3>🔒 Eventos Adicionados pelos Usuários (Já na Sua Agenda) — ${lista.length}</h3>
           <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-            Somente o Produtor Master visualiza os eventos enviados pelos músicos/equipe.
+            Esses eventos entram <strong>automaticamente</strong> na sua agenda sem necessidade de aprovação e não aparecem para outros músicos.
           </p>
           ${lista.length ? lista.map(s => `
             <div class="card" style="background:#FAFCFF; margin-bottom:10px; border:1px solid var(--cor-borda);">
@@ -2258,22 +2441,43 @@
                 <div style="min-width:0; flex:1;">
                   <div class="actions-row" style="margin-bottom:6px;">
                     <span class="badge">${formatarDataBR(s.Data)}</span>
-                    <span class="badge ${badgeStatus(s.Status)}">${esc(s.Status)}</span>
+                    <span class="badge badge-ok">Automático</span>
                   </div>
                   <h4 style="color:var(--cor-primaria);">${esc(s.Local)} — ${esc(s.Cidade)}</h4>
-                  <p><small>Enviado por <strong>${esc(s.Autor_Nome)}</strong> em ${esc(s.Criado_Em)}</small></p>
-                  <p><small>Endereço: ${esc(s.Endereco || '-')} ${s.CEP ? '(CEP: ' + esc(s.CEP) + ')' : ''} | Início: ${esc(s.Horario_Inicio || '-')}</small></p>
+                  <p><small>Adicionado por <strong>${esc(s.Autor_Nome)}</strong>${s.Criado_Em ? ' em ' + esc(s.Criado_Em) : ''}</small></p>
+                  <p><small>Endereço: ${esc(s.Endereco || '-')} ${s.CEP ? '(CEP: ' + esc(s.CEP) + ')' : ''} | Início: ${esc(s.Horario_Inicio_Evento || '-')}</small></p>
                   ${s.Observacoes ? `<p style="margin-top:4px;"><small><strong>Obs:</strong> ${esc(s.Observacoes)}</small></p>` : ''}
                 </div>
                 <div class="actions-row">
-                  <button type="button" class="btn btn-primary btn-sm" onclick="preencherCadastroComSugestao('${esc(s.ID_Sugestao)}')">Usar no Cadastro</button>
-                  <button type="button" class="btn btn-success btn-sm" onclick="alterarStatusSugestaoUI('${esc(s.ID_Sugestao)}', 'Aprovado')">Aprovar</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="alterarStatusSugestaoUI('${esc(s.ID_Sugestao)}', 'Arquivado')">Arquivar</button>
-                  <button type="button" class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(s.ID_Sugestao)}')">Excluir</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="preencherCadastroComSugestao('${esc(s.ID_Evento)}')">Usar como Show da Banda</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(s.ID_Evento)}')">Excluir</button>
                 </div>
               </div>
             </div>
-          `).join('') : '<p style="color:#64748B;">Nenhum evento enviado pelos usuários até o momento.</p>'}
+          `).join('') : '<p style="color:#64748B;">Nenhum evento adicionado pelos usuários até o momento.</p>'}
+        </div>
+      `;
+    }
+
+    function renderBlocoAdicionarEventoUsuario() {
+      return `
+        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
+          <h3>➕ Adicionar Novo Evento</h3>
+          <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+            O evento entra diretamente na sua agenda e aparece <strong>automaticamente na agenda do Produtor Master</strong> (sem aprovação e invisível para outros usuários). Você também pode clicar em qualquer dia no calendário acima.
+          </p>
+          <form id="form-sugestao-evento" class="grid-4">
+            <div class="form-group"><label for="sug-data">Data *</label><input type="date" id="sug-data" required /></div>
+            <div class="form-group"><label for="sug-cidade">Cidade *</label><input type="text" id="sug-cidade" required placeholder="Ex.: Bebedouro" /></div>
+            <div class="form-group"><label for="sug-local">Local *</label><input type="text" id="sug-local" required placeholder="Nome do espaço / festa" /></div>
+            <div class="form-group"><label for="sug-h-ini">Horário de Início</label><input type="time" id="sug-h-ini" /></div>
+            <div class="form-group"><label for="sug-cep">CEP</label><input type="text" id="sug-cep" placeholder="00000-000" /></div>
+            <div class="form-group"><label for="sug-end">Endereço</label><input type="text" id="sug-end" placeholder="Rua / Av." /></div>
+            <div class="form-group"><label for="sug-obs">Observações</label><input type="text" id="sug-obs" placeholder="Contato, detalhes do evento..." /></div>
+            <div class="form-group" style="display:flex; align-items:flex-end;">
+              <button type="submit" class="btn btn-primary btn-block">➕ Adicionar na Agenda</button>
+            </div>
+          </form>
         </div>
       `;
     }
@@ -2295,42 +2499,33 @@
       if (vRes && vRes.ok) STATE.vistos = vRes.vistos || [];
 
       document.getElementById('main-content').innerHTML = `
+        ${podeEditar ? `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
             <h3 style="margin:0;">Filtros da Agenda</h3>
             ${isMaster ? `<button class="btn btn-outline btn-sm" onclick="conectarGoogleCalendarMaster()">📆 Sincronizar Conta Google (Master)</button>` : ''}
           </div>
-
-          ${!podeEditar ? `
-            <div class="alert alert-info" style="margin-top:0; margin-bottom:12px;">
-              ✅ Exibindo somente shows <strong>confirmados</strong> em que você foi selecionado. Clique em <strong>Marcar como Visto</strong> para confirmar leitura ao Produtor Master.
-            </div>
-          ` : ''}
-
           <div class="grid-4">
             <div class="form-group"><label>Mês</label><input type="month" id="flt-mes" /></div>
-            ${podeEditar ? `
             <div class="form-group"><label>Status</label>
               <select id="flt-status">
                 <option value="">Todos</option>
                 <option>Confirmado</option><option>Orçamento</option><option>Cancelado</option>
               </select>
-            </div>` : ''}
+            </div>
             <div class="form-group"><label>Cidade</label><input type="text" id="flt-cidade" placeholder="Digite a cidade" /></div>
-            ${podeEditar ? `
             <div class="form-group" style="display:flex; align-items:center;">
               <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:18px 0 0;">
                 <input type="checkbox" id="flt-meus-confirmados" style="width:auto;" onchange="aplicarFiltrosAgenda()" />
                 <span>Somente meus confirmados</span>
               </label>
-            </div>` : ''}
+            </div>
             <div class="form-group" style="display:flex; align-items:flex-end;">
               <button class="btn btn-primary btn-block" onclick="aplicarFiltrosAgenda()">Filtrar</button>
             </div>
           </div>
         </div>
 
-        ${podeEditar ? `
         <div class="card">
           <h3 id="titulo-form-evento">Cadastrar Novo Show</h3>
           <form id="form-evento" class="grid-4">
@@ -2367,26 +2562,9 @@
             </div>
           </form>
         </div>` : `
-        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
-          <h3>➕ Adicionar Novo Evento (Envio Privado ao Produtor Master)</h3>
-          <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-            Os dados enviados aqui ficam visíveis <strong>apenas para o Produtor Master</strong>, que receberá a notificação para análise.
-          </p>
-          <form id="form-sugestao-evento" class="grid-4">
-            <div class="form-group"><label>Data *</label><input type="date" id="sug-data" required /></div>
-            <div class="form-group"><label>Cidade *</label><input type="text" id="sug-cidade" required placeholder="Ex.: Bebedouro" /></div>
-            <div class="form-group"><label>Local *</label><input type="text" id="sug-local" required placeholder="Nome do espaço / festa" /></div>
-            <div class="form-group"><label>Horário de Início</label><input type="time" id="sug-h-ini" /></div>
-            <div class="form-group"><label>CEP</label><input type="text" id="sug-cep" placeholder="00000-000" /></div>
-            <div class="form-group"><label>Endereço</label><input type="text" id="sug-end" placeholder="Rua / Av." /></div>
-            <div class="form-group"><label>Observações</label><input type="text" id="sug-obs" placeholder="Contato, detalhes do evento..." /></div>
-            <div class="form-group" style="display:flex; align-items:flex-end;">
-              <button type="submit" class="btn btn-primary btn-block">📨 Enviar ao Master</button>
-            </div>
-          </form>
+        <div class="alert alert-info" style="margin-top:0; margin-bottom:16px;">
+          📅 Toque em qualquer dia no calendário para adicionar um evento, ou use o formulário logo abaixo do calendário.
         </div>`}
-
-        ${isMaster ? renderCardSugestoesMaster() : ''}
 
         <!-- CALENDÁRIO MENSAL (DESKTOP) + AGENDA SEMANAL (MOBILE) -->
         <div class="card">
@@ -2399,6 +2577,9 @@
               </div>
               <div class="cal-titulo" id="cal-mes-titulo"></div>
             </div>
+            <p style="font-size:0.8rem; color:var(--cor-texto-suave); margin-bottom:8px;">
+              💡 Clique em qualquer dia do calendário para cadastrar um novo evento.
+            </p>
             <div id="cal-mensal-container"></div>
           </div>
 
@@ -2411,12 +2592,18 @@
               </div>
               <div class="cal-titulo" id="cal-semana-titulo" style="font-size:1rem;"></div>
             </div>
+            <p style="font-size:0.8rem; color:var(--cor-texto-suave); margin-bottom:8px;">
+              💡 Toque em um dia para adicionar um novo evento.
+            </p>
             <div id="cal-semanal-container"></div>
           </div>
         </div>
 
+        ${!podeEditar ? renderBlocoAdicionarEventoUsuario() : ''}
+        ${isMaster ? renderCardEventosUsuariosMaster() : ''}
+
         <div class="card">
-          <h3>${podeEditar ? 'Lista Completa de Shows Filtrados' : 'Meus Shows Confirmados'}</h3>
+          <h3>${podeEditar ? 'Lista Completa de Shows e Eventos' : 'Meus Shows e Eventos'}</h3>
           <div id="lista-agenda-container"></div>
         </div>
       `;
@@ -2454,7 +2641,8 @@
             } else {
               toast(res.mensagem);
             }
-            renderAgenda();
+            invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
+            await renderAgenda();
             verificarNotificacoes(true);
           } else toast(res.erro);
         });
@@ -2474,7 +2662,9 @@
             });
             if (res.ok) {
               toast(res.mensagem);
-              formSug.reset();
+              invalidarCacheFront(['eventos', 'eventosSugeridos']);
+              await renderAgenda();
+              atualizarNotificacoesComCache();
             } else toast(res.erro);
           });
         }
@@ -2483,17 +2673,170 @@
       atualizarVisoesAgenda(eventos, podeEditar);
     }
 
+    async function abrirPopupNovoEventoCal(isoData) {
+      if (!STATE.usuario) return;
+      const modal = document.getElementById('modal-novo-evento-cal');
+      const corpo = document.getElementById('modal-novo-evento-corpo');
+      if (!modal || !corpo) return;
+
+      const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+      const isMaster = STATE.usuario.Perfil === 'master';
+      const dataStr = isoData || toISODataLocal(new Date());
+
+      if (podeEditar) {
+        if (!STATE.usuarios || !STATE.usuarios.length) {
+          const uRes = await api('listarUsuariosAtivos', {}, true);
+          if (uRes && uRes.ok) STATE.usuarios = uRes.usuarios || [];
+        }
+        corpo.classList.add('modal-content-lg');
+        corpo.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+            <h3 style="margin:0; color:var(--cor-primaria);">➕ Novo Show — ${formatarDataBR(dataStr)}</h3>
+            <button type="button" class="btn-icon" onclick="fecharPopupNovoEventoCal()">✕</button>
+          </div>
+          <form id="form-pop-evento">
+            <div class="grid-3">
+              <div class="form-group"><label for="pop-ev-data">Data *</label><input type="date" id="pop-ev-data" value="${esc(dataStr)}" required /></div>
+              <div class="form-group"><label for="pop-ev-cidade">Cidade *</label><input type="text" id="pop-ev-cidade" required placeholder="Ex.: Bebedouro" /></div>
+              <div class="form-group"><label for="pop-ev-local">Local *</label><input type="text" id="pop-ev-local" required placeholder="Nome do espaço" /></div>
+              <div class="form-group"><label for="pop-ev-cep">CEP</label><input type="text" id="pop-ev-cep" placeholder="00000-000" /></div>
+              <div class="form-group"><label for="pop-ev-end">Endereço</label><input type="text" id="pop-ev-end" placeholder="Rua / Av." /></div>
+              <div class="form-group"><label for="pop-ev-status">Status</label>
+                <select id="pop-ev-status"><option>Confirmado</option><option>Orçamento</option><option>Cancelado</option></select>
+              </div>
+              <div class="form-group"><label for="pop-ev-h-ini">Início Evento</label><input type="time" id="pop-ev-h-ini" /></div>
+              <div class="form-group"><label for="pop-ev-h-acu">Show Acústico</label><input type="time" id="pop-ev-h-acu" /></div>
+              <div class="form-group"><label for="pop-ev-h-ban">Show Banda</label><input type="time" id="pop-ev-h-ban" /></div>
+              <div class="form-group"><label for="pop-ev-cache">Cachê Total (R$)</label><input type="number" step="0.01" id="pop-ev-cache" /></div>
+              <div class="form-group" style="grid-column: 1 / -1;"><label for="pop-ev-obs">Observações</label><input type="text" id="pop-ev-obs" placeholder="Detalhes do show..." /></div>
+            </div>
+
+            <div class="evt-part-box" style="margin-top:4px;">
+              <div class="evt-part-toolbar">
+                <label style="font-weight:700; margin:0;">
+                  Participantes do Evento *
+                  <small style="font-weight:400; color:var(--cor-texto-suave);">(apenas os marcados veem e recebem notificação)</small>
+                </label>
+                <div class="actions-row">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="marcarTodosParticipantesEvento(true, 'pop-chk-ev-part')">Marcar todos</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="marcarTodosParticipantesEvento(false, 'pop-chk-ev-part')">Limpar</button>
+                </div>
+              </div>
+              <div id="pop-ev-participantes-grid" class="evt-part-grid"></div>
+            </div>
+
+            <div class="actions-row" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-outline" onclick="fecharPopupNovoEventoCal()">Cancelar</button>
+              <button type="submit" class="btn btn-success">💾 Salvar Show</button>
+            </div>
+          </form>
+        `;
+
+        renderizarCheckboxesParticipantesEvento([], 'pop-ev-participantes-grid', 'pop-chk-ev-part');
+
+        document.getElementById('form-pop-evento').addEventListener('submit', async e => {
+          e.preventDefault();
+          const participantes = obterParticipantesEventoSelecionados('pop-chk-ev-part');
+          if (!participantes.length) {
+            return toast('Selecione pelo menos 1 usuário participante do evento.');
+          }
+          const dados = {
+            Data: document.getElementById('pop-ev-data').value,
+            Cidade: document.getElementById('pop-ev-cidade').value.trim(),
+            Local: document.getElementById('pop-ev-local').value.trim(),
+            CEP: document.getElementById('pop-ev-cep').value.trim(),
+            Endereco: document.getElementById('pop-ev-end').value.trim(),
+            Horario_Inicio_Evento: document.getElementById('pop-ev-h-ini').value,
+            Horario_Show_Acustico: document.getElementById('pop-ev-h-acu').value,
+            Horario_Show_Banda: document.getElementById('pop-ev-h-ban').value,
+            Cache_Total: document.getElementById('pop-ev-cache').value,
+            Status: document.getElementById('pop-ev-status').value,
+            Observacoes: document.getElementById('pop-ev-obs').value.trim(),
+            Participantes_IDs: participantes
+          };
+          const res = await api('criarEvento', dados);
+          if (res.ok) {
+            fecharPopupNovoEventoCal();
+            if (isMaster && STATE.gcalAccessToken && Date.now() < STATE.gcalTokenExp) {
+              await enviarEventoGcalOAuthMaster(dados);
+              toast('Show salvo e sincronizado automaticamente no Google Calendar do Master!');
+            } else {
+              toast(res.mensagem);
+            }
+            invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
+            await renderAgenda();
+            verificarNotificacoes(true);
+          } else toast(res.erro);
+        });
+      } else {
+        corpo.classList.remove('modal-content-lg');
+        corpo.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <h3 style="margin:0; color:var(--cor-primaria);">➕ Adicionar Evento — ${formatarDataBR(dataStr)}</h3>
+            <button type="button" class="btn-icon" onclick="fecharPopupNovoEventoCal()">✕</button>
+          </div>
+          <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+            Este evento ficará salvo na sua agenda e aparecerá <strong>automaticamente na agenda do Produtor Master</strong> (sem aprovação e invisível para outros músicos).
+          </p>
+          <form id="form-pop-sugestao">
+            <div class="grid-2">
+              <div class="form-group"><label for="pop-sug-data">Data *</label><input type="date" id="pop-sug-data" value="${esc(dataStr)}" required /></div>
+              <div class="form-group"><label for="pop-sug-h-ini">Horário de Início</label><input type="time" id="pop-sug-h-ini" /></div>
+              <div class="form-group"><label for="pop-sug-cidade">Cidade *</label><input type="text" id="pop-sug-cidade" required placeholder="Ex.: Bebedouro" /></div>
+              <div class="form-group"><label for="pop-sug-local">Local *</label><input type="text" id="pop-sug-local" required placeholder="Nome do espaço / festa" /></div>
+              <div class="form-group"><label for="pop-sug-cep">CEP</label><input type="text" id="pop-sug-cep" placeholder="00000-000" /></div>
+              <div class="form-group"><label for="pop-sug-end">Endereço</label><input type="text" id="pop-sug-end" placeholder="Rua / Av." /></div>
+            </div>
+            <div class="form-group"><label for="pop-sug-obs">Observações</label><textarea id="pop-sug-obs" rows="3" placeholder="Detalhes do evento, contato..."></textarea></div>
+            <div class="actions-row" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-outline" onclick="fecharPopupNovoEventoCal()">Cancelar</button>
+              <button type="submit" class="btn btn-primary">➕ Salvar na Agenda</button>
+            </div>
+          </form>
+        `;
+
+        document.getElementById('form-pop-sugestao').addEventListener('submit', async e => {
+          e.preventDefault();
+          const res = await api('sugerirEvento', {
+            Data: document.getElementById('pop-sug-data').value,
+            Cidade: document.getElementById('pop-sug-cidade').value.trim(),
+            Local: document.getElementById('pop-sug-local').value.trim(),
+            Horario_Inicio: document.getElementById('pop-sug-h-ini').value,
+            CEP: document.getElementById('pop-sug-cep').value.trim(),
+            Endereco: document.getElementById('pop-sug-end').value.trim(),
+            Observacoes: document.getElementById('pop-sug-obs').value.trim()
+          });
+          if (res.ok) {
+            fecharPopupNovoEventoCal();
+            toast(res.mensagem);
+            invalidarCacheFront(['eventos', 'eventosSugeridos']);
+            await renderAgenda();
+            atualizarNotificacoesComCache();
+          } else toast(res.erro);
+        });
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function fecharPopupNovoEventoCal() {
+      const modal = document.getElementById('modal-novo-evento-cal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     function preencherCadastroComSugestao(idSugestao) {
-      const s = (STATE.eventosSugeridos || []).find(item => item.ID_Sugestao === idSugestao);
+      const s = (STATE.eventosSugeridos || []).find(item => item.ID_Sugestao === idSugestao)
+        || (STATE.eventos || []).find(item => item.ID_Evento === idSugestao);
       if (!s) return;
+      fecharModalEvento();
       STATE.editandoEventoId = '';
-      document.getElementById('titulo-form-evento').textContent = 'Novo Show (Baseado em envio de ' + s.Autor_Nome + ')';
+      document.getElementById('titulo-form-evento').textContent = 'Novo Show (Baseado em evento de ' + (s.Autor_Nome || 'Usuário') + ')';
       document.getElementById('ev-data').value = s.Data || '';
       document.getElementById('ev-cidade').value = s.Cidade || '';
       document.getElementById('ev-local').value = s.Local || '';
       document.getElementById('ev-cep').value = s.CEP || '';
       document.getElementById('ev-end').value = s.Endereco || '';
-      document.getElementById('ev-h-ini').value = s.Horario_Inicio || '';
+      document.getElementById('ev-h-ini').value = s.Horario_Inicio || s.Horario_Inicio_Evento || '';
       document.getElementById('ev-obs').value = s.Observacoes || '';
       document.getElementById('btn-salvar-ev').textContent = '+ Salvar Show';
       document.getElementById('btn-cancelar-edicao').classList.add('hidden');
@@ -2506,18 +2849,19 @@
       const res = await api('atualizarStatusSugestao', { idSugestao, status });
       if (res.ok) {
         toast(res.mensagem);
-        invalidarCacheFront(['eventosSugeridos']);
+        invalidarCacheFront(['eventos', 'eventosSugeridos']);
         await renderAgenda();
         atualizarNotificacoesComCache();
       } else toast(res.erro);
     }
 
     async function excluirSugestaoUI(idSugestao) {
-      if (!confirm('Deseja excluir esta solicitação de evento?')) return;
+      if (!confirm('Confirma a exclusão deste evento da agenda?')) return;
       const res = await api('deletarSugestaoEvento', { idSugestao });
       if (res.ok) {
+        fecharModalEvento();
         toast(res.mensagem);
-        invalidarCacheFront(['eventosSugeridos']);
+        invalidarCacheFront(['eventos', 'eventosSugeridos']);
         await renderAgenda();
         atualizarNotificacoesComCache();
       } else toast(res.erro);
@@ -2525,23 +2869,24 @@
 
     async function aplicarFiltrosAgenda() {
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
-      const mes = document.getElementById('flt-mes').value;
+      if (!podeEditar) return;
+      const mes = document.getElementById('flt-mes')?.value || '';
       if (mes) {
         const [y, m] = mes.split('-').map(Number);
         STATE.calMesRef = new Date(y, m - 1, 1);
       }
       const filtros = {
         mes,
-        status: podeEditar ? (document.getElementById('flt-status')?.value || '') : 'Confirmado',
-        cidade: document.getElementById('flt-cidade').value,
-        apenasMeusConfirmados: podeEditar ? Boolean(document.getElementById('flt-meus-confirmados')?.checked) : true
+        status: document.getElementById('flt-status')?.value || '',
+        cidade: document.getElementById('flt-cidade')?.value || '',
+        apenasMeusConfirmados: Boolean(document.getElementById('flt-meus-confirmados')?.checked)
       };
       const eventos = await carregarEventosCache(filtros, true);
       atualizarVisoesAgenda(eventos, podeEditar);
     }
     
     /* ========================================================================
-     * [BLOCO 10] AGENDA — CALENDÁRIOS, MODAL E LISTA (COM VISTO DO EVENTO)
+     * [BLOCO 10] AGENDA — CALENDÁRIOS CLICÁVEIS, MODAL E LISTA
      * ======================================================================== */
 
     function atualizarVisoesAgenda(eventos, podeEditar) {
@@ -2582,6 +2927,7 @@
       const inicioGrade = new Date(ano, mes, 1 - primeiroDia.getDay());
       const totalCelulas = Math.ceil((primeiroDia.getDay() + ultimoDia.getDate()) / 7) * 7;
       const hojeISO = toISODataLocal(new Date());
+      const isMaster = STATE.usuario && STATE.usuario.Perfil === 'master';
 
       const mapaEventos = {};
       (eventos || []).forEach(ev => {
@@ -2600,17 +2946,22 @@
         const evsDia = mapaEventos[iso] || [];
 
         html += `
-          <div class="cal-cell ${fora ? 'fora-mes' : ''} ${ehHoje ? 'hoje' : ''}">
+          <div class="cal-cell ${fora ? 'fora-mes' : ''} ${ehHoje ? 'hoje' : ''}" onclick="abrirPopupNovoEventoCal('${iso}')" title="Clique para adicionar evento em ${formatarDataBR(iso)}">
             <div class="cal-dia-num">
-              <span>${d.getDate()}</span>
-              ${ehHoje ? '<small style="color:var(--cor-secundaria);">Hoje</small>' : ''}
+              <span>${d.getDate()} ${ehHoje ? '<small style="color:var(--cor-secundaria); margin-left:2px;">Hoje</small>' : ''}</span>
+              <span class="cal-dia-add">+</span>
             </div>
             ${evsDia.map(ev => {
-              const cls = String(ev.Status || '').toLowerCase() === 'cancelado'
-                ? 'cancelado'
-                : (String(ev.Status || '').toLowerCase().indexOf('orç') !== -1 ? 'orcamento' : '');
-              return `<button type="button" class="cal-pill ${cls}" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">
-                <strong>${esc(ev.Horario_Show_Banda || ev.Horario_Inicio_Evento || '')}</strong> ${esc(ev.Local)}
+              let cls = '';
+              if (ev.Eh_Evento_Usuario) cls = 'usuario-privado';
+              else if (String(ev.Status || '').toLowerCase() === 'cancelado') cls = 'cancelado';
+              else if (String(ev.Status || '').toLowerCase().indexOf('orç') !== -1) cls = 'orcamento';
+
+              const prefixo = ev.Eh_Evento_Usuario
+                ? (isMaster ? `📝 ${esc(ev.Autor_Nome)}: ` : '📝 ')
+                : `<strong>${esc(ev.Horario_Show_Banda || ev.Horario_Inicio_Evento || '')}</strong> `;
+              return `<button type="button" class="cal-pill ${cls}" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
+                ${prefixo}${esc(ev.Local)}
               </button>`;
             }).join('')}
           </div>
@@ -2631,6 +2982,7 @@
       tituloEl.textContent = `${formatarDataBR(toISODataLocal(inicioSem))} a ${formatarDataBR(toISODataLocal(fimSem))}`;
 
       const hojeISO = toISODataLocal(new Date());
+      const isMaster = STATE.usuario && STATE.usuario.Perfil === 'master';
       let html = '';
 
       for (let i = 0; i < 7; i++) {
@@ -2640,23 +2992,28 @@
         const nomeDia = d.toLocaleDateString('pt-BR', { weekday: 'long' });
 
         html += `
-          <div class="semana-dia-card ${iso === hojeISO ? 'hoje' : ''}">
+          <div class="semana-dia-card ${iso === hojeISO ? 'hoje' : ''}" onclick="abrirPopupNovoEventoCal('${iso}')">
             <div class="semana-dia-header">
               <span>${esc(nomeDia)}</span>
-              <span class="badge">${formatarDataBR(iso)}</span>
+              <span style="display:inline-flex; align-items:center; gap:6px;">
+                <span class="semana-add-hint">+ Evento</span>
+                <span class="badge">${formatarDataBR(iso)}</span>
+              </span>
             </div>
             ${evsDia.length
               ? evsDia.map(ev => `
-                  <div style="padding:8px; background:#F8FAFC; border-radius:6px; margin-bottom:6px; border-left:3px solid var(--reprise-logo-ini); cursor:pointer;" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">
-                    <strong>${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
-                    ${ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : ''}
-                    ${jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
+                  <div style="padding:8px; background:${ev.Eh_Evento_Usuario ? '#F7EEFC' : '#F8FAFC'}; border-radius:6px; margin-bottom:6px; border-left:3px solid ${ev.Eh_Evento_Usuario ? 'var(--reprise-logo-ini)' : 'var(--cor-primaria)'}; cursor:pointer;" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
+                    <strong>${ev.Eh_Evento_Usuario ? '📝 ' : ''}${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
+                    ${ev.Eh_Evento_Usuario
+                      ? `<span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? esc(ev.Autor_Nome) : 'Meu Evento'}</span>`
+                      : (ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : '')}
+                    ${!ev.Eh_Evento_Usuario && jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
                     <div style="font-size:0.83rem; color:#475569;">
-                      ${ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}
+                      ${!ev.Eh_Evento_Usuario && ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')}${ev.Eh_Evento_Usuario ? '' : ` | Banda: ${esc(ev.Horario_Show_Banda || '-')}`}
                     </div>
                   </div>
                 `).join('')
-              : '<small style="color:#94A3B8;">Sem eventos neste dia.</small>'}
+              : '<small style="color:#94A3B8;">Toque para adicionar um evento neste dia.</small>'}
           </div>
         `;
       }
@@ -2667,6 +3024,33 @@
       const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
       if (!ev) return;
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+      const isMaster = STATE.usuario.Perfil === 'master';
+      const ehAutor = STATE.usuario && String(ev.Autor_ID || '') === String(STATE.usuario.ID || '');
+
+      if (ev.Eh_Evento_Usuario) {
+        document.getElementById('modal-detalhe-corpo').innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div class="actions-row">
+              <span class="badge">${formatarDataBR(ev.Data)}</span>
+              <span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? 'Adicionado por ' + esc(ev.Autor_Nome) : '🔒 Meu Evento (Visível só para você e Master)'}</span>
+            </div>
+            <button class="btn-icon" onclick="fecharModalEvento()">✕</button>
+          </div>
+          <h3 style="margin-bottom:6px; color:var(--cor-primaria);">${esc(ev.Local)}</h3>
+          <p style="margin-bottom:8px;">📍 <strong>${esc(ev.Cidade)}</strong> ${ev.Endereco ? '— ' + esc(ev.Endereco) : ''} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</p>
+          <p><strong>Início Previsto:</strong> ${esc(ev.Horario_Inicio_Evento || '-')}</p>
+          ${ev.Observacoes ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(ev.Observacoes)}</p>` : ''}
+          ${ev.Criado_Em ? `<p style="margin-top:6px; font-size:0.82rem; color:var(--cor-texto-suave);">Registrado em ${esc(ev.Criado_Em)}.</p>` : ''}
+          <div class="actions-row" style="margin-top:16px;">
+            <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
+            ${isMaster ? `<button class="btn btn-success btn-sm" onclick="preencherCadastroComSugestao('${esc(ev.ID_Evento)}')">Usar como Show da Banda</button>` : ''}
+            ${(isMaster || ehAutor) ? `<button class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
+          </div>
+        `;
+        document.getElementById('modal-detalhe-evento').classList.remove('hidden');
+        return;
+      }
+
       document.getElementById('modal-detalhe-corpo').innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <div class="actions-row">
@@ -2705,41 +3089,78 @@
     function desenharListaAgenda(eventos, podeEditar) {
       const c = document.getElementById('lista-agenda-container');
       if (!c) return;
-      if (!eventos.length) {
+
+      // Remove eventos particulares dos usuários da "Lista Completa de Shows e Eventos" (gestores/Master).
+      // Eles permanecem no calendário e, para o Master, no card "Eventos Adicionados pelos Usuários".
+      const eventosLista = podeEditar
+        ? (eventos || []).filter(ev => !ev.Eh_Evento_Usuario)
+        : (eventos || []);
+
+      if (!eventosLista.length) {
         c.innerHTML = podeEditar
-          ? '<p>Nenhum evento encontrado com os filtros aplicados.</p>'
-          : '<p>Nenhum show confirmado com a sua participação até o momento.</p>';
+          ? '<p>Nenhum show encontrado com os filtros aplicados.</p>'
+          : '<p>Nenhum show ou evento na sua agenda até o momento.</p>';
         return;
       }
-      c.innerHTML = eventos.map(ev => `
-        <div class="card" style="background:#F8FAFC;">
-          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-            <div style="min-width:0; flex:1;">
-              <div class="actions-row" style="margin-bottom:4px;">
-                <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
-                ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')} • Saída ${esc(ev.Minha_Saida || '-')}</span>` : ''}
+
+      const isMaster = STATE.usuario.Perfil === 'master';
+
+      c.innerHTML = eventosLista.map(ev => {
+        if (ev.Eh_Evento_Usuario) {
+          const ehAutor = STATE.usuario && String(ev.Autor_ID || '') === String(STATE.usuario.ID || '');
+          return `
+            <div class="card" style="background:#FAF5FC; border-left:4px solid var(--reprise-logo-ini);">
+              <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                <div style="min-width:0; flex:1;">
+                  <div class="actions-row" style="margin-bottom:4px;">
+                    <span class="badge">${formatarDataBR(ev.Data)}</span>
+                    <span class="badge" style="background:#EFE4FA; color:#520488;">📝 ${isMaster ? 'Adicionado por ' + esc(ev.Autor_Nome) : 'Meu Evento (só você e Master)'}</span>
+                  </div>
+                  <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
+                  <p><small>${esc(ev.Endereco || '')} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
+                  <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')}</small></p>
+                  ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
+                </div>
+                <div class="actions-row">
+                  <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
+                  ${isMaster ? `<button class="btn btn-success btn-sm" onclick="preencherCadastroComSugestao('${esc(ev.ID_Evento)}')">Usar como Show</button>` : ''}
+                  ${(isMaster || ehAutor) ? `<button class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
+                </div>
               </div>
-              <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
-              <p><small>${esc(ev.Endereco)} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
-              <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
-              ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
             </div>
-            <div class="actions-row">
-              ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'agenda')}
-              <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
-              <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
-              ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
-              ${podeEditar ? `<button class="btn btn-danger btn-sm" onclick="excluirEvento('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
+          `;
+        }
+
+        return `
+          <div class="card" style="background:#F8FAFC;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <div style="min-width:0; flex:1;">
+                <div class="actions-row" style="margin-bottom:4px;">
+                  <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
+                  ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')} • Saída ${esc(ev.Minha_Saida || '-')}</span>` : ''}
+                </div>
+                <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
+                <p><small>${esc(ev.Endereco)} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
+                <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
+                ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
+              </div>
+              <div class="actions-row">
+                ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'agenda')}
+                <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
+                <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
+                ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
+                ${podeEditar ? `<button class="btn btn-danger btn-sm" onclick="excluirEvento('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
+              </div>
             </div>
+            ${renderResumoVistosMaster('EVENTO', ev.ID_Evento)}
           </div>
-          ${renderResumoVistosMaster('EVENTO', ev.ID_Evento)}
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function editarEventoUI(idEvento) {
       const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
-      if (!ev) return;
+      if (!ev || ev.Eh_Evento_Usuario) return;
       STATE.editandoEventoId = ev.ID_Evento;
       document.getElementById('titulo-form-evento').textContent = 'Editando Show: ' + ev.Local;
       document.getElementById('ev-data').value = ev.Data;
@@ -2762,8 +3183,11 @@
     async function excluirEvento(idEvento) {
       if (!confirm('Confirma a exclusão definitiva deste show?')) return;
       const res = await api('deletarEvento', { idEvento });
-      if (res.ok) { toast(res.mensagem); renderAgenda(); }
-      else toast(res.erro);
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
+        await renderAgenda();
+      } else toast(res.erro);
     }
 
 /* ========================================================================
@@ -4548,38 +4972,97 @@
     }
 
     /* ========================================================================
-     * [BLOCO 17] MAPA DE SOM (DROPDOWN DE MESAS SALVAS + IMPRESSÃO A4)
+     * [BLOCO 17] MAPA DE SOM (MESAS + UPLOAD DE CENA AGORA OU POSTERIORMENTE)
      * ======================================================================== */
 
-    async function renderMapaSom(nomeMesaSelecionada) {
-      const res = await api('listarMesasSom', { nomeMesa: nomeMesaSelecionada || '' });
+    async function renderMapaSom(nomeMesaSelecionada, forcarBusca = false) {
+      const res = await api('listarMesasSom', { nomeMesa: nomeMesaSelecionada || '' }, false, forcarBusca);
       if (!res.ok) return toast(res.erro);
 
       STATE.mesasSomLista = res.mesas || ['PreSonus StudioLive 32R'];
+      STATE.mesasSomInfo = res.mesasInfo || [];
       STATE.mesaSomAtual = res.mesaAtual || 'PreSonus StudioLive 32R';
+      STATE.cenaSomAtual = res.cenaAtual || null;
       STATE.canaisSom = res.canais || [];
       STATE.retornosSom = res.retornos || [];
 
       const somenteLeitura = STATE.usuario.Perfil === 'roadie';
+      const cenaAtual = STATE.cenaSomAtual || {};
+      const temCenaAtual = Boolean(cenaAtual.Cena_URL);
 
       document.getElementById('main-content').innerHTML = `
         <div class="card no-print">
           <h3>Configuração da Mesa de Som ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
           <div class="grid-3" style="align-items:end;">
             <div class="form-group">
-              <label>Carregar Mesa de Som Salva</label>
+              <label for="som-select-mesa">Carregar Mesa de Som Salva</label>
               <select id="som-select-mesa" onchange="renderMapaSom(this.value)">
-                ${STATE.mesasSomLista.map(m => `<option value="${esc(m)}" ${m === STATE.mesaSomAtual ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+                ${STATE.mesasSomLista.map(m => {
+                  const info = STATE.mesasSomInfo.find(x => x.Nome_Mesa === m);
+                  const marcador = info && info.Cena_URL ? ' ✓' : '';
+                  return `<option value="${esc(m)}" ${m === STATE.mesaSomAtual ? 'selected' : ''}>${esc(m)}${marcador}</option>`;
+                }).join('')}
               </select>
             </div>
             <div class="form-group">
-              <label>Nome da Mesa Utilizada (salvar ou criar nova)</label>
+              <label for="som-nome-mesa">Nome da Mesa (salvar ou criar nova)</label>
               <input id="som-nome-mesa" value="${esc(STATE.mesaSomAtual)}" placeholder="Ex.: PreSonus StudioLive 32R / Behringer X32" ${somenteLeitura ? 'disabled' : ''} />
             </div>
-            <div class="form-group actions-row">
-              ${somenteLeitura ? '' : `<button class="btn btn-success" onclick="salvarMesaCompletaUI()">💾 Salvar Mesa</button>`}
-              <button class="btn btn-accent" onclick="imprimirMapaSomA4()">🖨️ Imprimir A4</button>
+            ${somenteLeitura ? '' : `
+            <div class="form-group">
+              <label for="som-cena-input">Arquivo da Cena (opcional ao salvar)</label>
+              <input type="file" id="som-cena-input" />
+            </div>`}
+          </div>
+
+          <div class="actions-row" style="margin-top:4px;">
+            ${somenteLeitura ? '' : `<button type="button" class="btn btn-success" onclick="salvarMesaCompletaUI()">💾 Salvar Mesa${somenteLeitura ? '' : ' / Cena'}</button>`}
+            <button type="button" class="btn btn-accent" onclick="imprimirMapaSomA4()">🖨️ Imprimir A4</button>
+          </div>
+
+          <div class="alert alert-info" style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>🎛️ Cena da Mesa "${esc(STATE.mesaSomAtual)}":</strong>
+              ${temCenaAtual
+                ? `${esc(cenaAtual.Cena_Nome || 'Arquivo salvo')} ${cenaAtual.Cena_Data ? `(${esc(cenaAtual.Cena_Data)})` : ''}`
+                : 'Nenhuma cena enviada ainda para esta mesa.'}
             </div>
+            <div class="actions-row">
+              ${temCenaAtual ? `<a href="${esc(cenaAtual.Cena_URL)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📥 Abrir / Baixar Cena</a>` : ''}
+              ${somenteLeitura ? '' : `<button type="button" class="btn btn-outline btn-sm" data-mesa="${esc(STATE.mesaSomAtual)}" onclick="abrirSeletorCenaSomEl(this)">⬆️ ${temCenaAtual ? 'Trocar Cena' : 'Subir Cena Agora'}</button>`}
+            </div>
+          </div>
+        </div>
+
+        <div class="card no-print">
+          <h3>Mesas de Som Cadastradas e Cenas (${STATE.mesasSomInfo.length})</h3>
+          <input type="file" id="som-cena-avulsa-input" class="hidden" onchange="processarUploadCenaSomAvulsa(this)" />
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Mesa de Som</th><th>Cena Salva</th><th>Enviada em</th><th>Ações</th></tr>
+              </thead>
+              <tbody>
+                ${STATE.mesasSomInfo.map(m => `
+                  <tr>
+                    <td><strong>${esc(m.Nome_Mesa)}</strong></td>
+                    <td>
+                      ${m.Cena_URL
+                        ? `<span class="badge badge-ok">${esc(m.Cena_Nome || 'Cena anexada')}</span>`
+                        : '<span class="badge badge-lock">Sem cena</span>'}
+                    </td>
+                    <td><small>${esc(m.Cena_Data || '-')}</small></td>
+                    <td>
+                      <div class="actions-row">
+                        <button type="button" class="btn btn-outline btn-sm" data-mesa="${esc(m.Nome_Mesa)}" onclick="renderMapaSom(this.dataset.mesa)">Abrir Mesa</button>
+                        ${m.Cena_URL ? `<a href="${esc(m.Cena_URL)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📥 Baixar</a>` : ''}
+                        ${somenteLeitura ? '' : `<button type="button" class="btn btn-success btn-sm" data-mesa="${esc(m.Nome_Mesa)}" onclick="abrirSeletorCenaSomEl(this)">⬆️ ${m.Cena_URL ? 'Trocar' : 'Subir'} Cena</button>`}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="4">Nenhuma mesa cadastrada.</td></tr>'}
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -4649,9 +5132,58 @@
 
     async function salvarMesaCompletaUI() {
       const dados = coletarMesaSomDOM();
+      const inp = document.getElementById('som-cena-input');
+      const file = inp && inp.files ? inp.files[0] : null;
+      if (file) {
+        if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado para arquivo de cena: até 15 MB.');
+        try {
+          dados.cenaBase64 = await lerArquivoBase64_(file);
+          dados.cenaNome = file.name;
+          dados.cenaMimeType = file.type || 'application/octet-stream';
+        } catch (err) {
+          return toast(err.message);
+        }
+      }
+
       const res = await api('salvarMesaSomCompleta', dados);
-      if (res.ok) { toast(res.mensagem); renderMapaSom(dados.nomeMesa); }
-      else toast(res.erro);
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['som_']);
+        await renderMapaSom(dados.nomeMesa, true);
+      } else toast(res.erro);
+    }
+
+    function abrirSeletorCenaSomEl(el) {
+      STATE.somMesaAnexoPendente = String(el.dataset.mesa || '').trim();
+      const inp = document.getElementById('som-cena-avulsa-input');
+      if (!inp || !STATE.somMesaAnexoPendente) return;
+      inp.value = '';
+      inp.click();
+    }
+
+    async function processarUploadCenaSomAvulsa(inp) {
+      const file = inp && inp.files ? inp.files[0] : null;
+      const nomeMesa = STATE.somMesaAnexoPendente;
+      STATE.somMesaAnexoPendente = '';
+      if (!file || !nomeMesa) return;
+      if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado para arquivo de cena: até 15 MB.');
+
+      try {
+        const cenaBase64 = await lerArquivoBase64_(file);
+        const res = await api('uploadCenaMesaSom', {
+          nomeMesa,
+          cenaBase64,
+          cenaNome: file.name,
+          cenaMimeType: file.type || 'application/octet-stream'
+        });
+        if (res.ok) {
+          toast(res.mensagem);
+          invalidarCacheFront(['som_']);
+          await renderMapaSom(STATE.mesaSomAtual, true);
+        } else toast(res.erro);
+      } catch (err) {
+        toast(err.message);
+      }
     }
 
     async function salvarCanalUI(canal, idx) {
@@ -4678,6 +5210,7 @@
 
     function imprimirMapaSomA4() {
       const { nomeMesa, canais, retornos } = coletarMesaSomDOM();
+      const cenaNome = STATE.cenaSomAtual && STATE.cenaSomAtual.Cena_Nome ? STATE.cenaSomAtual.Cena_Nome : '';
       const montarTabela = (lista) => `
         <table class="a4-print-table">
           <thead><tr><th>Canal</th><th>Instrumento</th><th>Cabo</th><th>Obs</th></tr></thead>
@@ -4691,7 +5224,10 @@
         <div style="border-bottom:2px solid #1F3864; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:flex-end;">
           <div>
             <h2 style="margin:0; color:#1F3864;">MAPA DE SOM — INPUT LIST & RETORNOS</h2>
-            <p style="margin:2px 0 0; font-size:11pt;"><strong>Mesa Utilizada:</strong> ${esc(nomeMesa)}</p>
+            <p style="margin:2px 0 0; font-size:11pt;">
+              <strong>Mesa Utilizada:</strong> ${esc(nomeMesa)}
+              ${cenaNome ? ` &nbsp;|&nbsp; <strong>Cena:</strong> ${esc(cenaNome)}` : ''}
+            </p>
           </div>
           <div style="text-align:right; font-size:9.5pt;">
             <strong>${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}</strong><br/>
@@ -4719,17 +5255,115 @@
     }
 
     /* ========================================================================
-     * [BLOCO 18] MAPA DE ILUMINAÇÃO (PAINEL PAISAGEM GRANDE + IMPRESSÃO A4)
+     * [BLOCO 18] MAPA DE ILUMINAÇÃO (PALCO + MESAS/CENAS DE LUZ)
      * ======================================================================== */
 
-    async function renderMapaLuz() {
-      const eventos = await carregarEventosCache();
+    function rotuloEventoLuz(idEvento) {
+      if (!idEvento || idEvento === 'GERAL') return 'Geral da Banda';
+      const ev = (STATE.eventos || []).find(e => e.ID_Evento === idEvento);
+      return ev ? `${formatarDataBR(ev.Data)} — ${ev.Local} (${ev.Cidade})` : idEvento;
+    }
+
+    async function renderMapaLuz(forcarBusca = false) {
+      const [eventos, cRes] = await Promise.all([
+        carregarEventosCache(),
+        api('listarCenasLuz', {}, false, forcarBusca)
+      ]);
       const somenteLeitura = STATE.usuario.Perfil === 'roadie';
-      STATE.luzItens = [];
-      STATE.luzSelecionadoId = null;
-      STATE.luzEventoId = '';
+      STATE.cenasLuzLista = (cRes && cRes.ok) ? (cRes.cenas || []) : [];
+
+      if (!forcarBusca) {
+        STATE.luzItens = [];
+        STATE.luzSelecionadoId = null;
+        STATE.luzEventoId = '';
+        STATE.cenaLuzSelecionadaId = STATE.cenasLuzLista.length ? STATE.cenasLuzLista[0].ID_Cena : '';
+      } else if (STATE.cenaLuzSelecionadaId && !STATE.cenasLuzLista.some(c => c.ID_Cena === STATE.cenaLuzSelecionadaId)) {
+        STATE.cenaLuzSelecionadaId = STATE.cenasLuzLista.length ? STATE.cenasLuzLista[0].ID_Cena : '';
+      }
+
+      const cenaSel = STATE.cenasLuzLista.find(c => c.ID_Cena === STATE.cenaLuzSelecionadaId) || null;
+      const temCenaSel = Boolean(cenaSel && cenaSel.Cena_URL);
 
       document.getElementById('main-content').innerHTML = `
+        <!-- CADASTRO DE MESA DE LUZ + UPLOAD DE CENA AGORA OU POSTERIORMENTE -->
+        <div class="card no-print">
+          <h3>🎛️ Mesas de Luz e Cenas ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
+          <input type="file" id="luz-cena-avulsa-input" class="hidden" onchange="processarUploadCenaLuzAvulsa(this)" />
+
+          ${somenteLeitura ? '' : `
+          <div class="grid-4" style="align-items:end;">
+            <div class="form-group">
+              <label for="luz-select-mesa">Carregar Mesa Salva</label>
+              <select id="luz-select-mesa" onchange="selecionarMesaLuzUI(this.value)">
+                <option value="">-- Nova mesa de luz --</option>
+                ${STATE.cenasLuzLista.map(c => `<option value="${esc(c.ID_Cena)}" ${c.ID_Cena === STATE.cenaLuzSelecionadaId ? 'selected' : ''}>${esc(c.Nome_Mesa)}${c.Cena_URL ? ' ✓' : ''}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="luz-nome-mesa">Nome da Mesa de Luz (salvar ou criar nova)</label>
+              <input id="luz-nome-mesa" value="${esc(cenaSel ? cenaSel.Nome_Mesa : '')}" placeholder="Ex.: grandMA3, Avolites, MagicQ..." />
+            </div>
+            <div class="form-group">
+              <label for="luz-cena-ev">Evento Vinculado à Cena</label>
+              <select id="luz-cena-ev">
+                <option value="GERAL" ${!cenaSel || cenaSel.ID_Evento === 'GERAL' ? 'selected' : ''}>Geral da Banda</option>
+                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}" ${cenaSel && cenaSel.ID_Evento === e.ID_Evento ? 'selected' : ''}>${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="luz-cena-input">Arquivo da Cena (opcional ao salvar)</label>
+              <input type="file" id="luz-cena-input" />
+            </div>
+          </div>
+          <div class="actions-row" style="margin-bottom:12px;">
+            <button type="button" class="btn btn-success" onclick="salvarCenaMesaLuzUI()">💾 Salvar Mesa de Luz / Cena</button>
+          </div>`}
+
+          ${cenaSel ? `
+          <div class="alert alert-info" style="margin-top:0; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>💡 Cena da Mesa "${esc(cenaSel.Nome_Mesa)}" (${esc(rotuloEventoLuz(cenaSel.ID_Evento))}):</strong>
+              ${temCenaSel
+                ? `${esc(cenaSel.Cena_Nome || 'Arquivo salvo')} ${cenaSel.Cena_Data ? `(${esc(cenaSel.Cena_Data)})` : ''}`
+                : 'Nenhuma cena enviada ainda para esta mesa.'}
+            </div>
+            <div class="actions-row">
+              ${temCenaSel ? `<a href="${esc(cenaSel.Cena_URL)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📥 Abrir / Baixar Cena</a>` : ''}
+              ${somenteLeitura ? '' : `<button type="button" class="btn btn-outline btn-sm" data-id="${esc(cenaSel.ID_Cena)}" onclick="abrirSeletorCenaLuzEl(this)">⬆️ ${temCenaSel ? 'Trocar Cena' : 'Subir Cena Agora'}</button>`}
+            </div>
+          </div>` : ''}
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Mesa de Luz</th><th>Evento</th><th>Cena Salva</th><th>Enviada em</th><th>Ações</th></tr>
+              </thead>
+              <tbody>
+                ${STATE.cenasLuzLista.map(c => `
+                  <tr>
+                    <td><strong>${esc(c.Nome_Mesa)}</strong></td>
+                    <td><small>${esc(rotuloEventoLuz(c.ID_Evento))}</small></td>
+                    <td>
+                      ${c.Cena_URL
+                        ? `<span class="badge badge-ok">${esc(c.Cena_Nome || 'Cena anexada')}</span>`
+                        : '<span class="badge badge-lock">Sem cena</span>'}
+                    </td>
+                    <td><small>${esc(c.Cena_Data || '-')}${c.Autor ? `<br/>${esc(c.Autor)}` : ''}</small></td>
+                    <td>
+                      <div class="actions-row">
+                        <button type="button" class="btn btn-outline btn-sm" data-id="${esc(c.ID_Cena)}" onclick="selecionarMesaLuzUI(this.dataset.id)">Selecionar</button>
+                        ${c.Cena_URL ? `<a href="${esc(c.Cena_URL)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📥 Baixar</a>` : ''}
+                        ${somenteLeitura ? '' : `<button type="button" class="btn btn-success btn-sm" data-id="${esc(c.ID_Cena)}" onclick="abrirSeletorCenaLuzEl(this)">⬆️ ${c.Cena_URL ? 'Trocar' : 'Subir'} Cena</button>`}
+                        ${somenteLeitura ? '' : `<button type="button" class="btn btn-danger btn-sm" data-id="${esc(c.ID_Cena)}" onclick="excluirCenaLuzUI(this.dataset.id)">Excluir</button>`}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="5">Nenhuma mesa de luz cadastrada ainda.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="card luz-print-page">
           <div class="print-only" id="luz-print-header" style="border-bottom:2px solid #1F3864; padding-bottom:6px; margin-bottom:10px;"></div>
 
@@ -4740,7 +5374,7 @@
                 <label>Evento</label>
                 <select id="luz-evento" onchange="carregarLuzEvento(this.value)">
                   <option value="">-- Selecione o evento --</option>
-                  ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+                  ${eventos.map(e => `<option value="${esc(e.ID_Evento)}" ${e.ID_Evento === STATE.luzEventoId ? 'selected' : ''}>${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
                 </select>
               </div>
               <div class="actions-row" style="align-items:flex-end;">
@@ -4749,7 +5383,7 @@
                   <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Moving')">+ Moving</button>
                   <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Espelho')">+ Esfera</button>
                   <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Painel')">+ Painel LED</button>
-                  <button class="btn btn-success btn-sm" onclick="salvarLuzUI()">💾 Salvar</button>
+                  <button class="btn btn-success btn-sm" onclick="salvarLuzUI()">💾 Salvar Mapa</button>
                 `}
                 <button class="btn btn-accent btn-sm" onclick="imprimirMapaLuzA4()">🖨️ Imprimir A4 (Paisagem)</button>
               </div>
@@ -4776,11 +5410,110 @@
           </div>
         </div>
       `;
+
+      redesenharPalcoLuz();
+    }
+
+    function selecionarMesaLuzUI(idCena) {
+      STATE.cenaLuzSelecionadaId = String(idCena || '').trim();
+      const sel = STATE.cenasLuzLista.find(c => c.ID_Cena === STATE.cenaLuzSelecionadaId) || null;
+      const inpNome = document.getElementById('luz-nome-mesa');
+      const selEv = document.getElementById('luz-cena-ev');
+      const selMesa = document.getElementById('luz-select-mesa');
+      if (selMesa) selMesa.value = STATE.cenaLuzSelecionadaId;
+      if (inpNome) inpNome.value = sel ? sel.Nome_Mesa : '';
+      if (selEv) selEv.value = sel ? (sel.ID_Evento || 'GERAL') : (STATE.luzEventoId || 'GERAL');
+      if (sel && sel.ID_Evento && sel.ID_Evento !== 'GERAL' && sel.ID_Evento !== STATE.luzEventoId) {
+        const dropEv = document.getElementById('luz-evento');
+        if (dropEv) dropEv.value = sel.ID_Evento;
+        carregarLuzEvento(sel.ID_Evento);
+      } else {
+        renderMapaLuz(false);
+      }
+    }
+
+    async function salvarCenaMesaLuzUI() {
+      const nomeMesa = document.getElementById('luz-nome-mesa')?.value.trim() || '';
+      const idEvento = document.getElementById('luz-cena-ev')?.value || 'GERAL';
+      if (!nomeMesa) return toast('Informe o nome da mesa de luz.');
+
+      const selAtual = STATE.cenasLuzLista.find(c => c.ID_Cena === STATE.cenaLuzSelecionadaId);
+      const idCena = (selAtual && selAtual.Nome_Mesa.toLowerCase() === nomeMesa.toLowerCase() && selAtual.ID_Evento === idEvento)
+        ? selAtual.ID_Cena
+        : '';
+
+      const payload = { idCena, nomeMesa, idEvento };
+      const inp = document.getElementById('luz-cena-input');
+      const file = inp && inp.files ? inp.files[0] : null;
+      if (file) {
+        if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado para arquivo de cena: até 15 MB.');
+        try {
+          payload.cenaBase64 = await lerArquivoBase64_(file);
+          payload.cenaNome = file.name;
+          payload.cenaMimeType = file.type || 'application/octet-stream';
+        } catch (err) {
+          return toast(err.message);
+        }
+      }
+
+      const res = await api('salvarCenaMesaLuz', payload);
+      if (res.ok) {
+        toast(res.mensagem);
+        STATE.cenaLuzSelecionadaId = res.idCena || '';
+        invalidarCacheFront(['luz_']);
+        await renderMapaLuz(true);
+      } else toast(res.erro);
+    }
+
+    function abrirSeletorCenaLuzEl(el) {
+      STATE.luzCenaAnexoPendente = String(el.dataset.id || '').trim();
+      const inp = document.getElementById('luz-cena-avulsa-input');
+      if (!inp || !STATE.luzCenaAnexoPendente) return;
+      inp.value = '';
+      inp.click();
+    }
+
+    async function processarUploadCenaLuzAvulsa(inp) {
+      const file = inp && inp.files ? inp.files[0] : null;
+      const idCena = STATE.luzCenaAnexoPendente;
+      STATE.luzCenaAnexoPendente = '';
+      if (!file || !idCena) return;
+      if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado para arquivo de cena: até 15 MB.');
+
+      try {
+        const cenaBase64 = await lerArquivoBase64_(file);
+        const res = await api('uploadCenaMesaLuz', {
+          idCena,
+          cenaBase64,
+          cenaNome: file.name,
+          cenaMimeType: file.type || 'application/octet-stream'
+        });
+        if (res.ok) {
+          toast(res.mensagem);
+          invalidarCacheFront(['luz_']);
+          await renderMapaLuz(true);
+        } else toast(res.erro);
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function excluirCenaLuzUI(idCena) {
+      if (!confirm('Confirma a exclusão desta mesa de luz?')) return;
+      const res = await api('deletarCenaMesaLuz', { idCena });
+      if (res.ok) {
+        toast(res.mensagem);
+        if (STATE.cenaLuzSelecionadaId === idCena) STATE.cenaLuzSelecionadaId = '';
+        invalidarCacheFront(['luz_']);
+        await renderMapaLuz(true);
+      } else toast(res.erro);
     }
 
     async function carregarLuzEvento(idEvento) {
       STATE.luzEventoId = idEvento;
       STATE.luzSelecionadoId = null;
+      const selEvCena = document.getElementById('luz-cena-ev');
+      if (selEvCena && !STATE.cenaLuzSelecionadaId) selEvCena.value = idEvento || 'GERAL';
       if (!idEvento) { STATE.luzItens = []; redesenharPalcoLuz(); return; }
       const res = await api('carregarMapaLuz', { idEvento });
       STATE.luzItens = res.ok ? (res.itens || []) : [];
@@ -4883,6 +5616,7 @@
     function imprimirMapaLuzA4() {
       if (!STATE.luzEventoId) return toast('Selecione um evento para imprimir o mapa de iluminação.');
       const ev = STATE.eventos.find(e => e.ID_Evento === STATE.luzEventoId);
+      const cenaSel = STATE.cenasLuzLista.find(c => c.ID_Cena === STATE.cenaLuzSelecionadaId);
       const hdr = document.getElementById('luz-print-header');
       hdr.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:flex-end;">
@@ -4891,6 +5625,7 @@
             <p style="margin:2px 0 0; font-size:10pt;">
               <strong>Evento:</strong> ${ev ? `${formatarDataBR(ev.Data)} — ${esc(ev.Local)} (${esc(ev.Cidade)})` : esc(STATE.luzEventoId)}
               &nbsp;|&nbsp; <strong>Equipamentos:</strong> ${STATE.luzItens.length} (STR=Strobe, MOV=Moving, ESP=Esfera, LED=Painel)
+              ${cenaSel ? `&nbsp;|&nbsp; <strong>Mesa:</strong> ${esc(cenaSel.Nome_Mesa)}${cenaSel.Cena_Nome ? ` (${esc(cenaSel.Cena_Nome)})` : ''}` : ''}
             </p>
           </div>
           <div style="text-align:right; font-size:9pt;">
