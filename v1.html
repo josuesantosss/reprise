@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v2.1.8" />
+  <meta name="app-version" content="v2.1.9" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -28,8 +28,9 @@
   <!-- Google Identity Services (Login Google Calendar do Master) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
+    <style>
     /* ========================================================================
-       [BLOCO 01] CSS BASE (TEMA, PALETA REPRISE, TRAVAS, LOGO, SINO E GRIDS)
+       [BLOCO 01] CSS BASE (PALETA REPRISE, FAIXA SAFE-AREA, LOGIN, SIDEBAR)
        ======================================================================== */
     :root {
       --cor-primaria: #1F3864;
@@ -47,7 +48,7 @@
       --sombra: 0 2px 10px rgba(31, 56, 100, 0.08);
       --largura-sidebar: 260px;
 
-      /* Paleta degradê Banda Reprise (Login Mobile e Logo) */
+      /* Paleta degradê Banda Reprise (logo, login desktop e menu lateral) */
       --reprise-magenta: #D417C7;
       --reprise-violeta: #7B22C8;
       --reprise-indigo: #3F43DA;
@@ -77,10 +78,23 @@
       line-height: 1.5;
     }
 
+    /* Faixa fixa no topo para ilha/câmera (a rolagem passa por trás dela) */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: env(safe-area-inset-top, 0px);
+      background: linear-gradient(90deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
+      z-index: 1200;
+      pointer-events: none;
+    }
+
     .hidden { display: none !important; }
     .print-only { display: none; }
 
-    /* LOGIN (desktop mantém o fundo azul; mobile usa ./bg-login-mobile.jpg) */
+    /* LOGIN (desktop usa a cor do fundo da logo; mobile usa ./bg-login-mobile.jpg) */
     .login-wrapper {
       min-height: 100vh;
       min-height: 100dvh;
@@ -90,8 +104,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      background: linear-gradient(135deg, var(--cor-primaria) 0%, #2B508E 100%);
+      padding: max(20px, env(safe-area-inset-top, 0px)) 20px max(20px, env(safe-area-inset-bottom, 0px));
+      background: linear-gradient(135deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
     }
     .login-card {
       background: #FAF5FC;
@@ -99,7 +113,7 @@
       max-width: 410px;
       padding: 32px 26px;
       border-radius: 18px;
-      box-shadow: 0 14px 36px rgba(24, 5, 52, 0.32);
+      box-shadow: 0 14px 36px rgba(24, 5, 52, 0.36);
       text-align: center;
       overflow-x: clip;
     }
@@ -139,12 +153,14 @@
     }
     .sidebar {
       width: var(--largura-sidebar);
-      background: var(--cor-primaria);
+      background: linear-gradient(180deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
       color: #FFF;
       display: flex;
       flex-direction: column;
       position: fixed;
       top: 0; bottom: 0; left: 0;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
       z-index: 1000;
       transition: transform 0.25s ease;
       overflow-x: hidden;
@@ -155,7 +171,7 @@
       justify-content: space-between;
       gap: 10px;
       padding: 14px 18px;
-      border-bottom: 1px solid rgba(255,255,255,0.12);
+      border-bottom: 1px solid rgba(255,255,255,0.16);
     }
     .sidebar-logo {
       display: block;
@@ -167,12 +183,12 @@
     }
     .user-pill {
       padding: 14px 20px;
-      background: rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.12);
       display: flex;
       flex-direction: column;
       overflow-wrap: anywhere;
     }
-    .user-pill small { color: #CBD5E1; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.4px; }
+    .user-pill small { color: #F1E5FA; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.4px; }
     .nav-menu {
       flex: 1;
       overflow-y: auto;
@@ -184,7 +200,7 @@
     }
     .nav-item {
       background: transparent;
-      color: #E2E8F0;
+      color: #F5ECFC;
       border: none;
       text-align: left;
       padding: 12px 14px;
@@ -198,13 +214,13 @@
       width: 100%;
       word-break: break-word;
     }
-    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.18); color: #FFF; font-weight: 600; }
-    .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.12); }
+    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.22); color: #FFF; font-weight: 600; }
+    .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.16); }
     .app-version-label {
       text-align: center;
       font-size: 0.78rem;
       font-weight: 600;
-      color: #CBD5E1;
+      color: #EBD8F8;
       margin-bottom: 10px;
       letter-spacing: 0.5px;
     }
@@ -212,6 +228,7 @@
     .main-area {
       flex: 1;
       margin-left: var(--largura-sidebar);
+      padding-top: env(safe-area-inset-top, 0px);
       display: flex;
       flex-direction: column;
       min-width: 0;
@@ -227,7 +244,7 @@
       justify-content: space-between;
       gap: 12px;
       position: sticky;
-      top: 0;
+      top: env(safe-area-inset-top, 0px);
       z-index: 900;
       max-width: 100%;
     }
@@ -235,7 +252,7 @@
     .topbar-left h2 { font-size: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .topbar-right { display: flex; align-items: center; gap: 8px; position: relative; flex-wrap: wrap; justify-content: flex-end; }
     .content-container {
-      padding: 22px;
+      padding: 22px 22px max(24px, env(safe-area-inset-bottom, 0px));
       max-width: 1380px;
       width: 100%;
       margin: 0 auto;
@@ -278,8 +295,8 @@
     .notif-dropdown {
       position: absolute;
       top: 48px; right: 0;
-      width: 340px;
-      max-width: 90vw;
+      width: 355px;
+      max-width: 92vw;
       background: #FFF;
       border: 1px solid var(--cor-borda);
       border-radius: 12px;
@@ -289,7 +306,7 @@
     }
     .notif-header {
       padding: 12px 14px;
-      background: var(--cor-primaria);
+      background: linear-gradient(90deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
       color: #FFF;
       display: flex;
       justify-content: space-between;
@@ -297,7 +314,7 @@
       gap: 8px;
       font-size: 0.9rem;
     }
-    .notif-list { max-height: 320px; overflow-y: auto; overflow-x: hidden; }
+    .notif-list { max-height: 360px; overflow-y: auto; overflow-x: hidden; }
     .notif-item {
       padding: 11px 14px;
       border-bottom: 1px solid #F1F5F9;
@@ -306,8 +323,26 @@
       overflow-wrap: anywhere;
     }
     .notif-item:hover { background: #F8FAFC; }
-    .notif-item.nao-lida { background: #EFF6FF; border-left: 3px solid var(--cor-secundaria); }
+    .notif-item.nao-lida { background: #F7EEFC; border-left: 3px solid var(--reprise-logo-ini); }
+    .notif-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
     .notif-item small { color: var(--cor-texto-suave); display: block; margin-top: 2px; }
+    .btn-notif-visto {
+      flex-shrink: 0;
+      background: #DCFCE7;
+      color: #166534;
+      border: 1px solid #86EFAC;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-notif-visto:hover { background: #BBF7D0; }
 
     /* CARDS E GRIDS */
     .card {
@@ -357,20 +392,9 @@
       appearance: none;
       min-height: 44px;
     }
-    input[type="file"] {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    select {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    textarea {
-      resize: vertical;
-      overflow-wrap: anywhere;
-      word-break: break-word;
-    }
-    input:focus, select:focus, textarea:focus { outline: 2px solid var(--cor-primaria); border-color: transparent; }
+    input[type="file"], select { overflow: hidden; text-overflow: ellipsis; }
+    textarea { resize: vertical; overflow-wrap: anywhere; word-break: break-word; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--reprise-violeta); border-color: transparent; }
 
     .btn {
       display: inline-flex;
@@ -401,7 +425,86 @@
     .btn-icon { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: inherit; padding: 4px 8px; flex-shrink: 0; }
     .actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; }
 
-    /* SELETOR DE PARTICIPANTES (AGENDA E FORMAÇÕES POCKET/PLUS) */
+    /* CONFIRMAÇÃO DE LEITURA ("VISTO") */
+    .visto-btn {
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #93C5FD;
+    }
+    .visto-btn:hover { background: #DBEAFE; }
+    .visto-badge-ok {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #DCFCE7;
+      color: #166534;
+      border: 1px solid #86EFAC;
+      font-size: 0.78rem;
+      font-weight: 700;
+      max-width: 100%;
+    }
+    .vistos-master-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #F5F3FF;
+      border: 1px solid #DDD6FE;
+      color: #4C1D95;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    /* PAGAMENTOS E COMPROVANTES */
+    .pag-ev-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+      max-width: 100%;
+    }
+    .pag-ev-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) 130px;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      background: #FFF;
+      border: 1px solid var(--cor-borda);
+      border-radius: 8px;
+      max-width: 100%;
+    }
+    .pag-ev-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; }
+    .pag-ev-row.ja-pago { background: #F0FDF4; border-color: #BBF7D0; }
+    .pag-total-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #F5F3FF;
+      border: 1px solid #C4B5FD;
+      color: #4C1D95;
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pag-card {
+      background: #FAFCFF;
+      border: 1px solid var(--cor-borda);
+      border-left: 5px solid var(--reprise-logo-ini);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    /* SELETOR DE PARTICIPANTES (AGENDA E FORMAÇÕES) */
     .evt-part-box {
       grid-column: 1 / -1;
       width: 100%;
@@ -682,7 +785,7 @@
     .canal-card { border: 1px solid var(--cor-borda); border-radius: 8px; padding: 10px; background: #F8FAFC; max-width: 100%; overflow-x: clip; }
     .canal-header { font-weight: 700; color: var(--cor-primaria); margin-bottom: 6px; }
 
-    /* MAPA DE ILUMINAÇÃO — PAINEL GRANDE PAISAGEM RETANGULAR */
+    /* MAPA DE ILUMINAÇÃO */
     .palco-stack { display: flex; flex-direction: column; gap: 22px; max-width: 100%; }
     .palco-canvas-paisagem {
       position: relative;
@@ -724,7 +827,8 @@
     /* MODAIS, LOADER E TOAST */
     .modal {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
-      display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
+      display: flex; align-items: center; justify-content: center; z-index: 2000;
+      padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
       overflow-x: clip;
     }
     .modal-content {
@@ -737,13 +841,14 @@
       z-index: 3000; gap: 10px; font-weight: 600; color: var(--cor-primaria);
     }
     .spinner {
-      width: 38px; height: 38px; border: 4px solid #CBD5E1; border-top-color: var(--cor-primaria);
+      width: 38px; height: 38px; border: 4px solid #CBD5E1; border-top-color: var(--reprise-logo-ini);
       border-radius: 50%; animation: spin 0.75s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .toast {
-      position: fixed; bottom: 20px; right: 20px; background: #1E293B; color: #FFF;
-      padding: 12px 18px; border-radius: 8px; z-index: 3500; box-shadow: 0 4px 16px rgba(0,0,0,0.28);
+      position: fixed; bottom: max(20px, env(safe-area-inset-bottom, 0px)); right: 20px;
+      background: #1E293B; color: #FFF; padding: 12px 18px; border-radius: 8px;
+      z-index: 3500; box-shadow: 0 4px 16px rgba(0,0,0,0.28);
       max-width: calc(100vw - 40px); overflow-wrap: anywhere;
     }
 
@@ -763,10 +868,7 @@
         background-position: center center, center center;
         background-repeat: no-repeat, no-repeat;
       }
-      .login-card {
-        background: rgba(250, 245, 252, 0.96);
-        padding: 28px 22px;
-      }
+      .login-card { background: rgba(250, 245, 252, 0.96); padding: 28px 22px; }
       .mobile-only { display: inline-flex; }
       .sidebar { transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); }
@@ -776,27 +878,30 @@
       .topbar-left { width: 100%; flex: none; }
       .topbar-left h2 { font-size: 1.15rem; }
       .topbar-right { width: 100%; justify-content: flex-end; gap: 6px; }
-      .content-container { padding: 14px; }
+      .content-container { padding: 14px 14px max(22px, env(safe-area-inset-bottom, 0px)); }
       .card { padding: 16px; }
       .folha-a4 { padding: 14px; }
       .palco-canvas-paisagem { min-height: 250px; }
+      .pag-ev-row { grid-template-columns: auto minmax(0, 1fr); }
+      .pag-ev-row input[type="number"] { grid-column: 1 / -1; }
     }
     @media (max-width: 700px) {
       .grid-dashboard-2 { grid-template-columns: 1fr; }
     }
 
-    /* IMPRESSÃO A4 (RETRATO PADRÃO E PAISAGEM PARA MAPA DE ILUMINAÇÃO) */
+    /* IMPRESSÃO A4 */
     @page { size: A4 portrait; margin: 12mm; }
     @page paisagemA4 { size: A4 landscape; margin: 10mm; }
     @media print {
+      body::before { display: none !important; }
       body { background: #FFF; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .sidebar, .topbar, .no-print, .editor-toolbar, .sidebar-overlay, .toast, .loader-overlay, .modal { display: none !important; }
-      .main-area { margin-left: 0 !important; }
+      .main-area { margin-left: 0 !important; padding-top: 0 !important; }
       .content-container { padding: 0 !important; max-width: none !important; }
       .card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
       .folha-a4, .editor-area { border: none !important; padding: 0 !important; }
       .print-only { display: block !important; }
-      .a4-print-logo-box { background: #1F3864 !important; padding: 6px 12px; border-radius: 6px; display: inline-flex; align-items: center; }
+      .a4-print-logo-box { background: #520488 !important; padding: 6px 12px; border-radius: 6px; display: inline-flex; align-items: center; }
       .a4-print-logo-box img { max-height: 38px; max-width: 140px; object-fit: contain; display: block; }
       .a4-print-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: 8px; }
       .a4-print-table th, .a4-print-table td { border: 1px solid #475569; padding: 4px 6px; color: #000; }
@@ -966,22 +1071,28 @@
 
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
     const LOGO_BANDA_URL = 'https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png';
-    const CACHE_FRONT_TTL_MS = 300000; // 5 minutos de cache instantâneo por tela
+    const CACHE_FRONT_TTL_MS = 300000;
     const CACHE_FRONT = {};
     const IN_FLIGHT = {};
     let _loaderAtivos = 0;
 
-    // Invalidação seletiva: cada escrita limpa apenas o cache afetado
     const INVALIDACAO_POR_ACAO = {
       criarEvento: ['eventos', 'dashboard', 'ganhos'],
       atualizarEvento: ['eventos', 'dashboard', 'ganhos'],
       deletarEvento: ['eventos', 'dashboard', 'ganhos'],
+      sugerirEvento: ['eventosSugeridos'],
+      atualizarStatusSugestao: ['eventosSugeridos'],
+      deletarSugestaoEvento: ['eventosSugeridos'],
       salvarEquipe: ['dashboard', 'eventos', 'ganhos', 'equipes_'],
       salvarTodasEquipes: ['dashboard', 'eventos', 'ganhos', 'equipes_'],
       calcularDespesas: ['despesas', 'ganhos'],
       salvarReuniao: ['reunioes'],
       salvarSub: ['contatos'],
       salvarCache: ['ganhos', 'usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios'],
+      registrarPagamento: ['pagamentos', 'vistos'],
+      anexarComprovantePagamento: ['pagamentos', 'vistos'],
+      deletarPagamento: ['pagamentos', 'vistos'],
+      registrarVisto: ['vistos', 'pagamentos'],
       uploadArquivo: ['arquivos'],
       enviarComunicado: ['comunicados'],
       deletarComunicado: ['comunicados'],
@@ -1000,6 +1111,11 @@
       config: {},
       eventos: [],
       usuarios: [],
+      pagamentos: [],
+      vistos: [],
+      eventosSugeridos: [],
+      pagEventosMusico: [],
+      pagIdAnexoPendente: '',
       telaAtual: 'dashboard',
       calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
       calSemanaRef: new Date(),
@@ -1024,9 +1140,10 @@
       { id: 'agenda', label: '📅 Agenda de Shows', perfis: ['*'] },
       { id: 'equipes', label: '👥 Equipes e Horários', perfis: ['master', 'produtor_evento'] },
       { id: 'despesas', label: '⛽ Despesas', perfis: ['master', 'produtor_evento'] },
-      { id: 'reunioes', label: '📄 Reuniões / Contratos', perfis: ['master', 'produtor_evento', 'produtor_musical'] },
-      { id: 'contatos', label: '📞 Contatos & Subs', perfis: ['master', 'produtor_evento', 'produtor_musical'] },
+      { id: 'reunioes', label: '📄 Reuniões / Contratos', perfis: ['master', 'produtor_evento'] },
+      { id: 'contatos', label: '📞 Contatos & Subs', perfis: ['master', 'produtor_evento'] },
       { id: 'caches', label: '💰 Cachês e Ganhos', perfis: ['master'] },
+      { id: 'pagamentos', label: '💳 Meus Pagamentos', perfis: ['*'] },
       { id: 'arquivos', label: '📁 Arquivos & Comunicados', perfis: ['*'] },
       { id: 'som', label: '🎛️ Mapa de Som (32R)', perfis: ['master', 'tecnico_som', 'roadie'] },
       { id: 'luz', label: '💡 Mapa de Iluminação', perfis: ['master', 'tecnico_luz', 'roadie'] },
@@ -1035,6 +1152,7 @@
     ];
 
     const PERFIS_PRODUTORES = ['master', 'produtor_evento', 'produtor_musical'];
+    const PERFIS_REUNIOES_CONTATOS = ['master', 'produtor_evento'];
 
     const ADICIONAIS_OPCOES = [
       'Saxofone', 'Trombone', 'Percussão', 'Sanfona', 'Teclado',
@@ -1051,6 +1169,9 @@
         case 'listarReunioes': return 'reunioes';
         case 'listarContatos': return 'contatos';
         case 'calcularGanhos': return 'ganhos';
+        case 'listarPagamentos': return 'pagamentos';
+        case 'listarVistos': return 'vistos';
+        case 'listarEventosSugeridos': return 'eventosSugeridos';
         case 'listarArquivos': return 'arquivos';
         case 'listarComunicados': return 'comunicados';
         case 'listarMesasSom': return 'som_' + (data.nomeMesa || '__PADRAO__');
@@ -1315,8 +1436,8 @@
 
     
     /* ========================================================================
-       [BLOCO 06] SISTEMA DE NOTIFICAÇÕES (NOVOS SHOWS, COMUNICADOS E ARQUIVOS)
-       ======================================================================== */
+     * [BLOCO 06] NOTIFICAÇÕES (EVENTOS, COMUNICADOS, ARQUIVOS E PAGAMENTOS)
+     * ======================================================================== */
 
     function chaveNotifsLidas() {
       return 'banda_notifs_lidas_' + (STATE.usuario ? STATE.usuario.ID : 'anon');
@@ -1335,7 +1456,6 @@
       if (!STATE.token || !STATE.usuario) return;
       if (silencioso && document.hidden) return;
 
-      // 1 única chamada (bootstrap) em vez de 3 requisições paralelas
       const res = await api('bootstrap', {}, silencioso, true);
       if (res && res.ok && res.bootstrap) {
         aplicarBootstrap(res.bootstrap);
@@ -1353,10 +1473,18 @@
         listEl.innerHTML = '<div style="padding:14px; color:#64748B; font-size:0.86rem;">Nenhuma notificação no momento.</div>';
         return;
       }
+
       listEl.innerHTML = STATE.notificacoes.map(n => `
-        <div class="notif-item ${n.lida ? '' : 'nao-lida'}" onclick="abrirNotificacao('${esc(n.id)}','${esc(n.tipo)}')">
-          <strong>${esc(n.titulo)}</strong>
-          <small>${esc(n.detalhe)}</small>
+        <div class="notif-item ${n.lida ? '' : 'nao-lida'}" data-id="${esc(n.id)}" data-destino="${esc(n.tipo)}" onclick="abrirNotificacaoEl(this)">
+          <div class="notif-item-row">
+            <div style="min-width:0; flex:1;">
+              <strong>${esc(n.titulo)}</strong>
+              <small>${esc(n.detalhe)}</small>
+            </div>
+            ${n.vistoTipo && n.vistoId && !jaDeuVisto(n.vistoTipo, n.vistoId)
+              ? `<button type="button" class="btn-notif-visto" data-tipo="${esc(n.vistoTipo)}" data-id="${esc(n.vistoId)}" data-origem="notif" onclick="event.stopPropagation(); confirmarVistoEl(this)">✓ Visto</button>`
+              : (n.vistoTipo && n.vistoId ? '<span style="font-size:0.72rem; color:#166534; font-weight:700; flex-shrink:0;">✅ Visto</span>' : '')}
+          </div>
         </div>
       `).join('');
     }
@@ -1365,9 +1493,11 @@
       document.getElementById('notif-dropdown').classList.toggle('hidden');
     }
 
-    function abrirNotificacao(id, destino) {
+    function abrirNotificacaoEl(el) {
+      const id = el.dataset.id || '';
+      const destino = el.dataset.destino || 'dashboard';
       const lidas = obterIdsLidos();
-      if (!lidas.includes(id)) {
+      if (id && !lidas.includes(id)) {
         lidas.push(id);
         salvarIdsLidos(lidas);
       }
@@ -1385,7 +1515,7 @@
       });
       salvarIdsLidos(lidas);
       atualizarSinoNotificacoes();
-      toast('Notificações marcadas como lidas.');
+      toast('Notificações marcadas como lidas localmente. Clique em "Visto" nos itens para confirmar ao Produtor Master.');
     }
 
     document.addEventListener('click', e => {
@@ -1396,7 +1526,6 @@
       }
     });
 
-    // Verifica atualizações silenciosamente a cada 3 minutos (somente com aba ativa)
     setInterval(() => { if (STATE.token && !document.hidden) verificarNotificacoes(true); }, 180000);
 
     /* ========================================================================
@@ -1680,8 +1809,8 @@
     }
     
     /* ========================================================================
-     [BLOCO 08] NAVEGAÇÃO, VERSÃO, BOOTSTRAP INSTANTÂNEO E DASHBOARD (2/LINHA)
-     ======================================================================== */
+     * [BLOCO 08] NAVEGAÇÃO, VISTOS, BOOTSTRAP INSTANTÂNEO E DASHBOARD (2/LINHA)
+     * ======================================================================== */
 
     function obterVersaoApp() {
       const meta = document.querySelector('meta[name="app-version"]');
@@ -1692,7 +1821,102 @@
       const versao = obterVersaoApp();
       const el = document.getElementById('app-version-display');
       if (el) el.textContent = 'Versão ' + versao;
-      document.title = (STATE.config.NOME_BANDA || 'Banda Reprise') + ' (' + versao + ')';
+      // Versão removida do título da aba do navegador
+      document.title = STATE.config.NOME_BANDA || 'Banda Reprise';
+    }
+
+    /* ---------- Helpers globais de confirmação "Visto" ---------- */
+
+    function obterRegistroVistoUsuario(tipo, idItem) {
+      if (!STATE.usuario) return null;
+      const t = String(tipo || '').toUpperCase();
+      const id = String(idItem || '').trim();
+      const uid = String(STATE.usuario.ID || '').trim();
+      return (STATE.vistos || []).find(v =>
+        String(v.Tipo || '').toUpperCase() === t &&
+        String(v.ID_Item || '').trim() === id &&
+        String(v.Usuario_ID || '').trim() === uid
+      ) || null;
+    }
+
+    function jaDeuVisto(tipo, idItem) {
+      return Boolean(obterRegistroVistoUsuario(tipo, idItem));
+    }
+
+    function obterVistosItem(tipo, idItem) {
+      const t = String(tipo || '').toUpperCase();
+      const id = String(idItem || '').trim();
+      return (STATE.vistos || []).filter(v =>
+        String(v.Tipo || '').toUpperCase() === t &&
+        String(v.ID_Item || '').trim() === id
+      );
+    }
+
+    function renderBotaoVisto(tipo, idItem, origem = '') {
+      if (!STATE.usuario) return '';
+      const reg = obterRegistroVistoUsuario(tipo, idItem);
+      if (reg) {
+        return `<span class="visto-badge-ok">✅ Visto em ${esc(reg.Visto_Em || 'confirmado')}</span>`;
+      }
+      return `<button type="button" class="btn btn-sm visto-btn" data-tipo="${esc(tipo)}" data-id="${esc(idItem)}" data-origem="${esc(origem)}" onclick="confirmarVistoEl(this)">✓ Marcar como Visto</button>`;
+    }
+
+    function renderResumoVistosMaster(tipo, idItem) {
+      if (!STATE.usuario || STATE.usuario.Perfil !== 'master') return '';
+      const lista = obterVistosItem(tipo, idItem);
+      if (!lista.length) {
+        return '<div class="vistos-master-box">👁️ <strong>Vistos:</strong> ninguém confirmou leitura ainda.</div>';
+      }
+      const itensTxt = lista.map(v => `${esc(v.Usuario_Nome)} (${esc(v.Visto_Em)})`).join(' • ');
+      return `<div class="vistos-master-box">👁️ <strong>Visto por (${lista.length}):</strong> ${itensTxt}</div>`;
+    }
+
+    async function confirmarVistoEl(el) {
+      const tipo = String(el.dataset.tipo || '').toUpperCase();
+      const idItem = String(el.dataset.id || '').trim();
+      const origem = String(el.dataset.origem || '');
+      if (!tipo || !idItem) return;
+
+      el.disabled = true;
+      const res = await api('registrarVisto', { tipo, idItem });
+      if (!res.ok) {
+        el.disabled = false;
+        return toast(res.erro || 'Não foi possível registrar o visto.');
+      }
+
+      if (res.visto) {
+        const existe = (STATE.vistos || []).some(v =>
+          v.Chave_Item === res.visto.Chave_Item && v.Usuario_ID === res.visto.Usuario_ID
+        );
+        if (!existe) STATE.vistos.push(res.visto);
+        cacheFrontSet('vistos', { ok: true, vistos: STATE.vistos });
+      }
+
+      if (tipo === 'PAGAMENTO') {
+        const p = (STATE.pagamentos || []).find(item => item.ID_Pagamento === idItem);
+        if (p && res.visto) p.Visto_Em = res.visto.Visto_Em;
+        cacheFrontSet('pagamentos', { ok: true, pagamentos: STATE.pagamentos });
+      }
+
+      toast(res.mensagem || 'Visto registrado!');
+      atualizarNotificacoesComCache();
+
+      if (origem === 'modal') {
+        abrirModalEvento(idItem);
+        if (STATE.telaAtual === 'agenda') {
+          const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+          desenharListaAgenda(STATE.eventos, podeEditar);
+        }
+      } else if (origem === 'notif') {
+        if (STATE.telaAtual === 'dashboard') await renderDashboard();
+        else if (STATE.telaAtual === 'agenda') {
+          const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+          desenharListaAgenda(STATE.eventos, podeEditar);
+        } else if (STATE.telaAtual === 'arquivos') await renderArquivos();
+        else if (STATE.telaAtual === 'pagamentos') await renderMeusPagamentos();
+      } else {
+        await navegar(STATE.telaAtual);
+      }
     }
 
     function aplicarBootstrap(boot) {
@@ -1710,6 +1934,18 @@
       }
       if (boot.arquivos) cacheFrontSet('arquivos', { ok: true, arquivos: boot.arquivos });
       if (boot.comunicados) cacheFrontSet('comunicados', { ok: true, comunicados: boot.comunicados });
+      if (Array.isArray(boot.pagamentos)) {
+        STATE.pagamentos = boot.pagamentos;
+        cacheFrontSet('pagamentos', { ok: true, pagamentos: boot.pagamentos });
+      }
+      if (Array.isArray(boot.vistos)) {
+        STATE.vistos = boot.vistos;
+        cacheFrontSet('vistos', { ok: true, vistos: boot.vistos });
+      }
+      if (Array.isArray(boot.eventosSugeridos)) {
+        STATE.eventosSugeridos = boot.eventosSugeridos;
+        cacheFrontSet('eventosSugeridos', { ok: true, sugestoes: boot.eventosSugeridos });
+      }
       atualizarNotificacoesComCache();
     }
 
@@ -1717,46 +1953,97 @@
       const lidas = obterIdsLidos();
       const lista = [];
       const hoje = toISODataLocal(new Date());
+      const meuId = STATE.usuario ? String(STATE.usuario.ID || '') : '';
 
+      // 1) Meus pagamentos individuais e comprovantes
+      (STATE.pagamentos || [])
+        .filter(p => String(p.Musico_ID) === meuId)
+        .slice(0, 10)
+        .forEach(p => {
+          const nid = 'PAG_' + p.ID_Pagamento;
+          const visto = jaDeuVisto('PAGAMENTO', p.ID_Pagamento);
+          lista.push({
+            id: nid,
+            tipo: 'pagamentos',
+            vistoTipo: 'PAGAMENTO',
+            vistoId: p.ID_Pagamento,
+            titulo: `💳 ${p.Nome_Comprovante ? 'Comprovante recebido' : 'Pagamento confirmado'}: ${moeda(p.Valor_Total)}`,
+            detalhe: p.Data_Envio || 'Toque para ver detalhes e comprovante',
+            lida: visto || lidas.includes(nid)
+          });
+        });
+
+      // 2) Próximos shows
       (STATE.eventos || [])
         .filter(ev => ev.Data >= hoje && String(ev.Status || '').toLowerCase() !== 'cancelado')
         .slice(0, 10)
         .forEach(ev => {
           const nid = 'EVT_' + ev.ID_Evento + '_' + ev.Data;
+          const visto = jaDeuVisto('EVENTO', ev.ID_Evento);
           lista.push({
             id: nid,
             tipo: 'agenda',
+            vistoTipo: 'EVENTO',
+            vistoId: ev.ID_Evento,
             titulo: `📅 Show: ${ev.Local} (${ev.Cidade})`,
             detalhe: `Data: ${formatarDataBR(ev.Data)} • Banda: ${ev.Horario_Show_Banda || '-'}`,
-            lida: lidas.includes(nid)
+            lida: visto || lidas.includes(nid)
           });
         });
 
+      // 3) Comunicados
       const comsCache = cacheFrontGet('comunicados');
       const coms = (comsCache && comsCache.comunicados) ? comsCache.comunicados : [];
       coms.slice(0, 10).forEach(c => {
         const nid = 'COM_' + c.ID_Comunicado;
+        const visto = jaDeuVisto('COMUNICADO', c.ID_Comunicado);
         lista.push({
           id: nid,
           tipo: 'arquivos',
+          vistoTipo: 'COMUNICADO',
+          vistoId: c.ID_Comunicado,
           titulo: `📢 Comunicado: ${c.Titulo}`,
           detalhe: `${c.Autor} • ${c.Data_Envio}`,
-          lida: lidas.includes(nid)
+          lida: visto || lidas.includes(nid)
         });
       });
 
+      // 4) Arquivos enviados por produtores
       const arqsCache = cacheFrontGet('arquivos');
       const arqs = (arqsCache && arqsCache.arquivos) ? arqsCache.arquivos : [];
       arqs.slice(0, 10).forEach(a => {
-        const nid = 'ARQ_' + (a.ID_Drive || a.Nome_Arquivo);
+        const arqId = String(a.ID_Drive || a.Nome_Arquivo);
+        const nid = 'ARQ_' + arqId;
+        const visto = jaDeuVisto('ARQUIVO', arqId);
         lista.push({
           id: nid,
           tipo: 'arquivos',
+          vistoTipo: 'ARQUIVO',
+          vistoId: arqId,
           titulo: `📁 Novo arquivo: ${a.Nome_Arquivo}`,
           detalhe: `Enviado por ${a.Autor || 'Produção'} em ${formatarDataBR(a.Data_Upload)}`,
-          lida: lidas.includes(nid)
+          lida: visto || lidas.includes(nid)
         });
       });
+
+      // 5) Sugestões pendentes (exclusivo Master)
+      if (STATE.usuario && STATE.usuario.Perfil === 'master') {
+        (STATE.eventosSugeridos || [])
+          .filter(s => s.Status === 'Pendente')
+          .slice(0, 8)
+          .forEach(s => {
+            const nid = 'SUG_' + s.ID_Sugestao;
+            lista.push({
+              id: nid,
+              tipo: 'agenda',
+              vistoTipo: '',
+              vistoId: '',
+              titulo: `📝 Evento enviado por ${s.Autor_Nome}`,
+              detalhe: `${s.Local} (${s.Cidade}) • ${formatarDataBR(s.Data)}`,
+              lida: lidas.includes(nid)
+            });
+          });
+      }
 
       STATE.notificacoes = lista;
       atualizarSinoNotificacoes();
@@ -1780,12 +2067,8 @@
 
       const elBanda = document.getElementById('sidebar-banda');
       if (elBanda && STATE.config.NOME_BANDA) {
-        if (elBanda.tagName === 'IMG') {
-          elBanda.alt = STATE.config.NOME_BANDA;
-          elBanda.title = STATE.config.NOME_BANDA;
-        } else {
-          elBanda.textContent = '🎸 ' + STATE.config.NOME_BANDA;
-        }
+        elBanda.alt = STATE.config.NOME_BANDA;
+        elBanda.title = STATE.config.NOME_BANDA;
       }
 
       aplicarVersaoApp();
@@ -1826,6 +2109,12 @@
     }
 
     async function navegar(tela) {
+      const itemMenu = ITENS_MENU.find(i => i.id === tela);
+      if (itemMenu && !itemMenu.perfis.includes('*') && !itemMenu.perfis.includes(STATE.usuario.Perfil)) {
+        toast('Acesso não permitido para o seu perfil.');
+        tela = 'dashboard';
+      }
+
       STATE.telaAtual = tela;
       document.body.classList.remove('print-paisagem');
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.id === tela));
@@ -1840,6 +2129,7 @@
         reunioes: renderReunioes,
         contatos: renderContatos,
         caches: renderCaches,
+        pagamentos: renderMeusPagamentos,
         arquivos: renderArquivos,
         som: renderMapaSom,
         luz: renderMapaLuz,
@@ -1881,8 +2171,8 @@
           <h3>Próximos 4 Shows — Programação da Sua Função</h3>
           <div class="grid-dashboard-2">
             ${shows.map(s => `
-              <div class="card" style="margin:0; border-left:5px solid var(--cor-primaria); background:#FAFCFF;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+              <div class="card" style="margin:0; border-left:5px solid var(--reprise-logo-ini); background:#FAFCFF;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
                   <span class="badge">${esc(formatarDataBR(s.Data))} • ${esc(s.Status)}</span>
                   <span class="badge badge-ok">${esc(s.Minha_Equipe)}</span>
                 </div>
@@ -1893,11 +2183,15 @@
                   <div><strong>Montagem:</strong> ${esc(s.Minha_Montagem_Inicio)} às ${esc(s.Minha_Montagem_Fim)}</div>
                 </div>
                 <hr style="margin:10px 0; border:0; border-top:1px solid #E2E8F0;" />
-                <p style="font-size:0.85rem; color:#475569;">
+                <p style="font-size:0.85rem; color:#475569; margin-bottom:10px;">
                   Início: <strong>${esc(s.Horario_Inicio_Evento || '-')}</strong> |
                   Acústico: <strong>${esc(s.Horario_Show_Acustico || '-')}</strong> |
                   Banda: <strong>${esc(s.Horario_Show_Banda || '-')}</strong>
                 </p>
+                <div class="actions-row">
+                  ${renderBotaoVisto('EVENTO', s.ID_Evento, 'dashboard')}
+                </div>
+                ${renderResumoVistosMaster('EVENTO', s.ID_Evento)}
               </div>
             `).join('')}
           </div>
