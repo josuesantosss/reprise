@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v2.1.13" />
+  <meta name="app-version" content="v2.1.14" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -1848,11 +1848,14 @@
     }
 
     /* ========================================================================
-     * [BLOCO 07] GOOGLE CALENDAR (CORREÇÃO DESKTOP + LOGIN OAUTH DO MASTER)
+     * [BLOCO 07] AGENDA PADRÃO DO DISPOSITIVO (.ICS) E OAUTH DO MASTER
      * ======================================================================== */
+
+    const LEMBRETES_CALENDARIO_MIN = [10080, 4320, 180]; // 1 semana, 3 dias e 3 horas
 
     function atualizarBotaoGcalMaster() {
       const btn = document.getElementById('btn-master-gcal');
+      if (!btn) return;
       if (!STATE.usuario || STATE.usuario.Perfil !== 'master') {
         btn.classList.add('hidden');
         return;
@@ -1863,10 +1866,6 @@
       btn.className = conectado ? 'btn btn-success btn-sm' : 'btn btn-outline btn-sm';
     }
 
-    /**
-     * Permite ao usuário Master logar diretamente na sua conta Google via OAuth2 (GIS)
-     * para sincronizar eventos do WebApp direto no seu Google Calendar.
-     */
     function conectarGoogleCalendarMaster() {
       const clientId = String(STATE.config.GOOGLE_CLIENT_ID || '').trim();
       if (!clientId) {
@@ -1894,19 +1893,29 @@
       tokenClient.requestAccessToken({ prompt: 'consent' });
     }
 
-    /**
-     * Envia um evento diretamente para o Google Calendar do Master autenticado via OAuth2
-     * com lembretes automáticos (7 dias, 2 dias e 1 dia antes).
-     */
+    function extrairHoraEvento_(ev) {
+      const bruto = String(
+        ev.Horario_Inicio_Evento || ev.Horario_Show_Banda || ev.Horario_Show_Acustico || '20:00'
+      ).trim();
+      const m = bruto.match(/(\d{1,2}):(\d{2})/);
+      return {
+        hh: m ? String(m[1]).padStart(2, '0') : '20',
+        mm: m ? m[2] : '00'
+      };
+    }
+
     async function enviarEventoGcalOAuthMaster(ev) {
       if (!STATE.gcalAccessToken || Date.now() >= STATE.gcalTokenExp) return false;
-      const horaIni = (ev.Horario_Inicio_Evento || ev.Horario_Show_Banda || '20:00') + ':00';
-      const inicioDate = new Date(`${ev.Data}T${horaIni}-03:00`);
+      const dataISO = String(ev.Data || '').substring(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dataISO)) return false;
+
+      const { hh, mm } = extrairHoraEvento_(ev);
+      const inicioDate = new Date(`${dataISO}T${hh}:${mm}:00-03:00`);
       const fimDate = new Date(inicioDate.getTime() + 4 * 60 * 60 * 1000);
 
       const corpoEvento = {
-        summary: `Show: ${ev.Local} (${ev.Cidade})`,
-        location: `${ev.Endereco || ev.Local}, ${ev.Cidade}`,
+        summary: `${ev.Eh_Evento_Usuario ? 'Evento' : 'Show'}: ${ev.Local} (${ev.Cidade})`,
+        location: [ev.Endereco || ev.Local, ev.Cidade].filter(Boolean).join(', '),
         description: [
           `Local: ${ev.Local}`,
           `Endereço: ${ev.Endereco || '-'} | CEP: ${ev.CEP || '-'}`,
@@ -1920,10 +1929,10 @@
         reminders: {
           useDefault: false,
           overrides: [
-            { method: 'popup', minutes: 10080 },
-            { method: 'email', minutes: 10080 },
-            { method: 'popup', minutes: 2880 },
-            { method: 'popup', minutes: 1440 }
+            { method: 'popup', minutes: LEMBRETES_CALENDARIO_MIN[0] }, // 1 semana antes (10080)
+            { method: 'email', minutes: LEMBRETES_CALENDARIO_MIN[0] },
+            { method: 'popup', minutes: LEMBRETES_CALENDARIO_MIN[1] }, // 3 dias antes (4320)
+            { method: 'popup', minutes: LEMBRETES_CALENDARIO_MIN[2] }  // 3 horas antes (180)
           ]
         }
       };
@@ -1939,66 +1948,125 @@
       return resp.ok;
     }
 
-    /**
-     * Monta URL oficial do Google Calendar (funciona no desktop e celular para qualquer usuário
-     * sem nunca gerar erro "Ação não permitida").
-     */
-    function montarUrlGoogleCalendar(ev) {
-      const dataLimpa = String(ev.Data || '').replace(/-/g, '');
-      const horaStr = (ev.Horario_Inicio_Evento || ev.Horario_Show_Banda || '20:00').replace(':', '');
-      const hhIni = parseInt(horaStr.substring(0, 2) || '20', 10);
-      const mmIni = horaStr.substring(2, 4) || '00';
-      const hhFim = String(Math.min(23, hhIni + 4)).padStart(2, '0');
-      const dates = `${dataLimpa}T${String(hhIni).padStart(2, '0')}${mmIni}00/${dataLimpa}T${hhFim}${mmIni}00`;
+    function escaparTextoICS_(txt) {
+      return String(txt || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,')
+        .replace(/\r?\n/g, '\\n');
+    }
 
-      const params = new URLSearchParams({
-        action: 'TEMPLATE',
-        text: `Show: ${ev.Local} (${ev.Cidade})`,
-        dates: dates,
-        ctz: 'America/Sao_Paulo',
-        location: `${ev.Endereco || ev.Local}, ${ev.Cidade}`,
-        details: `Início: ${ev.Horario_Inicio_Evento || '-'}\nAcústico: ${ev.Horario_Show_Acustico || '-'}\nBanda: ${ev.Horario_Show_Banda || '-'}\nObs: ${ev.Observacoes || '-'}`
-      });
-      return 'https://calendar.google.com/calendar/render?' + params.toString();
+    function formatarDataUTCICS_(dateObj) {
+      return dateObj.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+    }
+
+    function gerarICSLocal_(ev) {
+      const dataISO = String(ev.Data || '').substring(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dataISO)) return null;
+
+      const { hh, mm } = extrairHoraEvento_(ev);
+      const inicio = new Date(`${dataISO}T${hh}:${mm}:00-03:00`);
+      const fim = new Date(inicio.getTime() + 4 * 60 * 60 * 1000);
+      const statusICS = String(ev.Status || '').toLowerCase() === 'cancelado' ? 'CANCELLED' : 'CONFIRMED';
+
+      const titulo = `${ev.Eh_Evento_Usuario ? 'Evento' : 'Show'}: ${ev.Local || ''}${ev.Cidade ? ' - ' + ev.Cidade : ''}`;
+      const localizacao = [ev.Endereco || ev.Local, ev.Cidade].filter(Boolean).join(' - ');
+      const linhasDesc = ev.Eh_Evento_Usuario
+        ? [
+            `Local: ${ev.Local || '-'}`,
+            `Endereço: ${ev.Endereco || '-'} | CEP: ${ev.CEP || '-'}`,
+            `Início previsto: ${ev.Horario_Inicio_Evento || '-'}`,
+            `Obs: ${ev.Observacoes || '-'}`
+          ]
+        : [
+            `Início: ${ev.Horario_Inicio_Evento || '-'}`,
+            `Acústico: ${ev.Horario_Show_Acustico || '-'}`,
+            `Banda: ${ev.Horario_Show_Banda || '-'}`,
+            `Obs: ${ev.Observacoes || '-'}`
+          ];
+
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//WebAppReprise//Agenda//PT',
+        'CALSCALE:GREGORIAN',
+        'BEGIN:VEVENT',
+        'UID:' + String(ev.ID_Evento || Date.now()) + '@webappreprise',
+        'DTSTAMP:' + formatarDataUTCICS_(new Date()),
+        'DTSTART:' + formatarDataUTCICS_(inicio),
+        'DTEND:' + formatarDataUTCICS_(fim),
+        'STATUS:' + statusICS,
+        'SUMMARY:' + escaparTextoICS_(titulo),
+        'LOCATION:' + escaparTextoICS_(localizacao),
+        'DESCRIPTION:' + escaparTextoICS_(linhasDesc.join('\n')),
+        'BEGIN:VALARM',
+        'TRIGGER:-P7D',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:' + escaparTextoICS_('Falta 1 semana para o evento: ' + (ev.Local || '')),
+        'END:VALARM',
+        'BEGIN:VALARM',
+        'TRIGGER:-P3D',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:' + escaparTextoICS_('Faltam 3 dias para o evento: ' + (ev.Local || '')),
+        'END:VALARM',
+        'BEGIN:VALARM',
+        'TRIGGER:-PT3H',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:' + escaparTextoICS_('Faltam 3 horas para o evento: ' + (ev.Local || '')),
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const cidadeSlug = String(ev.Cidade || 'evento')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]/g, '_');
+
+      return {
+        conteudoICS: ics,
+        nomeArquivo: `${ev.Eh_Evento_Usuario ? 'evento' : 'show'}_${cidadeSlug}_${dataISO}.ics`
+      };
     }
 
     /**
-     * Ação unificada do botão "Google Calendar" (resolve o erro "Ação não permitida" no desktop):
-     * 1) Se Master estiver logado no OAuth Google Calendar -> sincroniza direto na conta dele.
-     * 2) Caso contrário -> abre o Google Calendar oficial pré-preenchido em nova aba.
+     * Abre o evento na agenda padrão do celular ou desktop usando .ics (RFC 5545)
+     * com lembretes padrão de 1 semana (-P7D), 3 dias (-P3D) e 3 horas (-PT3H).
      */
-    async function syncGoogleCal(idEvento) {
-      const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
+    function abrirAgendaPadrao(idEvento) {
+      const ev = (STATE.eventos || []).find(e => e.ID_Evento === idEvento);
       if (!ev) return toast('Evento não encontrado.');
 
-      if (STATE.usuario.Perfil === 'master' && STATE.gcalAccessToken && Date.now() < STATE.gcalTokenExp) {
-        mostrarLoader(true);
-        try {
-          const ok = await enviarEventoGcalOAuthMaster(ev);
-          if (ok) return toast('Show sincronizado diretamente no seu Google Calendar (lembretes 7d, 2d, 1d)!');
-        } finally {
-          mostrarLoader(false);
-        }
+      const gerado = gerarICSLocal_(ev);
+      if (!gerado) return toast('Data do evento inválida para exportar.');
+
+      const ehIos = typeof ehIOS_ === 'function'
+        ? ehIOS_()
+        : (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+           (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+      // iPhone/iPad (Safari): data URI sem atributo download abre a folha nativa do Calendário
+      if (ehIos) {
+        window.location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(gerado.conteudoICS);
+        toast('Abrindo na agenda padrão (lembretes: 1 semana, 3 dias e 3 horas antes).');
+        return;
       }
 
-      // Abre o Google Calendar diretamente no navegador (desktop/mobile) sem bloqueio de permissão
-      const url = montarUrlGoogleCalendar(ev);
-      window.open(url, '_blank', 'noopener,noreferrer');
-      toast('Abrindo evento pronto para salvar no seu Google Calendar.');
-    }
-
-    async function baixarICS(idEvento) {
-      const res = await api('gerarICS', { idEvento });
-      if (!res.ok) return toast(res.erro);
-      const blob = new Blob([res.conteudoICS], { type: 'text/calendar;charset=utf-8' });
+      // Android e Desktop (macOS/Windows): gera .ics para abrir no app de agenda padrão do sistema
+      const blob = new Blob([gerado.conteudoICS], { type: 'text/calendar;charset=utf-8' });
+      const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = res.nomeArquivo;
+      a.href = blobUrl;
+      a.download = gerado.nomeArquivo;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      toast('Arquivo .ics gerado com lembretes (7d, 2d, 1d).');
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+      toast('Evento pronto para a agenda padrão (lembretes: 1 sem, 3 dias e 3 horas antes). Abra o arquivo baixado se não iniciar automaticamente.');
     }
+
+    // Aliases mantidos para compatibilidade caso alguma ação antiga seja chamada
+    function syncGoogleCal(idEvento) { return abrirAgendaPadrao(idEvento); }
+    function baixarICS(idEvento) { return abrirAgendaPadrao(idEvento); }
     
     /* ========================================================================
      * [BLOCO 08] NAVEGAÇÃO, VISTOS, BOOTSTRAP INSTANTÂNEO E DASHBOARD (2/LINHA)
@@ -3042,7 +3110,7 @@
           ${ev.Observacoes ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(ev.Observacoes)}</p>` : ''}
           ${ev.Criado_Em ? `<p style="margin-top:6px; font-size:0.82rem; color:var(--cor-texto-suave);">Registrado em ${esc(ev.Criado_Em)}.</p>` : ''}
           <div class="actions-row" style="margin-top:16px;">
-            <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="abrirAgendaPadrao('${esc(ev.ID_Evento)}')">📅 Adicionar à Agenda</button>
             ${isMaster ? `<button class="btn btn-success btn-sm" onclick="preencherCadastroComSugestao('${esc(ev.ID_Evento)}')">Usar como Show da Banda</button>` : ''}
             ${(isMaster || ehAutor) ? `<button class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
           </div>
@@ -3073,8 +3141,7 @@
         ${ev.Observacoes ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(ev.Observacoes)}</p>` : ''}
         <div class="actions-row" style="margin-top:16px;">
           ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'modal')}
-          <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
-          <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="abrirAgendaPadrao('${esc(ev.ID_Evento)}')">📅 Adicionar à Agenda</button>
           ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="fecharModalEvento(); editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
         </div>
         ${renderResumoVistosMaster('EVENTO', ev.ID_Evento)}
@@ -3090,8 +3157,6 @@
       const c = document.getElementById('lista-agenda-container');
       if (!c) return;
 
-      // Remove eventos particulares dos usuários da "Lista Completa de Shows e Eventos" (gestores/Master).
-      // Eles permanecem no calendário e, para o Master, no card "Eventos Adicionados pelos Usuários".
       const eventosLista = podeEditar
         ? (eventos || []).filter(ev => !ev.Eh_Evento_Usuario)
         : (eventos || []);
@@ -3122,7 +3187,7 @@
                   ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
                 </div>
                 <div class="actions-row">
-                  <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="abrirAgendaPadrao('${esc(ev.ID_Evento)}')">📅 Adicionar à Agenda</button>
                   ${isMaster ? `<button class="btn btn-success btn-sm" onclick="preencherCadastroComSugestao('${esc(ev.ID_Evento)}')">Usar como Show</button>` : ''}
                   ${(isMaster || ehAutor) ? `<button class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
                 </div>
@@ -3146,8 +3211,7 @@
               </div>
               <div class="actions-row">
                 ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'agenda')}
-                <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
-                <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="abrirAgendaPadrao('${esc(ev.ID_Evento)}')">📅 Adicionar à Agenda</button>
                 ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
                 ${podeEditar ? `<button class="btn btn-danger btn-sm" onclick="excluirEvento('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
               </div>
