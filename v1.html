@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v2.1.11" />
+  <meta name="app-version" content="v2.1.12" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -609,8 +609,102 @@
     }
 
     /* ========================================================================
-       [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO, EQUIPES, PALCO, RESPONSIVO E A4)
+       [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO, EQUIPES, PALCO, BOAS-VINDAS E A4)
        ======================================================================== */
+
+    /* TELA DE BOAS-VINDAS (ABERTURA APÓS LOGIN COM ZOOM-IN DO LOGO) */
+    .welcome-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 4000;
+      background: linear-gradient(135deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(24px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px));
+      text-align: center;
+      color: #FFF;
+      cursor: pointer;
+      opacity: 1;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    .welcome-overlay.welcome-exit {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+    .welcome-logo-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 28px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+      margin-bottom: 24px;
+      max-width: 90vw;
+      animation: welcomeLogoZoomIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .welcome-logo-box img {
+      display: block;
+      max-width: min(76vw, 310px);
+      max-height: 120px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+    .welcome-saudacao {
+      font-size: 0.95rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #F1E5FA;
+      opacity: 0;
+      animation: welcomeFadeUp 0.55s ease 0.35s forwards;
+    }
+    .welcome-nome {
+      font-size: clamp(1.55rem, 6vw, 2.3rem);
+      font-weight: 800;
+      margin-top: 6px;
+      color: #FFF;
+      max-width: 92vw;
+      overflow-wrap: anywhere;
+      opacity: 0;
+      animation: welcomeFadeUp 0.55s ease 0.48s forwards;
+    }
+    .welcome-funcao {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 12px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #FBE0B1;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      max-width: 92vw;
+      opacity: 0;
+      animation: welcomeFadeUp 0.55s ease 0.62s forwards;
+    }
+    .welcome-dica {
+      margin-top: 28px;
+      font-size: 0.78rem;
+      color: rgba(255, 255, 255, 0.68);
+      opacity: 0;
+      animation: welcomeFadeUp 0.55s ease 0.85s forwards;
+    }
+    @keyframes welcomeLogoZoomIn {
+      0% { opacity: 0; transform: scale(0.32); }
+      68% { opacity: 1; transform: scale(1.06); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes welcomeFadeUp {
+      0% { opacity: 0; transform: translateY(18px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
 
     .cal-toolbar {
       display: flex;
@@ -654,10 +748,17 @@
       flex-direction: column;
       gap: 4px;
       overflow: hidden;
+      cursor: pointer;
+      transition: background 0.15s;
+      touch-action: manipulation;
     }
+    .cal-cell:hover { background: #F1F5F9; }
     .cal-cell.fora-mes { background: #F8FAFC; color: #94A3B8; }
     .cal-cell.hoje { background: #EFF6FF; outline: 2px inset var(--cor-secundaria); }
-    .cal-dia-num { font-size: 0.82rem; font-weight: 700; display: flex; justify-content: space-between; }
+    .cal-cell.hoje:hover { background: #DBEAFE; }
+    .cal-dia-num { font-size: 0.82rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .cal-dia-add { opacity: 0.4; font-size: 0.78rem; font-weight: 800; color: var(--reprise-logo-ini); transition: opacity 0.15s; }
+    .cal-cell:hover .cal-dia-add { opacity: 1; }
     .cal-pill {
       background: var(--cor-primaria);
       color: #FFF;
@@ -675,6 +776,7 @@
     }
     .cal-pill.orcamento { background: var(--cor-destaque); }
     .cal-pill.cancelado { background: #94A3B8; text-decoration: line-through; }
+    .cal-pill.usuario-privado { background: linear-gradient(90deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%); }
 
     .semana-dia-card {
       border: 1px solid var(--cor-borda);
@@ -684,7 +786,11 @@
       background: #FFF;
       max-width: 100%;
       overflow-wrap: anywhere;
+      cursor: pointer;
+      transition: background 0.15s;
+      touch-action: manipulation;
     }
+    .semana-dia-card:hover { background: #F8FAFC; }
     .semana-dia-card.hoje { border-left: 4px solid var(--cor-secundaria); background: #F8FAFF; }
     .semana-dia-header {
       display: flex;
@@ -696,6 +802,11 @@
       font-weight: 700;
       color: var(--cor-primaria);
       text-transform: capitalize;
+    }
+    .semana-add-hint {
+      font-size: 0.74rem;
+      color: var(--reprise-logo-ini);
+      font-weight: 700;
     }
 
     /* EQUIPES */
@@ -833,6 +944,7 @@
       background: #FFF; padding: 24px; border-radius: 12px;
       width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; overflow-x: clip;
     }
+    .modal-content.modal-content-lg { max-width: 720px; }
     .loader-overlay {
       position: fixed; inset: 0; background: rgba(255,255,255,0.74);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -846,7 +958,7 @@
     .toast {
       position: fixed; bottom: max(20px, env(safe-area-inset-bottom, 0px)); right: 20px;
       background: #1E293B; color: #FFF; padding: 12px 18px; border-radius: 8px;
-      z-index: 3500; box-shadow: 0 4px 16px rgba(0,0,0,0.28);
+      z-index: 4500; box-shadow: 0 4px 16px rgba(0,0,0,0.28);
       max-width: calc(100vw - 40px); overflow-wrap: anywhere;
     }
 
@@ -882,6 +994,7 @@
       .palco-canvas-paisagem { min-height: 250px; }
       .pag-ev-row { grid-template-columns: auto minmax(0, 1fr); }
       .pag-ev-row input[type="number"] { grid-column: 1 / -1; }
+      .modal-content { padding: 18px; }
     }
     @media (max-width: 700px) {
       .grid-dashboard-2 { grid-template-columns: 1fr; }
@@ -891,7 +1004,7 @@
     @page { size: A4 portrait; margin: 12mm; }
     @page paisagemA4 { size: A4 landscape; margin: 10mm; }
     @media print {
-      body::before { display: none !important; }
+      body::before, .welcome-overlay { display: none !important; }
       body { background: #FFF; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .sidebar, .topbar, .no-print, .editor-toolbar, .sidebar-overlay, .toast, .loader-overlay, .modal { display: none !important; }
       .main-area { margin-left: 0 !important; padding-top: 0 !important; }
@@ -919,8 +1032,8 @@
 </head>
   
  <!-- ==========================================================================
-     [BLOCO 03] ESTRUTURA HTML (LOGIN, MODAIS, SIDEBAR COM LOGO E TOPBAR)
-     ========================================================================== -->
+       [BLOCO 03] ESTRUTURA HTML (LOGIN, BOAS-VINDAS, MODAIS, SIDEBAR E TOPBAR)
+       ========================================================================== -->
 <body>
 
   <!-- TELA DE LOGIN -->
@@ -950,6 +1063,9 @@
     </div>
   </div>
 
+  <!-- ABERTURA DE BOAS-VINDAS (APÓS LOGIN) -->
+  <div id="modal-boas-vindas" class="welcome-overlay hidden" onclick="fecharBoasVindas()"></div>
+
   <!-- MODAL: TROCA OBRIGATÓRIA DE SENHA -->
   <div id="modal-troca-senha" class="modal hidden">
     <div class="modal-content">
@@ -968,6 +1084,11 @@
   <!-- MODAL GENÉRICO (DETALHES DE EVENTO NO CALENDÁRIO) -->
   <div id="modal-detalhe-evento" class="modal hidden" onclick="if(event.target===this) fecharModalEvento()">
     <div class="modal-content" id="modal-detalhe-corpo"></div>
+  </div>
+
+  <!-- MODAL: CRIAR NOVO EVENTO A PARTIR DO CLIQUE NO CALENDÁRIO -->
+  <div id="modal-novo-evento-cal" class="modal hidden" onclick="if(event.target===this) fecharPopupNovoEventoCal()">
+    <div class="modal-content" id="modal-novo-evento-corpo"></div>
   </div>
 
   <!-- SHELL PRINCIPAL -->
@@ -1003,22 +1124,15 @@
         </div>
 
         <div class="topbar-right">
-          <!-- BOTÃO DE NOTIFICAÇÕES PUSH NO CELULAR -->
           <button id="btn-push-ativar" class="btn btn-accent btn-sm" onclick="ativarNotificacoesPushUI()" title="Receber avisos de shows e comunicados no celular">
             📲 Ativar Alertas
           </button>
-
-          <!-- BOTÃO DE LOGIN GOOGLE CALENDAR (EXCLUSIVO MASTER) -->
           <button id="btn-master-gcal" class="btn btn-outline btn-sm hidden" onclick="conectarGoogleCalendarMaster()" title="Logar na conta Google do Master para sincronizar eventos">
             📆 Conectar Google
           </button>
-
-          <!-- BOTÃO DE ATUALIZAÇÃO MANUAL -->
           <button class="btn btn-outline btn-sm" onclick="forcarAtualizacaoTela()" title="Recarregar dados direto da planilha">
             🔄 Atualizar
           </button>
-
-          <!-- ÍCONE DE NOTIFICAÇÕES -->
           <div class="notif-wrapper">
             <button class="btn-notif" id="btn-notif" onclick="toggleDropdownNotif()" aria-label="Notificações" title="Notificações">
               🔔
@@ -1044,7 +1158,6 @@
     <span>Carregando...</span>
   </div>
   <div id="toast" class="toast hidden"></div>
-
   <script>
 
     // Bloqueia zoom por pinça e duplo toque sem impedir o scroll vertical
@@ -1343,8 +1456,11 @@
 
     
     /* ========================================================================
-     * [BLOCO 05] AUTENTICAÇÃO, SESSÃO PERSISTENTE E BLOQUEIO DE ZOOM GESTUAL
+     * [BLOCO 05] AUTENTICAÇÃO, BOAS-VINDAS COM ZOOM DO LOGO E SESSÃO PERSISTENTE
      * ======================================================================== */
+
+    let _welcomeTimerAuto = null;
+    let _welcomeTimerRemove = null;
 
     (function bloquearZoomGestual() {
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
@@ -1360,6 +1476,62 @@
         ultimoToque = agora;
       }, { passive: false });
     })();
+
+    function formatarFuncaoUsuarioBoasVindas(usuario) {
+      if (!usuario) return '';
+      const mapaPerfis = {
+        master: 'Produtor Master',
+        produtor_evento: 'Produtor de Evento',
+        produtor_musical: 'Produtor Musical',
+        tecnico_som: 'Técnico de Som',
+        tecnico_luz: 'Técnico de Iluminação',
+        roadie: 'Roadie / Staff',
+        musico: 'Músico'
+      };
+      const base = mapaPerfis[String(usuario.Perfil || '').trim()] || String(usuario.Perfil || '').replace(/_/g, ' ');
+      const inst = String(usuario.Instrumento || '').trim();
+      if (usuario.Perfil === 'musico' && inst) {
+        return `${base} • ${inst}`;
+      }
+      return base;
+    }
+
+    function mostrarBoasVindas(usuario) {
+      const overlay = document.getElementById('modal-boas-vindas');
+      if (!overlay || !usuario) return;
+
+      clearTimeout(_welcomeTimerAuto);
+      clearTimeout(_welcomeTimerRemove);
+
+      const nome = String(usuario.Nome || 'Integrante').trim();
+      const funcao = formatarFuncaoUsuarioBoasVindas(usuario);
+
+      overlay.classList.remove('hidden', 'welcome-exit');
+      overlay.innerHTML = `
+        <div class="welcome-logo-box">
+          <img src="${LOGO_BANDA_URL}" alt="${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}" />
+        </div>
+        <div class="welcome-saudacao">Bem-vindo(a)</div>
+        <div class="welcome-nome">${esc(nome)}</div>
+        <div class="welcome-funcao">${esc(funcao)}</div>
+        <div class="welcome-dica">Toque na tela para entrar agora</div>
+      `;
+
+      _welcomeTimerAuto = setTimeout(fecharBoasVindas, 2800);
+    }
+
+    function fecharBoasVindas() {
+      const overlay = document.getElementById('modal-boas-vindas');
+      if (!overlay || overlay.classList.contains('hidden')) return;
+      clearTimeout(_welcomeTimerAuto);
+      clearTimeout(_welcomeTimerRemove);
+      overlay.classList.add('welcome-exit');
+      _welcomeTimerRemove = setTimeout(() => {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('welcome-exit');
+        overlay.innerHTML = '';
+      }, 450);
+    }
 
     document.getElementById('login-cpf').addEventListener('input', e => aplicarMascaraCPF(e.target));
 
@@ -1386,7 +1558,8 @@
       sessionStorage.setItem('banda_token', res.token);
 
       iniciarApp(res.bootstrap);
-      vincularUsuarioPush(res.usuario);
+      mostrarBoasVindas(res.usuario);
+      if (typeof vincularUsuarioPush === 'function') vincularUsuarioPush(res.usuario);
       if (res.trocaObrigatoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
     });
 
@@ -1414,14 +1587,24 @@
       STATE.token = '';
       STATE.usuario = null;
       _loaderAtivos = 0;
+      clearTimeout(_welcomeTimerAuto);
+      clearTimeout(_welcomeTimerRemove);
+      const welcome = document.getElementById('modal-boas-vindas');
+      if (welcome) {
+        welcome.classList.add('hidden');
+        welcome.classList.remove('welcome-exit');
+        welcome.innerHTML = '';
+      }
       document.getElementById('loader').classList.add('hidden');
       invalidarCacheFront();
       localStorage.removeItem('banda_token');
       localStorage.removeItem('banda_ultima_acao');
       sessionStorage.removeItem('banda_token');
-      desvincularUsuarioPush();
+      if (typeof desvincularUsuarioPush === 'function') desvincularUsuarioPush();
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('modal-troca-senha').classList.add('hidden');
+      document.getElementById('modal-detalhe-evento').classList.add('hidden');
+      document.getElementById('modal-novo-evento-cal').classList.add('hidden');
       document.getElementById('view-login').classList.remove('hidden');
       if (msg) toast(msg);
     }
@@ -1436,7 +1619,7 @@
         STATE.usuario = res.usuario;
         STATE.config = res.config || {};
         iniciarApp(res.bootstrap);
-        vincularUsuarioPush(res.usuario);
+        if (typeof vincularUsuarioPush === 'function') vincularUsuarioPush(res.usuario);
         if (STATE.usuario.SenhaProvisoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
       } else {
         encerrarSessaoLocal();
@@ -1830,11 +2013,8 @@
       const versao = obterVersaoApp();
       const el = document.getElementById('app-version-display');
       if (el) el.textContent = 'Versão ' + versao;
-      // Versão removida do título da aba do navegador
       document.title = STATE.config.NOME_BANDA || 'Banda Reprise';
     }
-
-    /* ---------- Helpers globais de confirmação "Visto" ---------- */
 
     function obterRegistroVistoUsuario(tipo, idItem) {
       if (!STATE.usuario) return null;
@@ -1963,6 +2143,7 @@
       const lista = [];
       const hoje = toISODataLocal(new Date());
       const meuId = STATE.usuario ? String(STATE.usuario.ID || '') : '';
+      const ehMaster = STATE.usuario && STATE.usuario.Perfil === 'master';
 
       // 1) Meus pagamentos individuais e comprovantes
       (STATE.pagamentos || [])
@@ -1982,11 +2163,27 @@
           });
         });
 
-      // 2) Próximos shows
+      // 2) Próximos shows da banda e eventos adicionados por usuários
       (STATE.eventos || [])
         .filter(ev => ev.Data >= hoje && String(ev.Status || '').toLowerCase() !== 'cancelado')
-        .slice(0, 10)
+        .slice(0, 12)
         .forEach(ev => {
+          if (ev.Eh_Evento_Usuario) {
+            if (ehMaster) {
+              const nid = 'USR_EVT_' + ev.ID_Evento;
+              lista.push({
+                id: nid,
+                tipo: 'agenda',
+                vistoTipo: '',
+                vistoId: '',
+                titulo: `📝 Evento de ${ev.Autor_Nome}: ${ev.Local}`,
+                detalhe: `${ev.Cidade} • ${formatarDataBR(ev.Data)} (na sua agenda)`,
+                lida: lidas.includes(nid)
+              });
+            }
+            return;
+          }
+
           const nid = 'EVT_' + ev.ID_Evento + '_' + ev.Data;
           const visto = jaDeuVisto('EVENTO', ev.ID_Evento);
           lista.push({
@@ -2035,25 +2232,6 @@
         });
       });
 
-      // 5) Sugestões pendentes (exclusivo Master)
-      if (STATE.usuario && STATE.usuario.Perfil === 'master') {
-        (STATE.eventosSugeridos || [])
-          .filter(s => s.Status === 'Pendente')
-          .slice(0, 8)
-          .forEach(s => {
-            const nid = 'SUG_' + s.ID_Sugestao;
-            lista.push({
-              id: nid,
-              tipo: 'agenda',
-              vistoTipo: '',
-              vistoId: '',
-              titulo: `📝 Evento enviado por ${s.Autor_Nome}`,
-              detalhe: `${s.Local} (${s.Cidade}) • ${formatarDataBR(s.Data)}`,
-              lida: lidas.includes(nid)
-            });
-          });
-      }
-
       STATE.notificacoes = lista;
       atualizarSinoNotificacoes();
     }
@@ -2072,7 +2250,7 @@
       document.getElementById('view-login').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
       document.getElementById('user-nome').textContent = STATE.usuario.Nome;
-      document.getElementById('user-perfil').textContent = STATE.usuario.Perfil.replace(/_/g, ' ');
+      document.getElementById('user-perfil').textContent = formatarFuncaoUsuarioBoasVindas(STATE.usuario);
 
       const elBanda = document.getElementById('sidebar-banda');
       if (elBanda && STATE.config.NOME_BANDA) {
@@ -2209,11 +2387,11 @@
     }
     
     /* ========================================================================
-     * [BLOCO 09] AGENDA — PARTICIPANTES, SUGESTÕES (SÓ MASTER VÊ) E FILTROS
+     * [BLOCO 09] AGENDA — POPUP NO CALENDÁRIO, SEM FILTRO P/ USUÁRIOS E FORM ABAIXO
      * ======================================================================== */
 
-    function renderizarCheckboxesParticipantesEvento(selecionados = []) {
-      const box = document.getElementById('ev-participantes-grid');
+    function renderizarCheckboxesParticipantesEvento(selecionados = [], containerId = 'ev-participantes-grid', chkClass = 'chk-ev-participante') {
+      const box = document.getElementById(containerId);
       if (!box) return;
 
       const marcados = new Set((selecionados || []).map(String));
@@ -2230,38 +2408,32 @@
         const rotulo = u.Instrumento ? `${u.Nome} (${u.Instrumento})` : u.Nome;
         return `
           <label class="evt-part-item" title="${esc(rotulo)}">
-            <input type="checkbox" class="chk-ev-participante" value="${esc(id)}" ${checked} />
+            <input type="checkbox" class="${esc(chkClass)}" value="${esc(id)}" ${checked} />
             <span>${esc(rotulo)}</span>
           </label>
         `;
       }).join('');
     }
 
-    function marcarTodosParticipantesEvento(marcar) {
-      document.querySelectorAll('.chk-ev-participante').forEach(chk => {
+    function marcarTodosParticipantesEvento(marcar, chkClass = 'chk-ev-participante') {
+      document.querySelectorAll('.' + chkClass).forEach(chk => {
         chk.checked = Boolean(marcar);
       });
     }
 
-    function obterParticipantesEventoSelecionados() {
-      return Array.from(document.querySelectorAll('.chk-ev-participante:checked'))
+    function obterParticipantesEventoSelecionados(chkClass = 'chk-ev-participante') {
+      return Array.from(document.querySelectorAll('.' + chkClass + ':checked'))
         .map(chk => String(chk.value || '').trim())
         .filter(Boolean);
     }
 
-    function renderCardSugestoesMaster() {
-      const lista = Array.isArray(STATE.eventosSugeridos) ? STATE.eventosSugeridos : [];
-      const badgeStatus = st => {
-        if (st === 'Aprovado') return 'badge-ok';
-        if (st === 'Arquivado') return 'badge-off';
-        return 'badge-lock';
-      };
-
+    function renderCardEventosUsuariosMaster() {
+      const lista = (STATE.eventos || []).filter(e => e.Eh_Evento_Usuario);
       return `
         <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
-          <h3>🔒 Eventos Enviados pelos Usuários (Exclusivo Produtor Master) — ${lista.length}</h3>
+          <h3>🔒 Eventos Adicionados pelos Usuários (Já na Sua Agenda) — ${lista.length}</h3>
           <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-            Somente o Produtor Master visualiza os eventos enviados pelos músicos/equipe.
+            Esses eventos entram <strong>automaticamente</strong> na sua agenda sem necessidade de aprovação e não aparecem para outros músicos.
           </p>
           ${lista.length ? lista.map(s => `
             <div class="card" style="background:#FAFCFF; margin-bottom:10px; border:1px solid var(--cor-borda);">
@@ -2269,22 +2441,43 @@
                 <div style="min-width:0; flex:1;">
                   <div class="actions-row" style="margin-bottom:6px;">
                     <span class="badge">${formatarDataBR(s.Data)}</span>
-                    <span class="badge ${badgeStatus(s.Status)}">${esc(s.Status)}</span>
+                    <span class="badge badge-ok">Automático</span>
                   </div>
                   <h4 style="color:var(--cor-primaria);">${esc(s.Local)} — ${esc(s.Cidade)}</h4>
-                  <p><small>Enviado por <strong>${esc(s.Autor_Nome)}</strong> em ${esc(s.Criado_Em)}</small></p>
-                  <p><small>Endereço: ${esc(s.Endereco || '-')} ${s.CEP ? '(CEP: ' + esc(s.CEP) + ')' : ''} | Início: ${esc(s.Horario_Inicio || '-')}</small></p>
+                  <p><small>Adicionado por <strong>${esc(s.Autor_Nome)}</strong>${s.Criado_Em ? ' em ' + esc(s.Criado_Em) : ''}</small></p>
+                  <p><small>Endereço: ${esc(s.Endereco || '-')} ${s.CEP ? '(CEP: ' + esc(s.CEP) + ')' : ''} | Início: ${esc(s.Horario_Inicio_Evento || '-')}</small></p>
                   ${s.Observacoes ? `<p style="margin-top:4px;"><small><strong>Obs:</strong> ${esc(s.Observacoes)}</small></p>` : ''}
                 </div>
                 <div class="actions-row">
-                  <button type="button" class="btn btn-primary btn-sm" onclick="preencherCadastroComSugestao('${esc(s.ID_Sugestao)}')">Usar no Cadastro</button>
-                  <button type="button" class="btn btn-success btn-sm" onclick="alterarStatusSugestaoUI('${esc(s.ID_Sugestao)}', 'Aprovado')">Aprovar</button>
-                  <button type="button" class="btn btn-outline btn-sm" onclick="alterarStatusSugestaoUI('${esc(s.ID_Sugestao)}', 'Arquivado')">Arquivar</button>
-                  <button type="button" class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(s.ID_Sugestao)}')">Excluir</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="preencherCadastroComSugestao('${esc(s.ID_Evento)}')">Usar como Show da Banda</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(s.ID_Evento)}')">Excluir</button>
                 </div>
               </div>
             </div>
-          `).join('') : '<p style="color:#64748B;">Nenhum evento enviado pelos usuários até o momento.</p>'}
+          `).join('') : '<p style="color:#64748B;">Nenhum evento adicionado pelos usuários até o momento.</p>'}
+        </div>
+      `;
+    }
+
+    function renderBlocoAdicionarEventoUsuario() {
+      return `
+        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
+          <h3>➕ Adicionar Novo Evento</h3>
+          <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+            O evento entra diretamente na sua agenda e aparece <strong>automaticamente na agenda do Produtor Master</strong> (sem aprovação e invisível para outros usuários). Você também pode clicar em qualquer dia no calendário acima.
+          </p>
+          <form id="form-sugestao-evento" class="grid-4">
+            <div class="form-group"><label for="sug-data">Data *</label><input type="date" id="sug-data" required /></div>
+            <div class="form-group"><label for="sug-cidade">Cidade *</label><input type="text" id="sug-cidade" required placeholder="Ex.: Bebedouro" /></div>
+            <div class="form-group"><label for="sug-local">Local *</label><input type="text" id="sug-local" required placeholder="Nome do espaço / festa" /></div>
+            <div class="form-group"><label for="sug-h-ini">Horário de Início</label><input type="time" id="sug-h-ini" /></div>
+            <div class="form-group"><label for="sug-cep">CEP</label><input type="text" id="sug-cep" placeholder="00000-000" /></div>
+            <div class="form-group"><label for="sug-end">Endereço</label><input type="text" id="sug-end" placeholder="Rua / Av." /></div>
+            <div class="form-group"><label for="sug-obs">Observações</label><input type="text" id="sug-obs" placeholder="Contato, detalhes do evento..." /></div>
+            <div class="form-group" style="display:flex; align-items:flex-end;">
+              <button type="submit" class="btn btn-primary btn-block">➕ Adicionar na Agenda</button>
+            </div>
+          </form>
         </div>
       `;
     }
@@ -2306,42 +2499,33 @@
       if (vRes && vRes.ok) STATE.vistos = vRes.vistos || [];
 
       document.getElementById('main-content').innerHTML = `
+        ${podeEditar ? `
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
             <h3 style="margin:0;">Filtros da Agenda</h3>
             ${isMaster ? `<button class="btn btn-outline btn-sm" onclick="conectarGoogleCalendarMaster()">📆 Sincronizar Conta Google (Master)</button>` : ''}
           </div>
-
-          ${!podeEditar ? `
-            <div class="alert alert-info" style="margin-top:0; margin-bottom:12px;">
-              ✅ Exibindo somente shows <strong>confirmados</strong> em que você foi selecionado. Clique em <strong>Marcar como Visto</strong> para confirmar leitura ao Produtor Master.
-            </div>
-          ` : ''}
-
           <div class="grid-4">
             <div class="form-group"><label>Mês</label><input type="month" id="flt-mes" /></div>
-            ${podeEditar ? `
             <div class="form-group"><label>Status</label>
               <select id="flt-status">
                 <option value="">Todos</option>
                 <option>Confirmado</option><option>Orçamento</option><option>Cancelado</option>
               </select>
-            </div>` : ''}
+            </div>
             <div class="form-group"><label>Cidade</label><input type="text" id="flt-cidade" placeholder="Digite a cidade" /></div>
-            ${podeEditar ? `
             <div class="form-group" style="display:flex; align-items:center;">
               <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:18px 0 0;">
                 <input type="checkbox" id="flt-meus-confirmados" style="width:auto;" onchange="aplicarFiltrosAgenda()" />
                 <span>Somente meus confirmados</span>
               </label>
-            </div>` : ''}
+            </div>
             <div class="form-group" style="display:flex; align-items:flex-end;">
               <button class="btn btn-primary btn-block" onclick="aplicarFiltrosAgenda()">Filtrar</button>
             </div>
           </div>
         </div>
 
-        ${podeEditar ? `
         <div class="card">
           <h3 id="titulo-form-evento">Cadastrar Novo Show</h3>
           <form id="form-evento" class="grid-4">
@@ -2378,26 +2562,9 @@
             </div>
           </form>
         </div>` : `
-        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
-          <h3>➕ Adicionar Novo Evento (Envio Privado ao Produtor Master)</h3>
-          <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-            Os dados enviados aqui ficam visíveis <strong>apenas para o Produtor Master</strong>, que receberá a notificação para análise.
-          </p>
-          <form id="form-sugestao-evento" class="grid-4">
-            <div class="form-group"><label>Data *</label><input type="date" id="sug-data" required /></div>
-            <div class="form-group"><label>Cidade *</label><input type="text" id="sug-cidade" required placeholder="Ex.: Bebedouro" /></div>
-            <div class="form-group"><label>Local *</label><input type="text" id="sug-local" required placeholder="Nome do espaço / festa" /></div>
-            <div class="form-group"><label>Horário de Início</label><input type="time" id="sug-h-ini" /></div>
-            <div class="form-group"><label>CEP</label><input type="text" id="sug-cep" placeholder="00000-000" /></div>
-            <div class="form-group"><label>Endereço</label><input type="text" id="sug-end" placeholder="Rua / Av." /></div>
-            <div class="form-group"><label>Observações</label><input type="text" id="sug-obs" placeholder="Contato, detalhes do evento..." /></div>
-            <div class="form-group" style="display:flex; align-items:flex-end;">
-              <button type="submit" class="btn btn-primary btn-block">📨 Enviar ao Master</button>
-            </div>
-          </form>
+        <div class="alert alert-info" style="margin-top:0; margin-bottom:16px;">
+          📅 Toque em qualquer dia no calendário para adicionar um evento, ou use o formulário logo abaixo do calendário.
         </div>`}
-
-        ${isMaster ? renderCardSugestoesMaster() : ''}
 
         <!-- CALENDÁRIO MENSAL (DESKTOP) + AGENDA SEMANAL (MOBILE) -->
         <div class="card">
@@ -2410,6 +2577,9 @@
               </div>
               <div class="cal-titulo" id="cal-mes-titulo"></div>
             </div>
+            <p style="font-size:0.8rem; color:var(--cor-texto-suave); margin-bottom:8px;">
+              💡 Clique em qualquer dia do calendário para cadastrar um novo evento.
+            </p>
             <div id="cal-mensal-container"></div>
           </div>
 
@@ -2422,12 +2592,18 @@
               </div>
               <div class="cal-titulo" id="cal-semana-titulo" style="font-size:1rem;"></div>
             </div>
+            <p style="font-size:0.8rem; color:var(--cor-texto-suave); margin-bottom:8px;">
+              💡 Toque em um dia para adicionar um novo evento.
+            </p>
             <div id="cal-semanal-container"></div>
           </div>
         </div>
 
+        ${!podeEditar ? renderBlocoAdicionarEventoUsuario() : ''}
+        ${isMaster ? renderCardEventosUsuariosMaster() : ''}
+
         <div class="card">
-          <h3>${podeEditar ? 'Lista Completa de Shows Filtrados' : 'Meus Shows Confirmados'}</h3>
+          <h3>${podeEditar ? 'Lista Completa de Shows e Eventos' : 'Meus Shows e Eventos'}</h3>
           <div id="lista-agenda-container"></div>
         </div>
       `;
@@ -2465,7 +2641,8 @@
             } else {
               toast(res.mensagem);
             }
-            renderAgenda();
+            invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
+            await renderAgenda();
             verificarNotificacoes(true);
           } else toast(res.erro);
         });
@@ -2485,7 +2662,9 @@
             });
             if (res.ok) {
               toast(res.mensagem);
-              formSug.reset();
+              invalidarCacheFront(['eventos', 'eventosSugeridos']);
+              await renderAgenda();
+              atualizarNotificacoesComCache();
             } else toast(res.erro);
           });
         }
@@ -2494,17 +2673,170 @@
       atualizarVisoesAgenda(eventos, podeEditar);
     }
 
+    async function abrirPopupNovoEventoCal(isoData) {
+      if (!STATE.usuario) return;
+      const modal = document.getElementById('modal-novo-evento-cal');
+      const corpo = document.getElementById('modal-novo-evento-corpo');
+      if (!modal || !corpo) return;
+
+      const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+      const isMaster = STATE.usuario.Perfil === 'master';
+      const dataStr = isoData || toISODataLocal(new Date());
+
+      if (podeEditar) {
+        if (!STATE.usuarios || !STATE.usuarios.length) {
+          const uRes = await api('listarUsuariosAtivos', {}, true);
+          if (uRes && uRes.ok) STATE.usuarios = uRes.usuarios || [];
+        }
+        corpo.classList.add('modal-content-lg');
+        corpo.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+            <h3 style="margin:0; color:var(--cor-primaria);">➕ Novo Show — ${formatarDataBR(dataStr)}</h3>
+            <button type="button" class="btn-icon" onclick="fecharPopupNovoEventoCal()">✕</button>
+          </div>
+          <form id="form-pop-evento">
+            <div class="grid-3">
+              <div class="form-group"><label for="pop-ev-data">Data *</label><input type="date" id="pop-ev-data" value="${esc(dataStr)}" required /></div>
+              <div class="form-group"><label for="pop-ev-cidade">Cidade *</label><input type="text" id="pop-ev-cidade" required placeholder="Ex.: Bebedouro" /></div>
+              <div class="form-group"><label for="pop-ev-local">Local *</label><input type="text" id="pop-ev-local" required placeholder="Nome do espaço" /></div>
+              <div class="form-group"><label for="pop-ev-cep">CEP</label><input type="text" id="pop-ev-cep" placeholder="00000-000" /></div>
+              <div class="form-group"><label for="pop-ev-end">Endereço</label><input type="text" id="pop-ev-end" placeholder="Rua / Av." /></div>
+              <div class="form-group"><label for="pop-ev-status">Status</label>
+                <select id="pop-ev-status"><option>Confirmado</option><option>Orçamento</option><option>Cancelado</option></select>
+              </div>
+              <div class="form-group"><label for="pop-ev-h-ini">Início Evento</label><input type="time" id="pop-ev-h-ini" /></div>
+              <div class="form-group"><label for="pop-ev-h-acu">Show Acústico</label><input type="time" id="pop-ev-h-acu" /></div>
+              <div class="form-group"><label for="pop-ev-h-ban">Show Banda</label><input type="time" id="pop-ev-h-ban" /></div>
+              <div class="form-group"><label for="pop-ev-cache">Cachê Total (R$)</label><input type="number" step="0.01" id="pop-ev-cache" /></div>
+              <div class="form-group" style="grid-column: 1 / -1;"><label for="pop-ev-obs">Observações</label><input type="text" id="pop-ev-obs" placeholder="Detalhes do show..." /></div>
+            </div>
+
+            <div class="evt-part-box" style="margin-top:4px;">
+              <div class="evt-part-toolbar">
+                <label style="font-weight:700; margin:0;">
+                  Participantes do Evento *
+                  <small style="font-weight:400; color:var(--cor-texto-suave);">(apenas os marcados veem e recebem notificação)</small>
+                </label>
+                <div class="actions-row">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="marcarTodosParticipantesEvento(true, 'pop-chk-ev-part')">Marcar todos</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="marcarTodosParticipantesEvento(false, 'pop-chk-ev-part')">Limpar</button>
+                </div>
+              </div>
+              <div id="pop-ev-participantes-grid" class="evt-part-grid"></div>
+            </div>
+
+            <div class="actions-row" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-outline" onclick="fecharPopupNovoEventoCal()">Cancelar</button>
+              <button type="submit" class="btn btn-success">💾 Salvar Show</button>
+            </div>
+          </form>
+        `;
+
+        renderizarCheckboxesParticipantesEvento([], 'pop-ev-participantes-grid', 'pop-chk-ev-part');
+
+        document.getElementById('form-pop-evento').addEventListener('submit', async e => {
+          e.preventDefault();
+          const participantes = obterParticipantesEventoSelecionados('pop-chk-ev-part');
+          if (!participantes.length) {
+            return toast('Selecione pelo menos 1 usuário participante do evento.');
+          }
+          const dados = {
+            Data: document.getElementById('pop-ev-data').value,
+            Cidade: document.getElementById('pop-ev-cidade').value.trim(),
+            Local: document.getElementById('pop-ev-local').value.trim(),
+            CEP: document.getElementById('pop-ev-cep').value.trim(),
+            Endereco: document.getElementById('pop-ev-end').value.trim(),
+            Horario_Inicio_Evento: document.getElementById('pop-ev-h-ini').value,
+            Horario_Show_Acustico: document.getElementById('pop-ev-h-acu').value,
+            Horario_Show_Banda: document.getElementById('pop-ev-h-ban').value,
+            Cache_Total: document.getElementById('pop-ev-cache').value,
+            Status: document.getElementById('pop-ev-status').value,
+            Observacoes: document.getElementById('pop-ev-obs').value.trim(),
+            Participantes_IDs: participantes
+          };
+          const res = await api('criarEvento', dados);
+          if (res.ok) {
+            fecharPopupNovoEventoCal();
+            if (isMaster && STATE.gcalAccessToken && Date.now() < STATE.gcalTokenExp) {
+              await enviarEventoGcalOAuthMaster(dados);
+              toast('Show salvo e sincronizado automaticamente no Google Calendar do Master!');
+            } else {
+              toast(res.mensagem);
+            }
+            invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
+            await renderAgenda();
+            verificarNotificacoes(true);
+          } else toast(res.erro);
+        });
+      } else {
+        corpo.classList.remove('modal-content-lg');
+        corpo.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+            <h3 style="margin:0; color:var(--cor-primaria);">➕ Adicionar Evento — ${formatarDataBR(dataStr)}</h3>
+            <button type="button" class="btn-icon" onclick="fecharPopupNovoEventoCal()">✕</button>
+          </div>
+          <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+            Este evento ficará salvo na sua agenda e aparecerá <strong>automaticamente na agenda do Produtor Master</strong> (sem aprovação e invisível para outros músicos).
+          </p>
+          <form id="form-pop-sugestao">
+            <div class="grid-2">
+              <div class="form-group"><label for="pop-sug-data">Data *</label><input type="date" id="pop-sug-data" value="${esc(dataStr)}" required /></div>
+              <div class="form-group"><label for="pop-sug-h-ini">Horário de Início</label><input type="time" id="pop-sug-h-ini" /></div>
+              <div class="form-group"><label for="pop-sug-cidade">Cidade *</label><input type="text" id="pop-sug-cidade" required placeholder="Ex.: Bebedouro" /></div>
+              <div class="form-group"><label for="pop-sug-local">Local *</label><input type="text" id="pop-sug-local" required placeholder="Nome do espaço / festa" /></div>
+              <div class="form-group"><label for="pop-sug-cep">CEP</label><input type="text" id="pop-sug-cep" placeholder="00000-000" /></div>
+              <div class="form-group"><label for="pop-sug-end">Endereço</label><input type="text" id="pop-sug-end" placeholder="Rua / Av." /></div>
+            </div>
+            <div class="form-group"><label for="pop-sug-obs">Observações</label><textarea id="pop-sug-obs" rows="3" placeholder="Detalhes do evento, contato..."></textarea></div>
+            <div class="actions-row" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-outline" onclick="fecharPopupNovoEventoCal()">Cancelar</button>
+              <button type="submit" class="btn btn-primary">➕ Salvar na Agenda</button>
+            </div>
+          </form>
+        `;
+
+        document.getElementById('form-pop-sugestao').addEventListener('submit', async e => {
+          e.preventDefault();
+          const res = await api('sugerirEvento', {
+            Data: document.getElementById('pop-sug-data').value,
+            Cidade: document.getElementById('pop-sug-cidade').value.trim(),
+            Local: document.getElementById('pop-sug-local').value.trim(),
+            Horario_Inicio: document.getElementById('pop-sug-h-ini').value,
+            CEP: document.getElementById('pop-sug-cep').value.trim(),
+            Endereco: document.getElementById('pop-sug-end').value.trim(),
+            Observacoes: document.getElementById('pop-sug-obs').value.trim()
+          });
+          if (res.ok) {
+            fecharPopupNovoEventoCal();
+            toast(res.mensagem);
+            invalidarCacheFront(['eventos', 'eventosSugeridos']);
+            await renderAgenda();
+            atualizarNotificacoesComCache();
+          } else toast(res.erro);
+        });
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function fecharPopupNovoEventoCal() {
+      const modal = document.getElementById('modal-novo-evento-cal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     function preencherCadastroComSugestao(idSugestao) {
-      const s = (STATE.eventosSugeridos || []).find(item => item.ID_Sugestao === idSugestao);
+      const s = (STATE.eventosSugeridos || []).find(item => item.ID_Sugestao === idSugestao)
+        || (STATE.eventos || []).find(item => item.ID_Evento === idSugestao);
       if (!s) return;
+      fecharModalEvento();
       STATE.editandoEventoId = '';
-      document.getElementById('titulo-form-evento').textContent = 'Novo Show (Baseado em envio de ' + s.Autor_Nome + ')';
+      document.getElementById('titulo-form-evento').textContent = 'Novo Show (Baseado em evento de ' + (s.Autor_Nome || 'Usuário') + ')';
       document.getElementById('ev-data').value = s.Data || '';
       document.getElementById('ev-cidade').value = s.Cidade || '';
       document.getElementById('ev-local').value = s.Local || '';
       document.getElementById('ev-cep').value = s.CEP || '';
       document.getElementById('ev-end').value = s.Endereco || '';
-      document.getElementById('ev-h-ini').value = s.Horario_Inicio || '';
+      document.getElementById('ev-h-ini').value = s.Horario_Inicio || s.Horario_Inicio_Evento || '';
       document.getElementById('ev-obs').value = s.Observacoes || '';
       document.getElementById('btn-salvar-ev').textContent = '+ Salvar Show';
       document.getElementById('btn-cancelar-edicao').classList.add('hidden');
@@ -2517,18 +2849,19 @@
       const res = await api('atualizarStatusSugestao', { idSugestao, status });
       if (res.ok) {
         toast(res.mensagem);
-        invalidarCacheFront(['eventosSugeridos']);
+        invalidarCacheFront(['eventos', 'eventosSugeridos']);
         await renderAgenda();
         atualizarNotificacoesComCache();
       } else toast(res.erro);
     }
 
     async function excluirSugestaoUI(idSugestao) {
-      if (!confirm('Deseja excluir esta solicitação de evento?')) return;
+      if (!confirm('Confirma a exclusão deste evento da agenda?')) return;
       const res = await api('deletarSugestaoEvento', { idSugestao });
       if (res.ok) {
+        fecharModalEvento();
         toast(res.mensagem);
-        invalidarCacheFront(['eventosSugeridos']);
+        invalidarCacheFront(['eventos', 'eventosSugeridos']);
         await renderAgenda();
         atualizarNotificacoesComCache();
       } else toast(res.erro);
@@ -2536,23 +2869,24 @@
 
     async function aplicarFiltrosAgenda() {
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
-      const mes = document.getElementById('flt-mes').value;
+      if (!podeEditar) return;
+      const mes = document.getElementById('flt-mes')?.value || '';
       if (mes) {
         const [y, m] = mes.split('-').map(Number);
         STATE.calMesRef = new Date(y, m - 1, 1);
       }
       const filtros = {
         mes,
-        status: podeEditar ? (document.getElementById('flt-status')?.value || '') : 'Confirmado',
-        cidade: document.getElementById('flt-cidade').value,
-        apenasMeusConfirmados: podeEditar ? Boolean(document.getElementById('flt-meus-confirmados')?.checked) : true
+        status: document.getElementById('flt-status')?.value || '',
+        cidade: document.getElementById('flt-cidade')?.value || '',
+        apenasMeusConfirmados: Boolean(document.getElementById('flt-meus-confirmados')?.checked)
       };
       const eventos = await carregarEventosCache(filtros, true);
       atualizarVisoesAgenda(eventos, podeEditar);
     }
     
     /* ========================================================================
-     * [BLOCO 10] AGENDA — CALENDÁRIOS, MODAL E LISTA (COM VISTO DO EVENTO)
+     * [BLOCO 10] AGENDA — CALENDÁRIOS CLICÁVEIS, MODAL E LISTA
      * ======================================================================== */
 
     function atualizarVisoesAgenda(eventos, podeEditar) {
@@ -2593,6 +2927,7 @@
       const inicioGrade = new Date(ano, mes, 1 - primeiroDia.getDay());
       const totalCelulas = Math.ceil((primeiroDia.getDay() + ultimoDia.getDate()) / 7) * 7;
       const hojeISO = toISODataLocal(new Date());
+      const isMaster = STATE.usuario && STATE.usuario.Perfil === 'master';
 
       const mapaEventos = {};
       (eventos || []).forEach(ev => {
@@ -2611,17 +2946,22 @@
         const evsDia = mapaEventos[iso] || [];
 
         html += `
-          <div class="cal-cell ${fora ? 'fora-mes' : ''} ${ehHoje ? 'hoje' : ''}">
+          <div class="cal-cell ${fora ? 'fora-mes' : ''} ${ehHoje ? 'hoje' : ''}" onclick="abrirPopupNovoEventoCal('${iso}')" title="Clique para adicionar evento em ${formatarDataBR(iso)}">
             <div class="cal-dia-num">
-              <span>${d.getDate()}</span>
-              ${ehHoje ? '<small style="color:var(--cor-secundaria);">Hoje</small>' : ''}
+              <span>${d.getDate()} ${ehHoje ? '<small style="color:var(--cor-secundaria); margin-left:2px;">Hoje</small>' : ''}</span>
+              <span class="cal-dia-add">+</span>
             </div>
             ${evsDia.map(ev => {
-              const cls = String(ev.Status || '').toLowerCase() === 'cancelado'
-                ? 'cancelado'
-                : (String(ev.Status || '').toLowerCase().indexOf('orç') !== -1 ? 'orcamento' : '');
-              return `<button type="button" class="cal-pill ${cls}" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">
-                <strong>${esc(ev.Horario_Show_Banda || ev.Horario_Inicio_Evento || '')}</strong> ${esc(ev.Local)}
+              let cls = '';
+              if (ev.Eh_Evento_Usuario) cls = 'usuario-privado';
+              else if (String(ev.Status || '').toLowerCase() === 'cancelado') cls = 'cancelado';
+              else if (String(ev.Status || '').toLowerCase().indexOf('orç') !== -1) cls = 'orcamento';
+
+              const prefixo = ev.Eh_Evento_Usuario
+                ? (isMaster ? `📝 ${esc(ev.Autor_Nome)}: ` : '📝 ')
+                : `<strong>${esc(ev.Horario_Show_Banda || ev.Horario_Inicio_Evento || '')}</strong> `;
+              return `<button type="button" class="cal-pill ${cls}" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
+                ${prefixo}${esc(ev.Local)}
               </button>`;
             }).join('')}
           </div>
@@ -2642,6 +2982,7 @@
       tituloEl.textContent = `${formatarDataBR(toISODataLocal(inicioSem))} a ${formatarDataBR(toISODataLocal(fimSem))}`;
 
       const hojeISO = toISODataLocal(new Date());
+      const isMaster = STATE.usuario && STATE.usuario.Perfil === 'master';
       let html = '';
 
       for (let i = 0; i < 7; i++) {
@@ -2651,23 +2992,28 @@
         const nomeDia = d.toLocaleDateString('pt-BR', { weekday: 'long' });
 
         html += `
-          <div class="semana-dia-card ${iso === hojeISO ? 'hoje' : ''}">
+          <div class="semana-dia-card ${iso === hojeISO ? 'hoje' : ''}" onclick="abrirPopupNovoEventoCal('${iso}')">
             <div class="semana-dia-header">
               <span>${esc(nomeDia)}</span>
-              <span class="badge">${formatarDataBR(iso)}</span>
+              <span style="display:inline-flex; align-items:center; gap:6px;">
+                <span class="semana-add-hint">+ Evento</span>
+                <span class="badge">${formatarDataBR(iso)}</span>
+              </span>
             </div>
             ${evsDia.length
               ? evsDia.map(ev => `
-                  <div style="padding:8px; background:#F8FAFC; border-radius:6px; margin-bottom:6px; border-left:3px solid var(--reprise-logo-ini); cursor:pointer;" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">
-                    <strong>${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
-                    ${ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : ''}
-                    ${jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
+                  <div style="padding:8px; background:${ev.Eh_Evento_Usuario ? '#F7EEFC' : '#F8FAFC'}; border-radius:6px; margin-bottom:6px; border-left:3px solid ${ev.Eh_Evento_Usuario ? 'var(--reprise-logo-ini)' : 'var(--cor-primaria)'}; cursor:pointer;" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
+                    <strong>${ev.Eh_Evento_Usuario ? '📝 ' : ''}${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
+                    ${ev.Eh_Evento_Usuario
+                      ? `<span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? esc(ev.Autor_Nome) : 'Meu Evento'}</span>`
+                      : (ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : '')}
+                    ${!ev.Eh_Evento_Usuario && jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
                     <div style="font-size:0.83rem; color:#475569;">
-                      ${ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}
+                      ${!ev.Eh_Evento_Usuario && ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')}${ev.Eh_Evento_Usuario ? '' : ` | Banda: ${esc(ev.Horario_Show_Banda || '-')}`}
                     </div>
                   </div>
                 `).join('')
-              : '<small style="color:#94A3B8;">Sem eventos neste dia.</small>'}
+              : '<small style="color:#94A3B8;">Toque para adicionar um evento neste dia.</small>'}
           </div>
         `;
       }
@@ -2678,6 +3024,33 @@
       const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
       if (!ev) return;
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+      const isMaster = STATE.usuario.Perfil === 'master';
+      const ehAutor = STATE.usuario && String(ev.Autor_ID || '') === String(STATE.usuario.ID || '');
+
+      if (ev.Eh_Evento_Usuario) {
+        document.getElementById('modal-detalhe-corpo').innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div class="actions-row">
+              <span class="badge">${formatarDataBR(ev.Data)}</span>
+              <span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? 'Adicionado por ' + esc(ev.Autor_Nome) : '🔒 Meu Evento (Visível só para você e Master)'}</span>
+            </div>
+            <button class="btn-icon" onclick="fecharModalEvento()">✕</button>
+          </div>
+          <h3 style="margin-bottom:6px; color:var(--cor-primaria);">${esc(ev.Local)}</h3>
+          <p style="margin-bottom:8px;">📍 <strong>${esc(ev.Cidade)}</strong> ${ev.Endereco ? '— ' + esc(ev.Endereco) : ''} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</p>
+          <p><strong>Início Previsto:</strong> ${esc(ev.Horario_Inicio_Evento || '-')}</p>
+          ${ev.Observacoes ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(ev.Observacoes)}</p>` : ''}
+          ${ev.Criado_Em ? `<p style="margin-top:6px; font-size:0.82rem; color:var(--cor-texto-suave);">Registrado em ${esc(ev.Criado_Em)}.</p>` : ''}
+          <div class="actions-row" style="margin-top:16px;">
+            <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
+            ${isMaster ? `<button class="btn btn-success btn-sm" onclick="preencherCadastroComSugestao('${esc(ev.ID_Evento)}')">Usar como Show da Banda</button>` : ''}
+            ${(isMaster || ehAutor) ? `<button class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
+          </div>
+        `;
+        document.getElementById('modal-detalhe-evento').classList.remove('hidden');
+        return;
+      }
+
       document.getElementById('modal-detalhe-corpo').innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <div class="actions-row">
@@ -2719,38 +3092,68 @@
       if (!eventos.length) {
         c.innerHTML = podeEditar
           ? '<p>Nenhum evento encontrado com os filtros aplicados.</p>'
-          : '<p>Nenhum show confirmado com a sua participação até o momento.</p>';
+          : '<p>Nenhum show ou evento na sua agenda até o momento.</p>';
         return;
       }
-      c.innerHTML = eventos.map(ev => `
-        <div class="card" style="background:#F8FAFC;">
-          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-            <div style="min-width:0; flex:1;">
-              <div class="actions-row" style="margin-bottom:4px;">
-                <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
-                ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')} • Saída ${esc(ev.Minha_Saida || '-')}</span>` : ''}
+
+      const isMaster = STATE.usuario.Perfil === 'master';
+
+      c.innerHTML = eventos.map(ev => {
+        if (ev.Eh_Evento_Usuario) {
+          const ehAutor = STATE.usuario && String(ev.Autor_ID || '') === String(STATE.usuario.ID || '');
+          return `
+            <div class="card" style="background:#FAF5FC; border-left:4px solid var(--reprise-logo-ini);">
+              <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                <div style="min-width:0; flex:1;">
+                  <div class="actions-row" style="margin-bottom:4px;">
+                    <span class="badge">${formatarDataBR(ev.Data)}</span>
+                    <span class="badge" style="background:#EFE4FA; color:#520488;">📝 ${isMaster ? 'Adicionado por ' + esc(ev.Autor_Nome) : 'Meu Evento (só você e Master)'}</span>
+                  </div>
+                  <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
+                  <p><small>${esc(ev.Endereco || '')} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
+                  <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')}</small></p>
+                  ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
+                </div>
+                <div class="actions-row">
+                  <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
+                  ${isMaster ? `<button class="btn btn-success btn-sm" onclick="preencherCadastroComSugestao('${esc(ev.ID_Evento)}')">Usar como Show</button>` : ''}
+                  ${(isMaster || ehAutor) ? `<button class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
+                </div>
               </div>
-              <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
-              <p><small>${esc(ev.Endereco)} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
-              <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
-              ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
             </div>
-            <div class="actions-row">
-              ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'agenda')}
-              <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
-              <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
-              ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
-              ${podeEditar ? `<button class="btn btn-danger btn-sm" onclick="excluirEvento('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
+          `;
+        }
+
+        return `
+          <div class="card" style="background:#F8FAFC;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <div style="min-width:0; flex:1;">
+                <div class="actions-row" style="margin-bottom:4px;">
+                  <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
+                  ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')} • Saída ${esc(ev.Minha_Saida || '-')}</span>` : ''}
+                </div>
+                <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
+                <p><small>${esc(ev.Endereco)} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
+                <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
+                ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
+              </div>
+              <div class="actions-row">
+                ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'agenda')}
+                <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
+                <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
+                ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
+                ${podeEditar ? `<button class="btn btn-danger btn-sm" onclick="excluirEvento('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
+              </div>
             </div>
+            ${renderResumoVistosMaster('EVENTO', ev.ID_Evento)}
           </div>
-          ${renderResumoVistosMaster('EVENTO', ev.ID_Evento)}
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function editarEventoUI(idEvento) {
       const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
-      if (!ev) return;
+      if (!ev || ev.Eh_Evento_Usuario) return;
       STATE.editandoEventoId = ev.ID_Evento;
       document.getElementById('titulo-form-evento').textContent = 'Editando Show: ' + ev.Local;
       document.getElementById('ev-data').value = ev.Data;
@@ -2773,8 +3176,11 @@
     async function excluirEvento(idEvento) {
       if (!confirm('Confirma a exclusão definitiva deste show?')) return;
       const res = await api('deletarEvento', { idEvento });
-      if (res.ok) { toast(res.mensagem); renderAgenda(); }
-      else toast(res.erro);
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
+        await renderAgenda();
+      } else toast(res.erro);
     }
 
 /* ========================================================================
