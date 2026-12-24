@@ -7,14 +7,15 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v2.1.7" />
+  <meta name="app-version" content="v2.1.10" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
 
   <!-- PWA Manifest & iOS Web App -->
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#1F3864" />
+  <meta name="theme-color" content="#520488" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Banda Reprise" />
@@ -27,7 +28,7 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     /* ========================================================================
-       [BLOCO 01] CSS BASE (TEMA, PALETA REPRISE, TRAVAS, LOGO, SINO E GRIDS)
+       [BLOCO 01] CSS BASE (PALETA REPRISE, FAIXA SAFE-AREA, LOGIN, SIDEBAR)
        ======================================================================== */
     :root {
       --cor-primaria: #1F3864;
@@ -45,7 +46,7 @@
       --sombra: 0 2px 10px rgba(31, 56, 100, 0.08);
       --largura-sidebar: 260px;
 
-      /* Paleta degradê Banda Reprise (Login Mobile e Logo) */
+      /* Paleta degradê Banda Reprise (logo, login desktop e menu lateral) */
       --reprise-magenta: #D417C7;
       --reprise-violeta: #7B22C8;
       --reprise-indigo: #3F43DA;
@@ -75,10 +76,23 @@
       line-height: 1.5;
     }
 
+    /* Faixa fixa no topo para ilha/câmera (a rolagem passa por trás dela) */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: env(safe-area-inset-top, 0px);
+      background: linear-gradient(90deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
+      z-index: 1200;
+      pointer-events: none;
+    }
+
     .hidden { display: none !important; }
     .print-only { display: none; }
 
-    /* LOGIN (desktop mantém o fundo azul; mobile usa ./bg-login-mobile.jpg) */
+    /* LOGIN (desktop usa a cor do fundo da logo; mobile usa ./bg-login-mobile.jpg) */
     .login-wrapper {
       min-height: 100vh;
       min-height: 100dvh;
@@ -88,8 +102,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      background: linear-gradient(135deg, var(--cor-primaria) 0%, #2B508E 100%);
+      padding: max(20px, env(safe-area-inset-top, 0px)) 20px max(20px, env(safe-area-inset-bottom, 0px));
+      background: linear-gradient(135deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
     }
     .login-card {
       background: #FAF5FC;
@@ -97,7 +111,7 @@
       max-width: 410px;
       padding: 32px 26px;
       border-radius: 18px;
-      box-shadow: 0 14px 36px rgba(24, 5, 52, 0.32);
+      box-shadow: 0 14px 36px rgba(24, 5, 52, 0.36);
       text-align: center;
       overflow-x: clip;
     }
@@ -137,12 +151,14 @@
     }
     .sidebar {
       width: var(--largura-sidebar);
-      background: var(--cor-primaria);
+      background: linear-gradient(180deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
       color: #FFF;
       display: flex;
       flex-direction: column;
       position: fixed;
       top: 0; bottom: 0; left: 0;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
       z-index: 1000;
       transition: transform 0.25s ease;
       overflow-x: hidden;
@@ -153,7 +169,7 @@
       justify-content: space-between;
       gap: 10px;
       padding: 14px 18px;
-      border-bottom: 1px solid rgba(255,255,255,0.12);
+      border-bottom: 1px solid rgba(255,255,255,0.16);
     }
     .sidebar-logo {
       display: block;
@@ -165,12 +181,12 @@
     }
     .user-pill {
       padding: 14px 20px;
-      background: rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.12);
       display: flex;
       flex-direction: column;
       overflow-wrap: anywhere;
     }
-    .user-pill small { color: #CBD5E1; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.4px; }
+    .user-pill small { color: #F1E5FA; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.4px; }
     .nav-menu {
       flex: 1;
       overflow-y: auto;
@@ -182,7 +198,7 @@
     }
     .nav-item {
       background: transparent;
-      color: #E2E8F0;
+      color: #F5ECFC;
       border: none;
       text-align: left;
       padding: 12px 14px;
@@ -196,13 +212,13 @@
       width: 100%;
       word-break: break-word;
     }
-    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.18); color: #FFF; font-weight: 600; }
-    .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.12); }
+    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.22); color: #FFF; font-weight: 600; }
+    .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.16); }
     .app-version-label {
       text-align: center;
       font-size: 0.78rem;
       font-weight: 600;
-      color: #CBD5E1;
+      color: #EBD8F8;
       margin-bottom: 10px;
       letter-spacing: 0.5px;
     }
@@ -210,6 +226,7 @@
     .main-area {
       flex: 1;
       margin-left: var(--largura-sidebar);
+      padding-top: env(safe-area-inset-top, 0px);
       display: flex;
       flex-direction: column;
       min-width: 0;
@@ -225,7 +242,7 @@
       justify-content: space-between;
       gap: 12px;
       position: sticky;
-      top: 0;
+      top: env(safe-area-inset-top, 0px);
       z-index: 900;
       max-width: 100%;
     }
@@ -233,7 +250,7 @@
     .topbar-left h2 { font-size: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .topbar-right { display: flex; align-items: center; gap: 8px; position: relative; flex-wrap: wrap; justify-content: flex-end; }
     .content-container {
-      padding: 22px;
+      padding: 22px 22px max(24px, env(safe-area-inset-bottom, 0px));
       max-width: 1380px;
       width: 100%;
       margin: 0 auto;
@@ -276,8 +293,8 @@
     .notif-dropdown {
       position: absolute;
       top: 48px; right: 0;
-      width: 340px;
-      max-width: 90vw;
+      width: 355px;
+      max-width: 92vw;
       background: #FFF;
       border: 1px solid var(--cor-borda);
       border-radius: 12px;
@@ -287,7 +304,7 @@
     }
     .notif-header {
       padding: 12px 14px;
-      background: var(--cor-primaria);
+      background: linear-gradient(90deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
       color: #FFF;
       display: flex;
       justify-content: space-between;
@@ -295,7 +312,7 @@
       gap: 8px;
       font-size: 0.9rem;
     }
-    .notif-list { max-height: 320px; overflow-y: auto; overflow-x: hidden; }
+    .notif-list { max-height: 360px; overflow-y: auto; overflow-x: hidden; }
     .notif-item {
       padding: 11px 14px;
       border-bottom: 1px solid #F1F5F9;
@@ -304,8 +321,26 @@
       overflow-wrap: anywhere;
     }
     .notif-item:hover { background: #F8FAFC; }
-    .notif-item.nao-lida { background: #EFF6FF; border-left: 3px solid var(--cor-secundaria); }
+    .notif-item.nao-lida { background: #F7EEFC; border-left: 3px solid var(--reprise-logo-ini); }
+    .notif-item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
     .notif-item small { color: var(--cor-texto-suave); display: block; margin-top: 2px; }
+    .btn-notif-visto {
+      flex-shrink: 0;
+      background: #DCFCE7;
+      color: #166534;
+      border: 1px solid #86EFAC;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-notif-visto:hover { background: #BBF7D0; }
 
     /* CARDS E GRIDS */
     .card {
@@ -355,20 +390,9 @@
       appearance: none;
       min-height: 44px;
     }
-    input[type="file"] {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    select {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    textarea {
-      resize: vertical;
-      overflow-wrap: anywhere;
-      word-break: break-word;
-    }
-    input:focus, select:focus, textarea:focus { outline: 2px solid var(--cor-primaria); border-color: transparent; }
+    input[type="file"], select { overflow: hidden; text-overflow: ellipsis; }
+    textarea { resize: vertical; overflow-wrap: anywhere; word-break: break-word; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--reprise-violeta); border-color: transparent; }
 
     .btn {
       display: inline-flex;
@@ -399,7 +423,86 @@
     .btn-icon { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: inherit; padding: 4px 8px; flex-shrink: 0; }
     .actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; }
 
-    /* SELETOR DE PARTICIPANTES (AGENDA E FORMAÇÕES POCKET/PLUS) */
+    /* CONFIRMAÇÃO DE LEITURA ("VISTO") */
+    .visto-btn {
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #93C5FD;
+    }
+    .visto-btn:hover { background: #DBEAFE; }
+    .visto-badge-ok {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #DCFCE7;
+      color: #166534;
+      border: 1px solid #86EFAC;
+      font-size: 0.78rem;
+      font-weight: 700;
+      max-width: 100%;
+    }
+    .vistos-master-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #F5F3FF;
+      border: 1px solid #DDD6FE;
+      color: #4C1D95;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    /* PAGAMENTOS E COMPROVANTES */
+    .pag-ev-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+      max-width: 100%;
+    }
+    .pag-ev-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) 130px;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      background: #FFF;
+      border: 1px solid var(--cor-borda);
+      border-radius: 8px;
+      max-width: 100%;
+    }
+    .pag-ev-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; }
+    .pag-ev-row.ja-pago { background: #F0FDF4; border-color: #BBF7D0; }
+    .pag-total-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #F5F3FF;
+      border: 1px solid #C4B5FD;
+      color: #4C1D95;
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pag-card {
+      background: #FAFCFF;
+      border: 1px solid var(--cor-borda);
+      border-left: 5px solid var(--reprise-logo-ini);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    /* SELETOR DE PARTICIPANTES (AGENDA E FORMAÇÕES) */
     .evt-part-box {
       grid-column: 1 / -1;
       width: 100%;
@@ -680,7 +783,7 @@
     .canal-card { border: 1px solid var(--cor-borda); border-radius: 8px; padding: 10px; background: #F8FAFC; max-width: 100%; overflow-x: clip; }
     .canal-header { font-weight: 700; color: var(--cor-primaria); margin-bottom: 6px; }
 
-    /* MAPA DE ILUMINAÇÃO — PAINEL GRANDE PAISAGEM RETANGULAR */
+    /* MAPA DE ILUMINAÇÃO */
     .palco-stack { display: flex; flex-direction: column; gap: 22px; max-width: 100%; }
     .palco-canvas-paisagem {
       position: relative;
@@ -722,7 +825,8 @@
     /* MODAIS, LOADER E TOAST */
     .modal {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
-      display: flex; align-items: center; justify-content: center; z-index: 2000; padding: 16px;
+      display: flex; align-items: center; justify-content: center; z-index: 2000;
+      padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
       overflow-x: clip;
     }
     .modal-content {
@@ -735,13 +839,14 @@
       z-index: 3000; gap: 10px; font-weight: 600; color: var(--cor-primaria);
     }
     .spinner {
-      width: 38px; height: 38px; border: 4px solid #CBD5E1; border-top-color: var(--cor-primaria);
+      width: 38px; height: 38px; border: 4px solid #CBD5E1; border-top-color: var(--reprise-logo-ini);
       border-radius: 50%; animation: spin 0.75s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .toast {
-      position: fixed; bottom: 20px; right: 20px; background: #1E293B; color: #FFF;
-      padding: 12px 18px; border-radius: 8px; z-index: 3500; box-shadow: 0 4px 16px rgba(0,0,0,0.28);
+      position: fixed; bottom: max(20px, env(safe-area-inset-bottom, 0px)); right: 20px;
+      background: #1E293B; color: #FFF; padding: 12px 18px; border-radius: 8px;
+      z-index: 3500; box-shadow: 0 4px 16px rgba(0,0,0,0.28);
       max-width: calc(100vw - 40px); overflow-wrap: anywhere;
     }
 
@@ -761,10 +866,7 @@
         background-position: center center, center center;
         background-repeat: no-repeat, no-repeat;
       }
-      .login-card {
-        background: rgba(250, 245, 252, 0.96);
-        padding: 28px 22px;
-      }
+      .login-card { background: rgba(250, 245, 252, 0.96); padding: 28px 22px; }
       .mobile-only { display: inline-flex; }
       .sidebar { transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); }
@@ -774,27 +876,30 @@
       .topbar-left { width: 100%; flex: none; }
       .topbar-left h2 { font-size: 1.15rem; }
       .topbar-right { width: 100%; justify-content: flex-end; gap: 6px; }
-      .content-container { padding: 14px; }
+      .content-container { padding: 14px 14px max(22px, env(safe-area-inset-bottom, 0px)); }
       .card { padding: 16px; }
       .folha-a4 { padding: 14px; }
       .palco-canvas-paisagem { min-height: 250px; }
+      .pag-ev-row { grid-template-columns: auto minmax(0, 1fr); }
+      .pag-ev-row input[type="number"] { grid-column: 1 / -1; }
     }
     @media (max-width: 700px) {
       .grid-dashboard-2 { grid-template-columns: 1fr; }
     }
 
-    /* IMPRESSÃO A4 (RETRATO PADRÃO E PAISAGEM PARA MAPA DE ILUMINAÇÃO) */
+    /* IMPRESSÃO A4 */
     @page { size: A4 portrait; margin: 12mm; }
     @page paisagemA4 { size: A4 landscape; margin: 10mm; }
     @media print {
+      body::before { display: none !important; }
       body { background: #FFF; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .sidebar, .topbar, .no-print, .editor-toolbar, .sidebar-overlay, .toast, .loader-overlay, .modal { display: none !important; }
-      .main-area { margin-left: 0 !important; }
+      .main-area { margin-left: 0 !important; padding-top: 0 !important; }
       .content-container { padding: 0 !important; max-width: none !important; }
       .card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
       .folha-a4, .editor-area { border: none !important; padding: 0 !important; }
       .print-only { display: block !important; }
-      .a4-print-logo-box { background: #1F3864 !important; padding: 6px 12px; border-radius: 6px; display: inline-flex; align-items: center; }
+      .a4-print-logo-box { background: #520488 !important; padding: 6px 12px; border-radius: 6px; display: inline-flex; align-items: center; }
       .a4-print-logo-box img { max-height: 38px; max-width: 140px; object-fit: contain; display: block; }
       .a4-print-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: 8px; }
       .a4-print-table th, .a4-print-table td { border: 1px solid #475569; padding: 4px 6px; color: #000; }
@@ -964,22 +1069,28 @@
 
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
     const LOGO_BANDA_URL = 'https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png';
-    const CACHE_FRONT_TTL_MS = 300000; // 5 minutos de cache instantâneo por tela
+    const CACHE_FRONT_TTL_MS = 300000;
     const CACHE_FRONT = {};
     const IN_FLIGHT = {};
     let _loaderAtivos = 0;
 
-    // Invalidação seletiva: cada escrita limpa apenas o cache afetado
     const INVALIDACAO_POR_ACAO = {
       criarEvento: ['eventos', 'dashboard', 'ganhos'],
       atualizarEvento: ['eventos', 'dashboard', 'ganhos'],
       deletarEvento: ['eventos', 'dashboard', 'ganhos'],
+      sugerirEvento: ['eventosSugeridos'],
+      atualizarStatusSugestao: ['eventosSugeridos'],
+      deletarSugestaoEvento: ['eventosSugeridos'],
       salvarEquipe: ['dashboard', 'eventos', 'ganhos', 'equipes_'],
       salvarTodasEquipes: ['dashboard', 'eventos', 'ganhos', 'equipes_'],
       calcularDespesas: ['despesas', 'ganhos'],
       salvarReuniao: ['reunioes'],
       salvarSub: ['contatos'],
       salvarCache: ['ganhos', 'usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios'],
+      registrarPagamento: ['pagamentos', 'vistos'],
+      anexarComprovantePagamento: ['pagamentos', 'vistos'],
+      deletarPagamento: ['pagamentos', 'vistos'],
+      registrarVisto: ['vistos', 'pagamentos'],
       uploadArquivo: ['arquivos'],
       enviarComunicado: ['comunicados'],
       deletarComunicado: ['comunicados'],
@@ -998,6 +1109,11 @@
       config: {},
       eventos: [],
       usuarios: [],
+      pagamentos: [],
+      vistos: [],
+      eventosSugeridos: [],
+      pagEventosMusico: [],
+      pagIdAnexoPendente: '',
       telaAtual: 'dashboard',
       calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
       calSemanaRef: new Date(),
@@ -1022,9 +1138,10 @@
       { id: 'agenda', label: '📅 Agenda de Shows', perfis: ['*'] },
       { id: 'equipes', label: '👥 Equipes e Horários', perfis: ['master', 'produtor_evento'] },
       { id: 'despesas', label: '⛽ Despesas', perfis: ['master', 'produtor_evento'] },
-      { id: 'reunioes', label: '📄 Reuniões / Contratos', perfis: ['master', 'produtor_evento', 'produtor_musical'] },
-      { id: 'contatos', label: '📞 Contatos & Subs', perfis: ['master', 'produtor_evento', 'produtor_musical'] },
+      { id: 'reunioes', label: '📄 Reuniões / Contratos', perfis: ['master', 'produtor_evento'] },
+      { id: 'contatos', label: '📞 Contatos & Subs', perfis: ['master', 'produtor_evento'] },
       { id: 'caches', label: '💰 Cachês e Ganhos', perfis: ['master'] },
+      { id: 'pagamentos', label: '💳 Meus Pagamentos', perfis: ['*'] },
       { id: 'arquivos', label: '📁 Arquivos & Comunicados', perfis: ['*'] },
       { id: 'som', label: '🎛️ Mapa de Som (32R)', perfis: ['master', 'tecnico_som', 'roadie'] },
       { id: 'luz', label: '💡 Mapa de Iluminação', perfis: ['master', 'tecnico_luz', 'roadie'] },
@@ -1033,6 +1150,7 @@
     ];
 
     const PERFIS_PRODUTORES = ['master', 'produtor_evento', 'produtor_musical'];
+    const PERFIS_REUNIOES_CONTATOS = ['master', 'produtor_evento'];
 
     const ADICIONAIS_OPCOES = [
       'Saxofone', 'Trombone', 'Percussão', 'Sanfona', 'Teclado',
@@ -1049,6 +1167,9 @@
         case 'listarReunioes': return 'reunioes';
         case 'listarContatos': return 'contatos';
         case 'calcularGanhos': return 'ganhos';
+        case 'listarPagamentos': return 'pagamentos';
+        case 'listarVistos': return 'vistos';
+        case 'listarEventosSugeridos': return 'eventosSugeridos';
         case 'listarArquivos': return 'arquivos';
         case 'listarComunicados': return 'comunicados';
         case 'listarMesasSom': return 'som_' + (data.nomeMesa || '__PADRAO__');
@@ -1313,8 +1434,8 @@
 
     
     /* ========================================================================
-       [BLOCO 06] SISTEMA DE NOTIFICAÇÕES (NOVOS SHOWS, COMUNICADOS E ARQUIVOS)
-       ======================================================================== */
+     * [BLOCO 06] NOTIFICAÇÕES (EVENTOS, COMUNICADOS, ARQUIVOS E PAGAMENTOS)
+     * ======================================================================== */
 
     function chaveNotifsLidas() {
       return 'banda_notifs_lidas_' + (STATE.usuario ? STATE.usuario.ID : 'anon');
@@ -1333,7 +1454,6 @@
       if (!STATE.token || !STATE.usuario) return;
       if (silencioso && document.hidden) return;
 
-      // 1 única chamada (bootstrap) em vez de 3 requisições paralelas
       const res = await api('bootstrap', {}, silencioso, true);
       if (res && res.ok && res.bootstrap) {
         aplicarBootstrap(res.bootstrap);
@@ -1351,10 +1471,18 @@
         listEl.innerHTML = '<div style="padding:14px; color:#64748B; font-size:0.86rem;">Nenhuma notificação no momento.</div>';
         return;
       }
+
       listEl.innerHTML = STATE.notificacoes.map(n => `
-        <div class="notif-item ${n.lida ? '' : 'nao-lida'}" onclick="abrirNotificacao('${esc(n.id)}','${esc(n.tipo)}')">
-          <strong>${esc(n.titulo)}</strong>
-          <small>${esc(n.detalhe)}</small>
+        <div class="notif-item ${n.lida ? '' : 'nao-lida'}" data-id="${esc(n.id)}" data-destino="${esc(n.tipo)}" onclick="abrirNotificacaoEl(this)">
+          <div class="notif-item-row">
+            <div style="min-width:0; flex:1;">
+              <strong>${esc(n.titulo)}</strong>
+              <small>${esc(n.detalhe)}</small>
+            </div>
+            ${n.vistoTipo && n.vistoId && !jaDeuVisto(n.vistoTipo, n.vistoId)
+              ? `<button type="button" class="btn-notif-visto" data-tipo="${esc(n.vistoTipo)}" data-id="${esc(n.vistoId)}" data-origem="notif" onclick="event.stopPropagation(); confirmarVistoEl(this)">✓ Visto</button>`
+              : (n.vistoTipo && n.vistoId ? '<span style="font-size:0.72rem; color:#166534; font-weight:700; flex-shrink:0;">✅ Visto</span>' : '')}
+          </div>
         </div>
       `).join('');
     }
@@ -1363,9 +1491,11 @@
       document.getElementById('notif-dropdown').classList.toggle('hidden');
     }
 
-    function abrirNotificacao(id, destino) {
+    function abrirNotificacaoEl(el) {
+      const id = el.dataset.id || '';
+      const destino = el.dataset.destino || 'dashboard';
       const lidas = obterIdsLidos();
-      if (!lidas.includes(id)) {
+      if (id && !lidas.includes(id)) {
         lidas.push(id);
         salvarIdsLidos(lidas);
       }
@@ -1383,7 +1513,7 @@
       });
       salvarIdsLidos(lidas);
       atualizarSinoNotificacoes();
-      toast('Notificações marcadas como lidas.');
+      toast('Notificações marcadas como lidas localmente. Clique em "Visto" nos itens para confirmar ao Produtor Master.');
     }
 
     document.addEventListener('click', e => {
@@ -1394,7 +1524,6 @@
       }
     });
 
-    // Verifica atualizações silenciosamente a cada 3 minutos (somente com aba ativa)
     setInterval(() => { if (STATE.token && !document.hidden) verificarNotificacoes(true); }, 180000);
 
     /* ========================================================================
@@ -1678,8 +1807,8 @@
     }
     
     /* ========================================================================
-     [BLOCO 08] NAVEGAÇÃO, VERSÃO, BOOTSTRAP INSTANTÂNEO E DASHBOARD (2/LINHA)
-     ======================================================================== */
+     * [BLOCO 08] NAVEGAÇÃO, VISTOS, BOOTSTRAP INSTANTÂNEO E DASHBOARD (2/LINHA)
+     * ======================================================================== */
 
     function obterVersaoApp() {
       const meta = document.querySelector('meta[name="app-version"]');
@@ -1690,7 +1819,102 @@
       const versao = obterVersaoApp();
       const el = document.getElementById('app-version-display');
       if (el) el.textContent = 'Versão ' + versao;
-      document.title = (STATE.config.NOME_BANDA || 'Banda Reprise') + ' (' + versao + ')';
+      // Versão removida do título da aba do navegador
+      document.title = STATE.config.NOME_BANDA || 'Banda Reprise';
+    }
+
+    /* ---------- Helpers globais de confirmação "Visto" ---------- */
+
+    function obterRegistroVistoUsuario(tipo, idItem) {
+      if (!STATE.usuario) return null;
+      const t = String(tipo || '').toUpperCase();
+      const id = String(idItem || '').trim();
+      const uid = String(STATE.usuario.ID || '').trim();
+      return (STATE.vistos || []).find(v =>
+        String(v.Tipo || '').toUpperCase() === t &&
+        String(v.ID_Item || '').trim() === id &&
+        String(v.Usuario_ID || '').trim() === uid
+      ) || null;
+    }
+
+    function jaDeuVisto(tipo, idItem) {
+      return Boolean(obterRegistroVistoUsuario(tipo, idItem));
+    }
+
+    function obterVistosItem(tipo, idItem) {
+      const t = String(tipo || '').toUpperCase();
+      const id = String(idItem || '').trim();
+      return (STATE.vistos || []).filter(v =>
+        String(v.Tipo || '').toUpperCase() === t &&
+        String(v.ID_Item || '').trim() === id
+      );
+    }
+
+    function renderBotaoVisto(tipo, idItem, origem = '') {
+      if (!STATE.usuario) return '';
+      const reg = obterRegistroVistoUsuario(tipo, idItem);
+      if (reg) {
+        return `<span class="visto-badge-ok">✅ Visto em ${esc(reg.Visto_Em || 'confirmado')}</span>`;
+      }
+      return `<button type="button" class="btn btn-sm visto-btn" data-tipo="${esc(tipo)}" data-id="${esc(idItem)}" data-origem="${esc(origem)}" onclick="confirmarVistoEl(this)">✓ Marcar como Visto</button>`;
+    }
+
+    function renderResumoVistosMaster(tipo, idItem) {
+      if (!STATE.usuario || STATE.usuario.Perfil !== 'master') return '';
+      const lista = obterVistosItem(tipo, idItem);
+      if (!lista.length) {
+        return '<div class="vistos-master-box">👁️ <strong>Vistos:</strong> ninguém confirmou leitura ainda.</div>';
+      }
+      const itensTxt = lista.map(v => `${esc(v.Usuario_Nome)} (${esc(v.Visto_Em)})`).join(' • ');
+      return `<div class="vistos-master-box">👁️ <strong>Visto por (${lista.length}):</strong> ${itensTxt}</div>`;
+    }
+
+    async function confirmarVistoEl(el) {
+      const tipo = String(el.dataset.tipo || '').toUpperCase();
+      const idItem = String(el.dataset.id || '').trim();
+      const origem = String(el.dataset.origem || '');
+      if (!tipo || !idItem) return;
+
+      el.disabled = true;
+      const res = await api('registrarVisto', { tipo, idItem });
+      if (!res.ok) {
+        el.disabled = false;
+        return toast(res.erro || 'Não foi possível registrar o visto.');
+      }
+
+      if (res.visto) {
+        const existe = (STATE.vistos || []).some(v =>
+          v.Chave_Item === res.visto.Chave_Item && v.Usuario_ID === res.visto.Usuario_ID
+        );
+        if (!existe) STATE.vistos.push(res.visto);
+        cacheFrontSet('vistos', { ok: true, vistos: STATE.vistos });
+      }
+
+      if (tipo === 'PAGAMENTO') {
+        const p = (STATE.pagamentos || []).find(item => item.ID_Pagamento === idItem);
+        if (p && res.visto) p.Visto_Em = res.visto.Visto_Em;
+        cacheFrontSet('pagamentos', { ok: true, pagamentos: STATE.pagamentos });
+      }
+
+      toast(res.mensagem || 'Visto registrado!');
+      atualizarNotificacoesComCache();
+
+      if (origem === 'modal') {
+        abrirModalEvento(idItem);
+        if (STATE.telaAtual === 'agenda') {
+          const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+          desenharListaAgenda(STATE.eventos, podeEditar);
+        }
+      } else if (origem === 'notif') {
+        if (STATE.telaAtual === 'dashboard') await renderDashboard();
+        else if (STATE.telaAtual === 'agenda') {
+          const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+          desenharListaAgenda(STATE.eventos, podeEditar);
+        } else if (STATE.telaAtual === 'arquivos') await renderArquivos();
+        else if (STATE.telaAtual === 'pagamentos') await renderMeusPagamentos();
+      } else {
+        await navegar(STATE.telaAtual);
+      }
     }
 
     function aplicarBootstrap(boot) {
@@ -1708,6 +1932,18 @@
       }
       if (boot.arquivos) cacheFrontSet('arquivos', { ok: true, arquivos: boot.arquivos });
       if (boot.comunicados) cacheFrontSet('comunicados', { ok: true, comunicados: boot.comunicados });
+      if (Array.isArray(boot.pagamentos)) {
+        STATE.pagamentos = boot.pagamentos;
+        cacheFrontSet('pagamentos', { ok: true, pagamentos: boot.pagamentos });
+      }
+      if (Array.isArray(boot.vistos)) {
+        STATE.vistos = boot.vistos;
+        cacheFrontSet('vistos', { ok: true, vistos: boot.vistos });
+      }
+      if (Array.isArray(boot.eventosSugeridos)) {
+        STATE.eventosSugeridos = boot.eventosSugeridos;
+        cacheFrontSet('eventosSugeridos', { ok: true, sugestoes: boot.eventosSugeridos });
+      }
       atualizarNotificacoesComCache();
     }
 
@@ -1715,46 +1951,97 @@
       const lidas = obterIdsLidos();
       const lista = [];
       const hoje = toISODataLocal(new Date());
+      const meuId = STATE.usuario ? String(STATE.usuario.ID || '') : '';
 
+      // 1) Meus pagamentos individuais e comprovantes
+      (STATE.pagamentos || [])
+        .filter(p => String(p.Musico_ID) === meuId)
+        .slice(0, 10)
+        .forEach(p => {
+          const nid = 'PAG_' + p.ID_Pagamento;
+          const visto = jaDeuVisto('PAGAMENTO', p.ID_Pagamento);
+          lista.push({
+            id: nid,
+            tipo: 'pagamentos',
+            vistoTipo: 'PAGAMENTO',
+            vistoId: p.ID_Pagamento,
+            titulo: `💳 ${p.Nome_Comprovante ? 'Comprovante recebido' : 'Pagamento confirmado'}: ${moeda(p.Valor_Total)}`,
+            detalhe: p.Data_Envio || 'Toque para ver detalhes e comprovante',
+            lida: visto || lidas.includes(nid)
+          });
+        });
+
+      // 2) Próximos shows
       (STATE.eventos || [])
         .filter(ev => ev.Data >= hoje && String(ev.Status || '').toLowerCase() !== 'cancelado')
         .slice(0, 10)
         .forEach(ev => {
           const nid = 'EVT_' + ev.ID_Evento + '_' + ev.Data;
+          const visto = jaDeuVisto('EVENTO', ev.ID_Evento);
           lista.push({
             id: nid,
             tipo: 'agenda',
+            vistoTipo: 'EVENTO',
+            vistoId: ev.ID_Evento,
             titulo: `📅 Show: ${ev.Local} (${ev.Cidade})`,
             detalhe: `Data: ${formatarDataBR(ev.Data)} • Banda: ${ev.Horario_Show_Banda || '-'}`,
-            lida: lidas.includes(nid)
+            lida: visto || lidas.includes(nid)
           });
         });
 
+      // 3) Comunicados
       const comsCache = cacheFrontGet('comunicados');
       const coms = (comsCache && comsCache.comunicados) ? comsCache.comunicados : [];
       coms.slice(0, 10).forEach(c => {
         const nid = 'COM_' + c.ID_Comunicado;
+        const visto = jaDeuVisto('COMUNICADO', c.ID_Comunicado);
         lista.push({
           id: nid,
           tipo: 'arquivos',
+          vistoTipo: 'COMUNICADO',
+          vistoId: c.ID_Comunicado,
           titulo: `📢 Comunicado: ${c.Titulo}`,
           detalhe: `${c.Autor} • ${c.Data_Envio}`,
-          lida: lidas.includes(nid)
+          lida: visto || lidas.includes(nid)
         });
       });
 
+      // 4) Arquivos enviados por produtores
       const arqsCache = cacheFrontGet('arquivos');
       const arqs = (arqsCache && arqsCache.arquivos) ? arqsCache.arquivos : [];
       arqs.slice(0, 10).forEach(a => {
-        const nid = 'ARQ_' + (a.ID_Drive || a.Nome_Arquivo);
+        const arqId = String(a.ID_Drive || a.Nome_Arquivo);
+        const nid = 'ARQ_' + arqId;
+        const visto = jaDeuVisto('ARQUIVO', arqId);
         lista.push({
           id: nid,
           tipo: 'arquivos',
+          vistoTipo: 'ARQUIVO',
+          vistoId: arqId,
           titulo: `📁 Novo arquivo: ${a.Nome_Arquivo}`,
           detalhe: `Enviado por ${a.Autor || 'Produção'} em ${formatarDataBR(a.Data_Upload)}`,
-          lida: lidas.includes(nid)
+          lida: visto || lidas.includes(nid)
         });
       });
+
+      // 5) Sugestões pendentes (exclusivo Master)
+      if (STATE.usuario && STATE.usuario.Perfil === 'master') {
+        (STATE.eventosSugeridos || [])
+          .filter(s => s.Status === 'Pendente')
+          .slice(0, 8)
+          .forEach(s => {
+            const nid = 'SUG_' + s.ID_Sugestao;
+            lista.push({
+              id: nid,
+              tipo: 'agenda',
+              vistoTipo: '',
+              vistoId: '',
+              titulo: `📝 Evento enviado por ${s.Autor_Nome}`,
+              detalhe: `${s.Local} (${s.Cidade}) • ${formatarDataBR(s.Data)}`,
+              lida: lidas.includes(nid)
+            });
+          });
+      }
 
       STATE.notificacoes = lista;
       atualizarSinoNotificacoes();
@@ -1778,12 +2065,8 @@
 
       const elBanda = document.getElementById('sidebar-banda');
       if (elBanda && STATE.config.NOME_BANDA) {
-        if (elBanda.tagName === 'IMG') {
-          elBanda.alt = STATE.config.NOME_BANDA;
-          elBanda.title = STATE.config.NOME_BANDA;
-        } else {
-          elBanda.textContent = '🎸 ' + STATE.config.NOME_BANDA;
-        }
+        elBanda.alt = STATE.config.NOME_BANDA;
+        elBanda.title = STATE.config.NOME_BANDA;
       }
 
       aplicarVersaoApp();
@@ -1824,6 +2107,12 @@
     }
 
     async function navegar(tela) {
+      const itemMenu = ITENS_MENU.find(i => i.id === tela);
+      if (itemMenu && !itemMenu.perfis.includes('*') && !itemMenu.perfis.includes(STATE.usuario.Perfil)) {
+        toast('Acesso não permitido para o seu perfil.');
+        tela = 'dashboard';
+      }
+
       STATE.telaAtual = tela;
       document.body.classList.remove('print-paisagem');
       document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.id === tela));
@@ -1838,6 +2127,7 @@
         reunioes: renderReunioes,
         contatos: renderContatos,
         caches: renderCaches,
+        pagamentos: renderMeusPagamentos,
         arquivos: renderArquivos,
         som: renderMapaSom,
         luz: renderMapaLuz,
@@ -1879,8 +2169,8 @@
           <h3>Próximos 4 Shows — Programação da Sua Função</h3>
           <div class="grid-dashboard-2">
             ${shows.map(s => `
-              <div class="card" style="margin:0; border-left:5px solid var(--cor-primaria); background:#FAFCFF;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+              <div class="card" style="margin:0; border-left:5px solid var(--reprise-logo-ini); background:#FAFCFF;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
                   <span class="badge">${esc(formatarDataBR(s.Data))} • ${esc(s.Status)}</span>
                   <span class="badge badge-ok">${esc(s.Minha_Equipe)}</span>
                 </div>
@@ -1891,11 +2181,15 @@
                   <div><strong>Montagem:</strong> ${esc(s.Minha_Montagem_Inicio)} às ${esc(s.Minha_Montagem_Fim)}</div>
                 </div>
                 <hr style="margin:10px 0; border:0; border-top:1px solid #E2E8F0;" />
-                <p style="font-size:0.85rem; color:#475569;">
+                <p style="font-size:0.85rem; color:#475569; margin-bottom:10px;">
                   Início: <strong>${esc(s.Horario_Inicio_Evento || '-')}</strong> |
                   Acústico: <strong>${esc(s.Horario_Show_Acustico || '-')}</strong> |
                   Banda: <strong>${esc(s.Horario_Show_Banda || '-')}</strong>
                 </p>
+                <div class="actions-row">
+                  ${renderBotaoVisto('EVENTO', s.ID_Evento, 'dashboard')}
+                </div>
+                ${renderResumoVistosMaster('EVENTO', s.ID_Evento)}
               </div>
             `).join('')}
           </div>
@@ -1904,7 +2198,7 @@
     }
     
     /* ========================================================================
-     * [BLOCO 09] AGENDA DE SHOWS — FILTROS, PARTICIPANTES DO EVENTO E CADASTRO
+     * [BLOCO 09] AGENDA — PARTICIPANTES, SUGESTÕES (SÓ MASTER VÊ) E FILTROS
      * ======================================================================== */
 
     function renderizarCheckboxesParticipantesEvento(selecionados = []) {
@@ -1944,20 +2238,61 @@
         .filter(Boolean);
     }
 
+    function renderCardSugestoesMaster() {
+      const lista = Array.isArray(STATE.eventosSugeridos) ? STATE.eventosSugeridos : [];
+      const badgeStatus = st => {
+        if (st === 'Aprovado') return 'badge-ok';
+        if (st === 'Arquivado') return 'badge-off';
+        return 'badge-lock';
+      };
+
+      return `
+        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
+          <h3>🔒 Eventos Enviados pelos Usuários (Exclusivo Produtor Master) — ${lista.length}</h3>
+          <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+            Somente o Produtor Master visualiza os eventos enviados pelos músicos/equipe.
+          </p>
+          ${lista.length ? lista.map(s => `
+            <div class="card" style="background:#FAFCFF; margin-bottom:10px; border:1px solid var(--cor-borda);">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+                <div style="min-width:0; flex:1;">
+                  <div class="actions-row" style="margin-bottom:6px;">
+                    <span class="badge">${formatarDataBR(s.Data)}</span>
+                    <span class="badge ${badgeStatus(s.Status)}">${esc(s.Status)}</span>
+                  </div>
+                  <h4 style="color:var(--cor-primaria);">${esc(s.Local)} — ${esc(s.Cidade)}</h4>
+                  <p><small>Enviado por <strong>${esc(s.Autor_Nome)}</strong> em ${esc(s.Criado_Em)}</small></p>
+                  <p><small>Endereço: ${esc(s.Endereco || '-')} ${s.CEP ? '(CEP: ' + esc(s.CEP) + ')' : ''} | Início: ${esc(s.Horario_Inicio || '-')}</small></p>
+                  ${s.Observacoes ? `<p style="margin-top:4px;"><small><strong>Obs:</strong> ${esc(s.Observacoes)}</small></p>` : ''}
+                </div>
+                <div class="actions-row">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="preencherCadastroComSugestao('${esc(s.ID_Sugestao)}')">Usar no Cadastro</button>
+                  <button type="button" class="btn btn-success btn-sm" onclick="alterarStatusSugestaoUI('${esc(s.ID_Sugestao)}', 'Aprovado')">Aprovar</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="alterarStatusSugestaoUI('${esc(s.ID_Sugestao)}', 'Arquivado')">Arquivar</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(s.ID_Sugestao)}')">Excluir</button>
+                </div>
+              </div>
+            </div>
+          `).join('') : '<p style="color:#64748B;">Nenhum evento enviado pelos usuários até o momento.</p>'}
+        </div>
+      `;
+    }
+
     async function renderAgenda() {
       STATE.editandoEventoId = '';
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
       const isMaster = STATE.usuario.Perfil === 'master';
 
-      const tarefas = [carregarEventosCache()];
-      if (podeEditar && (!STATE.usuarios || !STATE.usuarios.length)) {
-        tarefas.push(api('listarUsuariosAtivos', {}, true));
-      }
-      const resultados = await Promise.all(tarefas);
-      const eventos = resultados[0] || [];
-      if (podeEditar && resultados[1] && resultados[1].ok) {
-        STATE.usuarios = resultados[1].usuarios || [];
-      }
+      const [eventos, uRes, sRes, vRes] = await Promise.all([
+        carregarEventosCache(),
+        podeEditar && (!STATE.usuarios || !STATE.usuarios.length) ? api('listarUsuariosAtivos', {}, true) : null,
+        isMaster ? api('listarEventosSugeridos', {}, true) : null,
+        api('listarVistos', {}, true)
+      ]);
+
+      if (uRes && uRes.ok) STATE.usuarios = uRes.usuarios || [];
+      if (sRes && sRes.ok) STATE.eventosSugeridos = sRes.sugestoes || [];
+      if (vRes && vRes.ok) STATE.vistos = vRes.vistos || [];
 
       document.getElementById('main-content').innerHTML = `
         <div class="card">
@@ -1968,7 +2303,7 @@
 
           ${!podeEditar ? `
             <div class="alert alert-info" style="margin-top:0; margin-bottom:12px;">
-              ✅ Exibindo somente shows <strong>confirmados</strong> em que você foi selecionado.
+              ✅ Exibindo somente shows <strong>confirmados</strong> em que você foi selecionado. Clique em <strong>Marcar como Visto</strong> para confirmar leitura ao Produtor Master.
             </div>
           ` : ''}
 
@@ -2031,9 +2366,29 @@
               <div id="ev-participantes-grid" class="evt-part-grid"></div>
             </div>
           </form>
-        </div>` : ''}
+        </div>` : `
+        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
+          <h3>➕ Adicionar Novo Evento (Envio Privado ao Produtor Master)</h3>
+          <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+            Os dados enviados aqui ficam visíveis <strong>apenas para o Produtor Master</strong>, que receberá a notificação para análise.
+          </p>
+          <form id="form-sugestao-evento" class="grid-4">
+            <div class="form-group"><label>Data *</label><input type="date" id="sug-data" required /></div>
+            <div class="form-group"><label>Cidade *</label><input type="text" id="sug-cidade" required placeholder="Ex.: Bebedouro" /></div>
+            <div class="form-group"><label>Local *</label><input type="text" id="sug-local" required placeholder="Nome do espaço / festa" /></div>
+            <div class="form-group"><label>Horário de Início</label><input type="time" id="sug-h-ini" /></div>
+            <div class="form-group"><label>CEP</label><input type="text" id="sug-cep" placeholder="00000-000" /></div>
+            <div class="form-group"><label>Endereço</label><input type="text" id="sug-end" placeholder="Rua / Av." /></div>
+            <div class="form-group"><label>Observações</label><input type="text" id="sug-obs" placeholder="Contato, detalhes do evento..." /></div>
+            <div class="form-group" style="display:flex; align-items:flex-end;">
+              <button type="submit" class="btn btn-primary btn-block">📨 Enviar ao Master</button>
+            </div>
+          </form>
+        </div>`}
 
-        <!-- CALENDÁRIO MENSAL (DESKTOP) + AGENDA SEMANAL (TELAS MENORES) -->
+        ${isMaster ? renderCardSugestoesMaster() : ''}
+
+        <!-- CALENDÁRIO MENSAL (DESKTOP) + AGENDA SEMANAL (MOBILE) -->
         <div class="card">
           <div class="cal-desktop-wrap">
             <div class="cal-toolbar">
@@ -2103,9 +2458,69 @@
             verificarNotificacoes(true);
           } else toast(res.erro);
         });
+      } else {
+        const formSug = document.getElementById('form-sugestao-evento');
+        if (formSug) {
+          formSug.addEventListener('submit', async e => {
+            e.preventDefault();
+            const res = await api('sugerirEvento', {
+              Data: document.getElementById('sug-data').value,
+              Cidade: document.getElementById('sug-cidade').value.trim(),
+              Local: document.getElementById('sug-local').value.trim(),
+              Horario_Inicio: document.getElementById('sug-h-ini').value,
+              CEP: document.getElementById('sug-cep').value.trim(),
+              Endereco: document.getElementById('sug-end').value.trim(),
+              Observacoes: document.getElementById('sug-obs').value.trim()
+            });
+            if (res.ok) {
+              toast(res.mensagem);
+              formSug.reset();
+            } else toast(res.erro);
+          });
+        }
       }
 
       atualizarVisoesAgenda(eventos, podeEditar);
+    }
+
+    function preencherCadastroComSugestao(idSugestao) {
+      const s = (STATE.eventosSugeridos || []).find(item => item.ID_Sugestao === idSugestao);
+      if (!s) return;
+      STATE.editandoEventoId = '';
+      document.getElementById('titulo-form-evento').textContent = 'Novo Show (Baseado em envio de ' + s.Autor_Nome + ')';
+      document.getElementById('ev-data').value = s.Data || '';
+      document.getElementById('ev-cidade').value = s.Cidade || '';
+      document.getElementById('ev-local').value = s.Local || '';
+      document.getElementById('ev-cep').value = s.CEP || '';
+      document.getElementById('ev-end').value = s.Endereco || '';
+      document.getElementById('ev-h-ini').value = s.Horario_Inicio || '';
+      document.getElementById('ev-obs').value = s.Observacoes || '';
+      document.getElementById('btn-salvar-ev').textContent = '+ Salvar Show';
+      document.getElementById('btn-cancelar-edicao').classList.add('hidden');
+      renderizarCheckboxesParticipantesEvento([]);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      toast('Dados copiados! Selecione os participantes e clique em "+ Salvar Show".');
+    }
+
+    async function alterarStatusSugestaoUI(idSugestao, status) {
+      const res = await api('atualizarStatusSugestao', { idSugestao, status });
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['eventosSugeridos']);
+        await renderAgenda();
+        atualizarNotificacoesComCache();
+      } else toast(res.erro);
+    }
+
+    async function excluirSugestaoUI(idSugestao) {
+      if (!confirm('Deseja excluir esta solicitação de evento?')) return;
+      const res = await api('deletarSugestaoEvento', { idSugestao });
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['eventosSugeridos']);
+        await renderAgenda();
+        atualizarNotificacoesComCache();
+      } else toast(res.erro);
     }
 
     async function aplicarFiltrosAgenda() {
@@ -2126,7 +2541,7 @@
     }
     
     /* ========================================================================
-     * [BLOCO 10] AGENDA — CALENDÁRIO MENSAL (DESKTOP), SEMANAL (MOBILE) E MODAL
+     * [BLOCO 10] AGENDA — CALENDÁRIOS, MODAL E LISTA (COM VISTO DO EVENTO)
      * ======================================================================== */
 
     function atualizarVisoesAgenda(eventos, podeEditar) {
@@ -2232,11 +2647,12 @@
             </div>
             ${evsDia.length
               ? evsDia.map(ev => `
-                  <div style="padding:8px; background:#F8FAFC; border-radius:6px; margin-bottom:6px; border-left:3px solid var(--cor-primaria);" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">
+                  <div style="padding:8px; background:#F8FAFC; border-radius:6px; margin-bottom:6px; border-left:3px solid var(--reprise-logo-ini); cursor:pointer;" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">
                     <strong>${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
-                    ${ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe)}</span>` : ''}
+                    ${ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : ''}
+                    ${jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
                     <div style="font-size:0.83rem; color:#475569;">
-                      ${ev.Participo ? `Saída: ${esc(ev.Minha_Saida)} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}
+                      ${ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}
                     </div>
                   </div>
                 `).join('')
@@ -2255,7 +2671,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <div class="actions-row">
             <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
-            ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe)}</span>` : ''}
+            ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : ''}
           </div>
           <button class="btn-icon" onclick="fecharModalEvento()">✕</button>
         </div>
@@ -2263,8 +2679,8 @@
         <p style="margin-bottom:8px;">📍 <strong>${esc(ev.Cidade)}</strong> ${ev.Endereco ? '— ' + esc(ev.Endereco) : ''} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</p>
         ${ev.Participo ? `
           <div class="alert alert-info" style="margin:8px 0 10px;">
-            <strong>Sua Escala (${esc(ev.Minha_Equipe)}):</strong><br/>
-            Saída: <strong>${esc(ev.Minha_Saida)}</strong> | Montagem: <strong>${esc(ev.Minha_Montagem_Inicio)} às ${esc(ev.Minha_Montagem_Fim)}</strong>
+            <strong>Sua Escala (${esc(ev.Minha_Equipe || 'Escalado no evento')}):</strong><br/>
+            Saída: <strong>${esc(ev.Minha_Saida || '-')}</strong> | Montagem: <strong>${esc(ev.Minha_Montagem_Inicio || '-')} às ${esc(ev.Minha_Montagem_Fim || '-')}</strong>
           </div>
         ` : ''}
         <p><strong>Início Evento:</strong> ${esc(ev.Horario_Inicio_Evento || '-')}</p>
@@ -2272,10 +2688,12 @@
         <p><strong>Show Banda:</strong> ${esc(ev.Horario_Show_Banda || '-')}</p>
         ${ev.Observacoes ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(ev.Observacoes)}</p>` : ''}
         <div class="actions-row" style="margin-top:16px;">
+          ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'modal')}
           <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
           <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
           ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="fecharModalEvento(); editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
         </div>
+        ${renderResumoVistosMaster('EVENTO', ev.ID_Evento)}
       `;
       document.getElementById('modal-detalhe-evento').classList.remove('hidden');
     }
@@ -2286,6 +2704,7 @@
 
     function desenharListaAgenda(eventos, podeEditar) {
       const c = document.getElementById('lista-agenda-container');
+      if (!c) return;
       if (!eventos.length) {
         c.innerHTML = podeEditar
           ? '<p>Nenhum evento encontrado com os filtros aplicados.</p>'
@@ -2295,21 +2714,25 @@
       c.innerHTML = eventos.map(ev => `
         <div class="card" style="background:#F8FAFC;">
           <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-            <div>
-              <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
-              ${ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe)} • Saída ${esc(ev.Minha_Saida)}</span>` : ''}
-              <h4 style="margin-top:6px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
+            <div style="min-width:0; flex:1;">
+              <div class="actions-row" style="margin-bottom:4px;">
+                <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
+                ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')} • Saída ${esc(ev.Minha_Saida || '-')}</span>` : ''}
+              </div>
+              <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
               <p><small>${esc(ev.Endereco)} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
               <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
               ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
             </div>
             <div class="actions-row">
+              ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'agenda')}
               <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
               <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
               ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
               ${podeEditar ? `<button class="btn btn-danger btn-sm" onclick="excluirEvento('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
             </div>
           </div>
+          ${renderResumoVistosMaster('EVENTO', ev.ID_Evento)}
         </div>
       `).join('');
     }
@@ -3500,16 +3923,20 @@
     }
 
     /* ========================================================================
-     * [BLOCO 15] CACHÊS E GANHOS CONSOLIDADOS (EXCLUSIVO MASTER)
+     * [BLOCO 15] CACHÊS, CONFIRMAÇÃO DE PAGAMENTOS E COMPROVANTES (MASTER)
      * ======================================================================== */
 
     async function renderCaches() {
-      const [eventos, uRes, gRes] = await Promise.all([
+      const [eventos, uRes, gRes, pRes] = await Promise.all([
         carregarEventosCache(),
         api('listarUsuariosAtivos', {}),
-        api('calcularGanhos', {})
+        api('calcularGanhos', {}),
+        api('listarPagamentos', {})
       ]);
       const usuarios = uRes.ok ? (uRes.usuarios || []) : [];
+      const pagamentos = pRes.ok ? (pRes.pagamentos || []) : [];
+      STATE.pagamentos = pagamentos;
+      STATE.pagEventosMusico = [];
 
       document.getElementById('main-content').innerHTML = `
         <div class="grid-2">
@@ -3534,6 +3961,81 @@
             <div class="form-group"><label>Valor (R$)</label><input type="number" step="0.01" id="add-val" /></div>
             <button class="btn btn-success btn-block" onclick="salvarCacheAdicionalUI()">+ Lançar Adicional</button>
           </div>
+        </div>
+
+        <!-- CONFIRMAÇÃO DE PAGAMENTOS + UPLOAD DE COMPROVANTE INDIVIDUAL -->
+        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
+          <h3>💳 Confirmar Pagamentos e Enviar Comprovante Individual</h3>
+          <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+            Selecione o usuário para carregar os eventos em que ele participou, marque os shows pagos (cálculo automático), anexe o comprovante e notifique <strong>somente esse usuário</strong>.
+          </p>
+
+          <div class="form-group">
+            <label for="pag-musico">Selecionar Músico / Integrante *</label>
+            <select id="pag-musico" onchange="carregarEventosPagamentoMusicoUI(this.value)">
+              <option value="">-- Escolha um integrante --</option>
+              ${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(u.Nome)} (Base: ${moeda(u.Cache)})</option>`).join('')}
+            </select>
+          </div>
+
+          <div id="pag-eventos-area"></div>
+
+          <div class="grid-3" style="margin-top:12px;">
+            <div class="form-group">
+              <label for="pag-valor-extra">Ajuste / Extra / Desconto (R$)</label>
+              <input type="number" step="0.01" id="pag-valor-extra" value="0" oninput="recalcularTotalPagamentoUI()" placeholder="Ex.: 50 ou -20" />
+            </div>
+            <div class="form-group">
+              <label for="pag-obs">Observações do Pagamento</label>
+              <input type="text" id="pag-obs" placeholder="Ex.: Pix efetuado, ajuda de custo..." />
+            </div>
+            <div class="form-group">
+              <label for="pag-comprovante-input">Comprovante (PDF ou Imagem)</label>
+              <input type="file" id="pag-comprovante-input" accept="application/pdf,image/*" />
+            </div>
+          </div>
+
+          <div class="pag-total-box">
+            <span>Eventos marcados: <strong id="pag-qtd-sel">0</strong></span>
+            <span>Total calculado: <strong id="pag-total-display">R$ 0,00</strong></span>
+          </div>
+
+          <div class="actions-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-success btn-block" onclick="registrarPagamentoUI()">✅ Confirmar Pagamento, Enviar Comprovante e Notificar Músico</button>
+          </div>
+        </div>
+
+        <!-- HISTÓRICO DE PAGAMENTOS ENVIADOS -->
+        <div class="card">
+          <h3>📂 Histórico de Pagamentos e Comprovantes (${pagamentos.length})</h3>
+          <input type="file" id="pag-anexo-existente-input" accept="application/pdf,image/*" class="hidden" onchange="processarAnexoExistentePagamento(this)" />
+          ${pagamentos.length ? pagamentos.map(p => `
+            <div class="pag-card">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+                <div style="min-width:0; flex:1;">
+                  <div class="actions-row" style="margin-bottom:6px;">
+                    <span class="badge badge-ok">${esc(p.Status || 'Pago')}</span>
+                    <span class="badge">${esc(p.Data_Envio)}</span>
+                  </div>
+                  <h4 style="color:var(--cor-primaria);">${esc(p.Musico_Nome)} — ${moeda(p.Valor_Total)}</h4>
+                  ${p.Eventos && p.Eventos.length ? `
+                    <p style="font-size:0.86rem; margin-top:4px; color:#334155;">
+                      <strong>Eventos:</strong> ${p.Eventos.map(e => `${formatarDataBR(e.Data)} ${esc(e.Local)} (${moeda(e.Valor)})`).join(' • ')}
+                    </p>
+                  ` : ''}
+                  ${p.Observacoes ? `<p style="font-size:0.85rem; margin-top:4px;"><strong>Obs:</strong> ${esc(p.Observacoes)}</p>` : ''}
+                  <p style="font-size:0.83rem; margin-top:6px; color:${p.Visto_Em ? '#166534' : '#92400E'}; font-weight:600;">
+                    ${p.Visto_Em ? `✅ Visto pelo músico em ${esc(p.Visto_Em)}` : '⏳ Aguardando o músico clicar em "Visto"'}
+                  </p>
+                </div>
+                <div class="actions-row">
+                  ${p.URL_Drive ? `<a href="${esc(p.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📄 Ver Comprovante</a>` : ''}
+                  <button type="button" class="btn btn-outline btn-sm" onclick="abrirSeletorAnexoPagamento('${esc(p.ID_Pagamento)}')">📎 ${p.URL_Drive ? 'Trocar' : 'Anexar'} Comprovante</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="excluirPagamentoUI('${esc(p.ID_Pagamento)}')">Excluir</button>
+                </div>
+              </div>
+            </div>
+          `).join('') : '<p style="color:#64748B;">Nenhum pagamento registrado ainda.</p>'}
         </div>
 
         <div class="card">
@@ -3573,6 +4075,202 @@
       `;
     }
 
+    async function carregarEventosPagamentoMusicoUI(musicoID) {
+      const area = document.getElementById('pag-eventos-area');
+      STATE.pagEventosMusico = [];
+      if (!musicoID) {
+        area.innerHTML = '';
+        recalcularTotalPagamentoUI();
+        return;
+      }
+
+      const res = await api('listarEventosUsuarioPagamento', { musicoID }, false, true);
+      if (!res.ok) {
+        area.innerHTML = `<div class="alert alert-danger">${esc(res.erro || 'Erro ao carregar eventos.')}</div>`;
+        return;
+      }
+
+      const evs = res.eventos || [];
+      STATE.pagEventosMusico = evs;
+
+      if (!evs.length) {
+        area.innerHTML = '<div class="alert alert-info">Nenhum evento encontrado para este integrante. Você ainda pode lançar um pagamento usando o campo de ajuste/extra abaixo.</div>';
+        recalcularTotalPagamentoUI();
+        return;
+      }
+
+      area.innerHTML = `
+        <div class="evt-part-toolbar" style="margin-top:8px;">
+          <strong style="font-size:0.88rem; color:var(--cor-primaria);">Eventos em que ${esc(res.musico.Nome)} participou (${evs.length}):</strong>
+          <div class="actions-row">
+            <button type="button" class="btn btn-outline btn-sm" onclick="marcarEventosPagamentoPendentes()">Marcar pendentes</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="limparEventosPagamento()">Limpar</button>
+          </div>
+        </div>
+        <div class="pag-ev-list">
+          ${evs.map((ev, idx) => `
+            <div class="pag-ev-row ${ev.Ja_Pago ? 'ja-pago' : ''}">
+              <input type="checkbox" class="chk-pag-ev" data-idx="${idx}" data-pago="${ev.Ja_Pago ? '1' : '0'}" onchange="recalcularTotalPagamentoUI()" />
+              <div style="min-width:0;">
+                <strong>${formatarDataBR(ev.Data)} — ${esc(ev.Local)} (${esc(ev.Cidade)})</strong>
+                <div style="font-size:0.8rem; color:#475569;">
+                  Status: ${esc(ev.Status)}
+                  ${ev.Ja_Pago ? ` • <strong style="color:#166534;">✅ Já pago em ${esc(ev.Info_Pagamento.dataEnvio)}</strong>` : ' • <strong style="color:#B45309;">Pendente</strong>'}
+                </div>
+              </div>
+              <input type="number" step="0.01" min="0" class="val-pag-ev" data-idx="${idx}" value="${Number(ev.Valor_Sugerido || 0).toFixed(2)}" oninput="recalcularTotalPagamentoUI()" aria-label="Valor do evento" />
+            </div>
+          `).join('')}
+        </div>
+      `;
+      recalcularTotalPagamentoUI();
+    }
+
+    function marcarEventosPagamentoPendentes() {
+      document.querySelectorAll('.chk-pag-ev').forEach(chk => {
+        chk.checked = chk.dataset.pago !== '1';
+      });
+      recalcularTotalPagamentoUI();
+    }
+
+    function limparEventosPagamento() {
+      document.querySelectorAll('.chk-pag-ev').forEach(chk => { chk.checked = false; });
+      recalcularTotalPagamentoUI();
+    }
+
+    function recalcularTotalPagamentoUI() {
+      let qtd = 0;
+      let soma = 0;
+      document.querySelectorAll('.chk-pag-ev:checked').forEach(chk => {
+        qtd += 1;
+        const idx = chk.dataset.idx;
+        const inpVal = document.querySelector(`.val-pag-ev[data-idx="${idx}"]`);
+        const val = Number(String(inpVal?.value || '0').replace(',', '.')) || 0;
+        soma += val;
+      });
+      const extra = Number(String(document.getElementById('pag-valor-extra')?.value || '0').replace(',', '.')) || 0;
+      const total = Number((soma + extra).toFixed(2));
+
+      const elQtd = document.getElementById('pag-qtd-sel');
+      const elTot = document.getElementById('pag-total-display');
+      if (elQtd) elQtd.textContent = String(qtd);
+      if (elTot) elTot.textContent = moeda(total);
+      return total;
+    }
+
+    function lerArquivoBase64_(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Não foi possível ler o arquivo selecionado.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function registrarPagamentoUI() {
+      const musicoID = document.getElementById('pag-musico').value;
+      if (!musicoID) return toast('Selecione o músico primeiro.');
+
+      const eventos = [];
+      document.querySelectorAll('.chk-pag-ev:checked').forEach(chk => {
+        const idx = Number(chk.dataset.idx);
+        const ev = STATE.pagEventosMusico[idx];
+        if (!ev) return;
+        const inpVal = document.querySelector(`.val-pag-ev[data-idx="${idx}"]`);
+        eventos.push({
+          ID_Evento: ev.ID_Evento,
+          Data: ev.Data,
+          Local: ev.Local,
+          Cidade: ev.Cidade,
+          Valor: Number(String(inpVal?.value || '0').replace(',', '.')) || 0
+        });
+      });
+
+      const valorTotal = recalcularTotalPagamentoUI();
+      if (!eventos.length && valorTotal <= 0) {
+        return toast('Marque ao menos um evento ou informe um valor maior que zero.');
+      }
+
+      const fileInp = document.getElementById('pag-comprovante-input');
+      const file = fileInp && fileInp.files ? fileInp.files[0] : null;
+      if (file && file.size > 15 * 1024 * 1024) {
+        return toast('Limite recomendado para comprovante: até 15 MB.');
+      }
+
+      const payload = {
+        musicoID,
+        eventos,
+        valorTotal,
+        observacoes: document.getElementById('pag-obs').value.trim(),
+        base64: '',
+        nomeArquivo: '',
+        mimeType: ''
+      };
+
+      if (file) {
+        try {
+          payload.base64 = await lerArquivoBase64_(file);
+          payload.nomeArquivo = file.name;
+          payload.mimeType = file.type;
+        } catch (err) {
+          return toast(err.message);
+        }
+      }
+
+      const res = await api('registrarPagamento', payload);
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['pagamentos', 'vistos']);
+        await renderCaches();
+        atualizarNotificacoesComCache();
+      } else toast(res.erro);
+    }
+
+    function abrirSeletorAnexoPagamento(idPagamento) {
+      STATE.pagIdAnexoPendente = idPagamento;
+      const inp = document.getElementById('pag-anexo-existente-input');
+      if (!inp) return;
+      inp.value = '';
+      inp.click();
+    }
+
+    async function processarAnexoExistentePagamento(inp) {
+      const file = inp && inp.files ? inp.files[0] : null;
+      const idPagamento = STATE.pagIdAnexoPendente;
+      STATE.pagIdAnexoPendente = '';
+      if (!file || !idPagamento) return;
+      if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado: até 15 MB.');
+
+      try {
+        const base64 = await lerArquivoBase64_(file);
+        const res = await api('anexarComprovantePagamento', {
+          idPagamento,
+          base64,
+          nomeArquivo: file.name,
+          mimeType: file.type
+        });
+        if (res.ok) {
+          toast(res.mensagem);
+          invalidarCacheFront(['pagamentos', 'vistos']);
+          await renderCaches();
+          atualizarNotificacoesComCache();
+        } else toast(res.erro);
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function excluirPagamentoUI(idPagamento) {
+      if (!confirm('Confirma a exclusão deste registro de pagamento?')) return;
+      const res = await api('deletarPagamento', { idPagamento });
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['pagamentos', 'vistos']);
+        await renderCaches();
+        atualizarNotificacoesComCache();
+      } else toast(res.erro);
+    }
+
     async function salvarCacheBaseUI() {
       const res = await api('salvarCache', {
         musicoID: document.getElementById('cache-user').value,
@@ -3596,7 +4294,7 @@
     }
 
     /* ========================================================================
-     * [BLOCO 16] ARQUIVOS & COMUNICADOS (TEXTO NA PÁGINA + UPLOAD P/ PRODUTORES)
+     * [BLOCO 16] ARQUIVOS & COMUNICADOS (UPLOAD P/ PRODUTORES + VISTOS)
      * ======================================================================== */
 
     function rotuloEventoComunicado(idEvento) {
@@ -3606,13 +4304,18 @@
     }
 
     async function renderArquivos() {
-      const [eventos, aRes, cRes] = await Promise.all([
+      const [eventos, aRes, cRes, vRes] = await Promise.all([
         carregarEventosCache(),
         cacheFrontGet('arquivos') || api('listarArquivos', {}),
-        cacheFrontGet('comunicados') || api('listarComunicados', {})
+        cacheFrontGet('comunicados') || api('listarComunicados', {}),
+        api('listarVistos', {}, true)
       ]);
       if (aRes && aRes.ok) cacheFrontSet('arquivos', aRes);
       if (cRes && cRes.ok) cacheFrontSet('comunicados', cRes);
+      if (vRes && vRes.ok) {
+        STATE.vistos = vRes.vistos || [];
+        cacheFrontSet('vistos', vRes);
+      }
 
       const ehProdutor = PERFIS_PRODUTORES.includes(STATE.usuario.Perfil);
       const comunicados = (cRes && cRes.comunicados) ? cRes.comunicados : [];
@@ -3624,7 +4327,7 @@
           <div class="card">
             <h3>📝 Publicar Comunicado (Texto na Página)</h3>
             <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:10px;">
-              O texto aparece diretamente nesta página para todos os integrantes da banda, sem gerar arquivo.
+              O texto aparece diretamente nesta página para toda a banda, com confirmação de leitura ("Visto").
             </p>
             <div class="form-group"><label>Evento</label>
               <select id="txt-ev">
@@ -3653,7 +4356,7 @@
           </div>
         </div>` : `
         <div class="alert alert-info" style="margin-top:0; margin-bottom:16px;">
-          📢 Leia abaixo os comunicados publicados pela produção e acesse os arquivos compartilhados no Google Drive.
+          📢 Leia os comunicados e acesse os arquivos publicados pelos produtores. Clique em <strong>Marcar como Visto</strong> para confirmar recebimento ao Produtor Master.
         </div>`}
 
         <div class="card">
@@ -3661,14 +4364,18 @@
           ${comunicados.length ? comunicados.map(c => `
             <div class="comunicado-card">
               <div class="comunicado-header">
-                <div>
+                <div style="min-width:0; flex:1;">
                   <span class="badge">${esc(rotuloEventoComunicado(c.ID_Evento))}</span>
                   <h4 style="margin-top:6px; color:var(--cor-primaria); font-size:1.05rem;">${esc(c.Titulo)}</h4>
                   <small style="color:var(--cor-texto-suave);">Publicado por <strong>${esc(c.Autor)}</strong> em ${esc(c.Data_Envio)}</small>
                 </div>
-                ${ehProdutor ? `<button class="btn btn-danger btn-sm" onclick="excluirComunicadoUI('${esc(c.ID_Comunicado)}')">Excluir</button>` : ''}
+                <div class="actions-row">
+                  ${renderBotaoVisto('COMUNICADO', c.ID_Comunicado, 'arquivos')}
+                  ${ehProdutor ? `<button class="btn btn-danger btn-sm" onclick="excluirComunicadoUI('${esc(c.ID_Comunicado)}')">Excluir</button>` : ''}
+                </div>
               </div>
               <div class="comunicado-texto">${esc(c.Mensagem)}</div>
+              ${renderResumoVistosMaster('COMUNICADO', c.ID_Comunicado)}
             </div>
           `).join('') : '<p style="color:#64748B;">Nenhum comunicado publicado até o momento.</p>'}
         </div>
@@ -3677,17 +4384,28 @@
           <h3>📁 Arquivos no Google Drive (${arquivos.length})</h3>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Evento</th><th>Arquivo</th><th>Enviado por</th><th>Data</th><th>Ação</th></tr></thead>
+              <thead><tr><th>Evento</th><th>Arquivo</th><th>Enviado por</th><th>Data</th><th>Ação / Visto</th></tr></thead>
               <tbody>
-                ${arquivos.map(a => `
-                  <tr>
-                    <td>${esc(rotuloEventoComunicado(a.ID_Evento))}</td>
-                    <td><strong>${esc(a.Nome_Arquivo)}</strong></td>
-                    <td>${esc(a.Autor)}</td>
-                    <td>${formatarDataBR(a.Data_Upload)}</td>
-                    <td><a href="${esc(a.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Abrir no Drive</a></td>
-                  </tr>
-                `).join('') || '<tr><td colspan="5">Nenhum arquivo enviado ainda.</td></tr>'}
+                ${arquivos.map(a => {
+                  const arqId = String(a.ID_Drive || a.Nome_Arquivo);
+                  return `
+                    <tr>
+                      <td>${esc(rotuloEventoComunicado(a.ID_Evento))}</td>
+                      <td>
+                        <strong>${esc(a.Nome_Arquivo)}</strong>
+                        ${renderResumoVistosMaster('ARQUIVO', arqId)}
+                      </td>
+                      <td>${esc(a.Autor)}</td>
+                      <td>${formatarDataBR(a.Data_Upload)}</td>
+                      <td>
+                        <div class="actions-row">
+                          <a href="${esc(a.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Abrir no Drive</a>
+                          ${renderBotaoVisto('ARQUIVO', arqId, 'arquivos')}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('') || '<tr><td colspan="5">Nenhum arquivo enviado ainda.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -3705,7 +4423,7 @@
       const res = await api('enviarComunicado', { idEvento, titulo, mensagem });
       if (res.ok) {
         toast(res.mensagem);
-        invalidarCacheFront(['comunicados']);
+        invalidarCacheFront(['comunicados', 'vistos']);
         await renderArquivos();
         atualizarNotificacoesComCache();
       } else toast(res.erro);
@@ -3716,7 +4434,7 @@
       const res = await api('deletarComunicado', { idComunicado });
       if (res.ok) {
         toast(res.mensagem);
-        invalidarCacheFront(['comunicados']);
+        invalidarCacheFront(['comunicados', 'vistos']);
         await renderArquivos();
         atualizarNotificacoesComCache();
       } else toast(res.erro);
@@ -3738,12 +4456,95 @@
         });
         if (res.ok) {
           toast(res.mensagem);
-          invalidarCacheFront(['arquivos']);
+          invalidarCacheFront(['arquivos', 'vistos']);
           await renderArquivos();
           atualizarNotificacoesComCache();
         } else toast(res.erro);
       };
       reader.readAsDataURL(file);
+    }
+
+    /* ========================================================================
+     * [BLOCO 16B] MEUS PAGAMENTOS E COMPROVANTES (INDIVIDUAL POR USUÁRIO)
+     * ======================================================================== */
+
+    async function renderMeusPagamentos() {
+      const [pRes, vRes] = await Promise.all([
+        api('listarPagamentos', {}),
+        api('listarVistos', {}, true)
+      ]);
+      if (pRes && pRes.ok) {
+        STATE.pagamentos = pRes.pagamentos || [];
+        cacheFrontSet('pagamentos', pRes);
+      }
+      if (vRes && vRes.ok) {
+        STATE.vistos = vRes.vistos || [];
+        cacheFrontSet('vistos', vRes);
+      }
+
+      const meuId = String(STATE.usuario ? STATE.usuario.ID : '');
+      const meus = (STATE.pagamentos || []).filter(p => String(p.Musico_ID) === meuId);
+      const totalRecebido = meus.reduce((s, p) => s + Number(p.Valor_Total || 0), 0);
+      const pendentesVisto = meus.filter(p => !jaDeuVisto('PAGAMENTO', p.ID_Pagamento)).length;
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="grid-3" style="margin-bottom:18px;">
+          <div class="card" style="margin:0; border-left:5px solid var(--cor-sucesso);">
+            <small style="color:var(--cor-texto-suave); font-weight:700;">TOTAL RECEBIDO</small>
+            <div style="font-size:1.5rem; font-weight:800; color:var(--cor-sucesso); margin-top:4px;">${moeda(totalRecebido)}</div>
+          </div>
+          <div class="card" style="margin:0; border-left:5px solid var(--reprise-logo-ini);">
+            <small style="color:var(--cor-texto-suave); font-weight:700;">PAGAMENTOS REGISTRADOS</small>
+            <div style="font-size:1.5rem; font-weight:800; color:var(--cor-primaria); margin-top:4px;">${meus.length}</div>
+          </div>
+          <div class="card" style="margin:0; border-left:5px solid var(--cor-destaque);">
+            <small style="color:var(--cor-texto-suave); font-weight:700;">AGUARDANDO SEU VISTO</small>
+            <div style="font-size:1.5rem; font-weight:800; color:var(--cor-destaque); margin-top:4px;">${pendentesVisto}</div>
+          </div>
+        </div>
+
+        ${STATE.usuario && STATE.usuario.Perfil === 'master' ? `
+          <div class="alert alert-info" style="margin-top:0; margin-bottom:16px;">
+            Aqui aparecem apenas os pagamentos destinados à sua conta pessoal. Para confirmar pagamentos e enviar comprovantes aos músicos, acesse <strong>💰 Cachês e Ganhos</strong>.
+          </div>
+        ` : ''}
+
+        <div class="card">
+          <h3>💳 Meus Pagamentos e Comprovantes</h3>
+          ${meus.length ? meus.map(p => `
+            <div class="pag-card">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+                <div style="min-width:0; flex:1;">
+                  <div class="actions-row" style="margin-bottom:6px;">
+                    <span class="badge badge-ok">${esc(p.Status || 'Pago')}</span>
+                    <span class="badge">${esc(p.Data_Envio)}</span>
+                  </div>
+                  <h4 style="color:var(--cor-primaria); font-size:1.18rem; margin-bottom:6px;">${moeda(p.Valor_Total)}</h4>
+                  <p style="font-size:0.86rem; color:var(--cor-texto-suave);">Registrado por <strong>${esc(p.Autor || 'Produtor Master')}</strong></p>
+
+                  ${p.Eventos && p.Eventos.length ? `
+                    <div style="margin-top:8px; padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px;">
+                      <strong style="font-size:0.85rem; color:var(--cor-primaria); display:block; margin-bottom:4px;">Shows inclusos neste pagamento:</strong>
+                      <ul style="padding-left:18px; font-size:0.88rem;">
+                        ${p.Eventos.map(ev => `<li>${formatarDataBR(ev.Data)} — ${esc(ev.Local)} (${esc(ev.Cidade)}) • <strong>${moeda(ev.Valor)}</strong></li>`).join('')}
+                      </ul>
+                    </div>
+                  ` : ''}
+
+                  ${p.Observacoes ? `<p style="font-size:0.9rem; margin-top:8px;"><strong>Observações:</strong> ${esc(p.Observacoes)}</p>` : ''}
+                </div>
+
+                <div class="actions-row">
+                  ${p.URL_Drive
+                    ? `<a href="${esc(p.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📄 Abrir Comprovante${p.Nome_Comprovante ? ' (' + esc(p.Nome_Comprovante) + ')' : ''}</a>`
+                    : `<span class="badge badge-lock">Comprovante ainda não anexado</span>`}
+                  ${renderBotaoVisto('PAGAMENTO', p.ID_Pagamento, 'pagamentos')}
+                </div>
+              </div>
+            </div>
+          `).join('') : '<p style="color:#64748B;">Nenhum pagamento ou comprovante registrado para você até o momento.</p>'}
+        </div>
+      `;
     }
 
     /* ========================================================================
