@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v2.1.12" />
+  <meta name="app-version" content="v2.1.13" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -3089,16 +3089,23 @@
     function desenharListaAgenda(eventos, podeEditar) {
       const c = document.getElementById('lista-agenda-container');
       if (!c) return;
-      if (!eventos.length) {
+
+      // Remove eventos particulares dos usuários da "Lista Completa de Shows e Eventos" (gestores/Master).
+      // Eles permanecem no calendário e, para o Master, no card "Eventos Adicionados pelos Usuários".
+      const eventosLista = podeEditar
+        ? (eventos || []).filter(ev => !ev.Eh_Evento_Usuario)
+        : (eventos || []);
+
+      if (!eventosLista.length) {
         c.innerHTML = podeEditar
-          ? '<p>Nenhum evento encontrado com os filtros aplicados.</p>'
+          ? '<p>Nenhum show encontrado com os filtros aplicados.</p>'
           : '<p>Nenhum show ou evento na sua agenda até o momento.</p>';
         return;
       }
 
       const isMaster = STATE.usuario.Perfil === 'master';
 
-      c.innerHTML = eventos.map(ev => {
+      c.innerHTML = eventosLista.map(ev => {
         if (ev.Eh_Evento_Usuario) {
           const ehAutor = STATE.usuario && String(ev.Autor_ID || '') === String(STATE.usuario.ID || '');
           return `
