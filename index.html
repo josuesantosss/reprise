@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v2.1.15" />
+  <meta name="app-version" content="v3.0.0" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -612,7 +612,7 @@
        [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO, EQUIPES, PALCO, BOAS-VINDAS E A4)
        ======================================================================== */
 
-    /* TELA DE BOAS-VINDAS (ABERTURA APÓS LOGIN COM ZOOM-IN DO LOGO) */
+    /* TELA DE BOAS-VINDAS (ABERTURA COM ZOOM-IN DO LOGO) */
     .welcome-overlay {
       position: fixed;
       inset: 0;
@@ -704,6 +704,48 @@
     @keyframes welcomeFadeUp {
       0% { opacity: 0; transform: translateY(18px); }
       100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* CARDS CLICÁVEIS DO DASHBOARD + DESTAQUE NA AGENDA */
+    .dash-show-card {
+      margin: 0;
+      border-left: 5px solid var(--reprise-logo-ini);
+      background: #FAFCFF;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .dash-show-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(82, 4, 136, 0.14);
+      border-color: var(--reprise-logo-ini);
+    }
+    .dash-show-card:active {
+      transform: translateY(0);
+    }
+    .dash-show-card:focus-visible {
+      outline: 2px solid var(--reprise-logo-ini);
+      outline-offset: 2px;
+    }
+    .dash-show-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .dash-show-link {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--reprise-logo-ini);
+      white-space: nowrap;
+    }
+    .evt-destaque-foco {
+      animation: evtDestaquePulso 2.6s ease;
+    }
+    @keyframes evtDestaquePulso {
+      0% { box-shadow: 0 0 0 0 rgba(139, 12, 164, 0.45); border-color: var(--reprise-logo-ini); }
+      35% { box-shadow: 0 0 0 6px rgba(139, 12, 164, 0.18); border-color: var(--reprise-logo-ini); }
+      100% { box-shadow: var(--sombra); }
     }
 
     .cal-toolbar {
@@ -1456,11 +1498,15 @@
 
     
     /* ========================================================================
-     * [BLOCO 05] AUTENTICAÇÃO, BOAS-VINDAS COM ZOOM DO LOGO E SESSÃO PERSISTENTE
+     * [BLOCO 05] AUTENTICAÇÃO, BOAS-VINDAS EM TODA ABERTURA E SESSÃO PERSISTENTE
      * ======================================================================== */
 
     let _welcomeTimerAuto = null;
     let _welcomeTimerRemove = null;
+    let _welcomeAguardandoApp = false;
+    let _welcomeFecharAoLiberar = false;
+
+    const CHAVE_CACHE_USUARIO_WELCOME = 'banda_usuario_cache';
 
     (function bloquearZoomGestual() {
       document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
@@ -1476,6 +1522,33 @@
         ultimoToque = agora;
       }, { passive: false });
     })();
+
+    function salvarCacheUsuarioLocal_(usuario) {
+      if (!usuario) return;
+      try {
+        localStorage.setItem(CHAVE_CACHE_USUARIO_WELCOME, JSON.stringify({
+          ID: String(usuario.ID || ''),
+          Nome: String(usuario.Nome || ''),
+          Perfil: String(usuario.Perfil || ''),
+          Instrumento: String(usuario.Instrumento || '')
+        }));
+      } catch (e) {}
+    }
+
+    function lerCacheUsuarioLocal_() {
+      try {
+        const raw = localStorage.getItem(CHAVE_CACHE_USUARIO_WELCOME);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && parsed.Nome) ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function limparCacheUsuarioLocal_() {
+      try { localStorage.removeItem(CHAVE_CACHE_USUARIO_WELCOME); } catch (e) {}
+    }
 
     function formatarFuncaoUsuarioBoasVindas(usuario) {
       if (!usuario) return '';
@@ -1496,12 +1569,15 @@
       return base;
     }
 
-    function mostrarBoasVindas(usuario) {
+    function mostrarBoasVindas(usuario, aguardarApp = false) {
       const overlay = document.getElementById('modal-boas-vindas');
       if (!overlay || !usuario) return;
 
       clearTimeout(_welcomeTimerAuto);
       clearTimeout(_welcomeTimerRemove);
+
+      _welcomeAguardandoApp = Boolean(aguardarApp);
+      _welcomeFecharAoLiberar = false;
 
       const nome = String(usuario.Nome || 'Integrante').trim();
       const funcao = formatarFuncaoUsuarioBoasVindas(usuario);
@@ -1512,19 +1588,46 @@
           <img src="${LOGO_BANDA_URL}" alt="${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}" />
         </div>
         <div class="welcome-saudacao">Bem-vindo(a)</div>
-        <div class="welcome-nome">${esc(nome)}</div>
-        <div class="welcome-funcao">${esc(funcao)}</div>
-        <div class="welcome-dica">Toque na tela para entrar agora</div>
+        <div class="welcome-nome" id="welcome-nome-txt">${esc(nome)}</div>
+        <div class="welcome-funcao" id="welcome-funcao-txt">${esc(funcao)}</div>
+        <div class="welcome-dica" id="welcome-dica-txt">Toque na tela para entrar agora</div>
       `;
 
-      _welcomeTimerAuto = setTimeout(fecharBoasVindas, 2800);
+      _welcomeTimerAuto = setTimeout(() => fecharBoasVindas(false), 2800);
     }
 
-    function fecharBoasVindas() {
+    function atualizarBoasVindasUsuario(usuario) {
+      if (!usuario) return;
+      const nomeEl = document.getElementById('welcome-nome-txt');
+      const funcaoEl = document.getElementById('welcome-funcao-txt');
+      if (nomeEl) nomeEl.textContent = String(usuario.Nome || 'Integrante').trim();
+      if (funcaoEl) funcaoEl.textContent = formatarFuncaoUsuarioBoasVindas(usuario);
+    }
+
+    function liberarFechamentoBoasVindas() {
+      _welcomeAguardandoApp = false;
+      if (_welcomeFecharAoLiberar) {
+        fecharBoasVindas(true);
+      }
+    }
+
+    function fecharBoasVindas(forcar = false) {
       const overlay = document.getElementById('modal-boas-vindas');
       if (!overlay || overlay.classList.contains('hidden')) return;
+
+      // Evita piscar a tela de login se validarToken ainda estiver em andamento
+      if (!forcar && _welcomeAguardandoApp) {
+        _welcomeFecharAoLiberar = true;
+        const dicaEl = document.getElementById('welcome-dica-txt');
+        if (dicaEl) dicaEl.textContent = 'Carregando seus dados...';
+        return;
+      }
+
       clearTimeout(_welcomeTimerAuto);
       clearTimeout(_welcomeTimerRemove);
+      _welcomeAguardandoApp = false;
+      _welcomeFecharAoLiberar = false;
+
       overlay.classList.add('welcome-exit');
       _welcomeTimerRemove = setTimeout(() => {
         overlay.classList.add('hidden');
@@ -1556,9 +1659,10 @@
       STATE.config = res.config || {};
       localStorage.setItem('banda_token', res.token);
       sessionStorage.setItem('banda_token', res.token);
+      salvarCacheUsuarioLocal_(res.usuario);
 
       iniciarApp(res.bootstrap);
-      mostrarBoasVindas(res.usuario);
+      mostrarBoasVindas(res.usuario, false);
       if (typeof vincularUsuarioPush === 'function') vincularUsuarioPush(res.usuario);
       if (res.trocaObrigatoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
     });
@@ -1587,6 +1691,8 @@
       STATE.token = '';
       STATE.usuario = null;
       _loaderAtivos = 0;
+      _welcomeAguardandoApp = false;
+      _welcomeFecharAoLiberar = false;
       clearTimeout(_welcomeTimerAuto);
       clearTimeout(_welcomeTimerRemove);
       const welcome = document.getElementById('modal-boas-vindas');
@@ -1599,6 +1705,7 @@
       invalidarCacheFront();
       localStorage.removeItem('banda_token');
       localStorage.removeItem('banda_ultima_acao');
+      limparCacheUsuarioLocal_();
       sessionStorage.removeItem('banda_token');
       if (typeof desvincularUsuarioPush === 'function') desvincularUsuarioPush();
       document.getElementById('app-shell').classList.add('hidden');
@@ -1614,15 +1721,38 @@
         document.getElementById('aviso-url-gas').classList.remove('hidden');
       }
       if (!STATE.token) return;
-      const res = await api('validarToken', {});
+
+      // Exibe a abertura imediatamente ao abrir o app (mesmo já logado) enquanto valida a sessão
+      const cachedUser = lerCacheUsuarioLocal_();
+      if (cachedUser) {
+        mostrarBoasVindas(cachedUser, true);
+      }
+
+      const res = await api('validarToken', {}, Boolean(cachedUser));
       if (res.ok) {
         STATE.usuario = res.usuario;
         STATE.config = res.config || {};
+        salvarCacheUsuarioLocal_(res.usuario);
         iniciarApp(res.bootstrap);
+
+        if (cachedUser) {
+          atualizarBoasVindasUsuario(res.usuario);
+          liberarFechamentoBoasVindas();
+        } else {
+          mostrarBoasVindas(res.usuario, false);
+        }
+
         if (typeof vincularUsuarioPush === 'function') vincularUsuarioPush(res.usuario);
         if (STATE.usuario.SenhaProvisoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
-      } else {
+      } else if (!res.sessaoExpirada) {
         encerrarSessaoLocal();
+      }
+    });
+
+    // Reexibe a abertura se o navegador restaurar o app a partir do cache (bfcache)
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && STATE.token && STATE.usuario) {
+        mostrarBoasVindas(STATE.usuario, false);
       }
     });
 
@@ -2061,7 +2191,7 @@
     }
     
     /* ========================================================================
-     * [BLOCO 08] NAVEGAÇÃO, VISTOS, BOOTSTRAP INSTANTÂNEO E DASHBOARD (2/LINHA)
+     * [BLOCO 08] NAVEGAÇÃO, VISTOS, BOOTSTRAP INSTANTÂNEO E DASHBOARD CLICÁVEL
      * ======================================================================== */
 
     function obterVersaoApp() {
@@ -2418,7 +2548,16 @@
           <h3>Próximos 4 Shows — Programação da Sua Função</h3>
           <div class="grid-dashboard-2">
             ${shows.map(s => `
-              <div class="card" style="margin:0; border-left:5px solid var(--reprise-logo-ini); background:#FAFCFF;">
+              <div
+                class="card dash-show-card"
+                role="button"
+                tabindex="0"
+                data-id="${esc(s.ID_Evento)}"
+                data-data="${esc(s.Data)}"
+                onclick="abrirEventoDoDashboardEl(this)"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEventoDoDashboardEl(this);}"
+                title="Toque para ir direto a este evento na agenda"
+              >
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
                   <span class="badge">${esc(formatarDataBR(s.Data))} • ${esc(s.Status)}</span>
                   <span class="badge badge-ok">${esc(s.Minha_Equipe)}</span>
@@ -2435,15 +2574,61 @@
                   Acústico: <strong>${esc(s.Horario_Show_Acustico || '-')}</strong> |
                   Banda: <strong>${esc(s.Horario_Show_Banda || '-')}</strong>
                 </p>
-                <div class="actions-row">
-                  ${renderBotaoVisto('EVENTO', s.ID_Evento, 'dashboard')}
+                <div class="dash-show-footer">
+                  <div class="actions-row" onclick="event.stopPropagation()">
+                    ${renderBotaoVisto('EVENTO', s.ID_Evento, 'dashboard')}
+                  </div>
+                  <span class="dash-show-link">Ver evento →</span>
                 </div>
-                ${renderResumoVistosMaster('EVENTO', s.ID_Evento)}
+                <div onclick="event.stopPropagation()">
+                  ${renderResumoVistosMaster('EVENTO', s.ID_Evento)}
+                </div>
               </div>
             `).join('')}
           </div>
         </div>
       `;
+    }
+
+    function abrirEventoDoDashboardEl(el) {
+      if (!el) return;
+      abrirEventoDoDashboard(el.dataset.id || '', el.dataset.data || '');
+    }
+
+    async function abrirEventoDoDashboard(idEvento, dataISO) {
+      if (!idEvento) return;
+
+      if (dataISO && /^\d{4}-\d{2}-\d{2}$/.test(dataISO)) {
+        const [y, m, d] = dataISO.split('-').map(Number);
+        STATE.calMesRef = new Date(y, m - 1, 1);
+        STATE.calSemanaRef = new Date(y, m - 1, d);
+      }
+
+      await navegar('agenda');
+
+      let ev = (STATE.eventos || []).find(e => e.ID_Evento === idEvento);
+      if (!ev) {
+        const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+        await carregarEventosCache({}, true);
+        atualizarVisoesAgenda(STATE.eventos, podeEditar);
+        ev = (STATE.eventos || []).find(e => e.ID_Evento === idEvento);
+      }
+
+      if (!ev) {
+        toast('Evento não encontrado na agenda.');
+        return;
+      }
+
+      const cardEl = document.getElementById('agenda-ev-' + idEvento);
+      if (cardEl) {
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        cardEl.classList.remove('evt-destaque-foco');
+        void cardEl.offsetWidth;
+        cardEl.classList.add('evt-destaque-foco');
+        setTimeout(() => cardEl.classList.remove('evt-destaque-foco'), 2800);
+      }
+
+      abrirModalEvento(idEvento);
     }
     
     /* ========================================================================
@@ -3168,7 +3353,7 @@
         if (ev.Eh_Evento_Usuario) {
           const ehAutor = STATE.usuario && String(ev.Autor_ID || '') === String(STATE.usuario.ID || '');
           return `
-            <div class="card" style="background:#FAF5FC; border-left:4px solid var(--reprise-logo-ini);">
+            <div id="agenda-ev-${esc(ev.ID_Evento)}" class="card" style="background:#FAF5FC; border-left:4px solid var(--reprise-logo-ini);">
               <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
                 <div style="min-width:0; flex:1;">
                   <div class="actions-row" style="margin-bottom:4px;">
@@ -3192,7 +3377,7 @@
         }
 
         return `
-          <div class="card" style="background:#F8FAFC;">
+          <div id="agenda-ev-${esc(ev.ID_Evento)}" class="card" style="background:#F8FAFC;">
             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
               <div style="min-width:0; flex:1;">
                 <div class="actions-row" style="margin-bottom:4px;">
