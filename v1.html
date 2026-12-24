@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v2.1.10" />
+  <meta name="app-version" content="v2.1.11" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -1063,7 +1063,7 @@
       }, { passive: false });
     })();
     
-  /* ========================================================================
+    /* ========================================================================
      * [BLOCO 04] CONFIGURAÇÃO DA API, CACHE INSTANTÂNEO E CABEÇALHO A4
      * ======================================================================== */
 
@@ -1095,9 +1095,13 @@
       enviarComunicado: ['comunicados'],
       deletarComunicado: ['comunicados'],
       salvarMesaSomCompleta: ['som_'],
+      uploadCenaMesaSom: ['som_'],
       salvarCanalSom: ['som_'],
       salvarRetornoSom: ['som_'],
       salvarMapaLuz: ['luz_'],
+      salvarCenaMesaLuz: ['luz_'],
+      uploadCenaMesaLuz: ['luz_'],
+      deletarCenaMesaLuz: ['luz_'],
       cadastrarUsuario: ['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos'],
       alternarStatusUsuario: ['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos'],
       salvarConfig: []
@@ -1123,11 +1127,17 @@
       reuniaoRotaAtual: null,
       mesaSomAtual: 'PreSonus StudioLive 32R',
       mesasSomLista: [],
+      mesasSomInfo: [],
+      cenaSomAtual: null,
+      somMesaAnexoPendente: '',
       canaisSom: [],
       retornosSom: [],
       luzItens: [],
       luzSelecionadoId: null,
       luzEventoId: '',
+      cenasLuzLista: [],
+      cenaLuzSelecionadaId: '',
+      luzCenaAnexoPendente: '',
       notificacoes: [],
       gcalAccessToken: sessionStorage.getItem('master_gcal_token') || '',
       gcalTokenExp: Number(sessionStorage.getItem('master_gcal_exp') || 0)
@@ -1174,6 +1184,7 @@
         case 'listarComunicados': return 'comunicados';
         case 'listarMesasSom': return 'som_' + (data.nomeMesa || '__PADRAO__');
         case 'carregarMapaLuz': return 'luz_' + (data.idEvento || '');
+        case 'listarCenasLuz': return 'luz_cenas_' + (data.idEvento || '__TODAS__');
         default: return '';
       }
     }
@@ -4548,38 +4559,97 @@
     }
 
     /* ========================================================================
-     * [BLOCO 17] MAPA DE SOM (DROPDOWN DE MESAS SALVAS + IMPRESSÃO A4)
+     * [BLOCO 17] MAPA DE SOM (MESAS + UPLOAD DE CENA AGORA OU POSTERIORMENTE)
      * ======================================================================== */
 
-    async function renderMapaSom(nomeMesaSelecionada) {
-      const res = await api('listarMesasSom', { nomeMesa: nomeMesaSelecionada || '' });
+    async function renderMapaSom(nomeMesaSelecionada, forcarBusca = false) {
+      const res = await api('listarMesasSom', { nomeMesa: nomeMesaSelecionada || '' }, false, forcarBusca);
       if (!res.ok) return toast(res.erro);
 
       STATE.mesasSomLista = res.mesas || ['PreSonus StudioLive 32R'];
+      STATE.mesasSomInfo = res.mesasInfo || [];
       STATE.mesaSomAtual = res.mesaAtual || 'PreSonus StudioLive 32R';
+      STATE.cenaSomAtual = res.cenaAtual || null;
       STATE.canaisSom = res.canais || [];
       STATE.retornosSom = res.retornos || [];
 
       const somenteLeitura = STATE.usuario.Perfil === 'roadie';
+      const cenaAtual = STATE.cenaSomAtual || {};
+      const temCenaAtual = Boolean(cenaAtual.Cena_URL);
 
       document.getElementById('main-content').innerHTML = `
         <div class="card no-print">
           <h3>Configuração da Mesa de Som ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
           <div class="grid-3" style="align-items:end;">
             <div class="form-group">
-              <label>Carregar Mesa de Som Salva</label>
+              <label for="som-select-mesa">Carregar Mesa de Som Salva</label>
               <select id="som-select-mesa" onchange="renderMapaSom(this.value)">
-                ${STATE.mesasSomLista.map(m => `<option value="${esc(m)}" ${m === STATE.mesaSomAtual ? 'selected' : ''}>${esc(m)}</option>`).join('')}
+                ${STATE.mesasSomLista.map(m => {
+                  const info = STATE.mesasSomInfo.find(x => x.Nome_Mesa === m);
+                  const marcador = info && info.Cena_URL ? ' ✓' : '';
+                  return `<option value="${esc(m)}" ${m === STATE.mesaSomAtual ? 'selected' : ''}>${esc(m)}${marcador}</option>`;
+                }).join('')}
               </select>
             </div>
             <div class="form-group">
-              <label>Nome da Mesa Utilizada (salvar ou criar nova)</label>
+              <label for="som-nome-mesa">Nome da Mesa (salvar ou criar nova)</label>
               <input id="som-nome-mesa" value="${esc(STATE.mesaSomAtual)}" placeholder="Ex.: PreSonus StudioLive 32R / Behringer X32" ${somenteLeitura ? 'disabled' : ''} />
             </div>
-            <div class="form-group actions-row">
-              ${somenteLeitura ? '' : `<button class="btn btn-success" onclick="salvarMesaCompletaUI()">💾 Salvar Mesa</button>`}
-              <button class="btn btn-accent" onclick="imprimirMapaSomA4()">🖨️ Imprimir A4</button>
+            ${somenteLeitura ? '' : `
+            <div class="form-group">
+              <label for="som-cena-input">Arquivo da Cena (opcional ao salvar)</label>
+              <input type="file" id="som-cena-input" />
+            </div>`}
+          </div>
+
+          <div class="actions-row" style="margin-top:4px;">
+            ${somenteLeitura ? '' : `<button type="button" class="btn btn-success" onclick="salvarMesaCompletaUI()">💾 Salvar Mesa${somenteLeitura ? '' : ' / Cena'}</button>`}
+            <button type="button" class="btn btn-accent" onclick="imprimirMapaSomA4()">🖨️ Imprimir A4</button>
+          </div>
+
+          <div class="alert alert-info" style="margin-top:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>🎛️ Cena da Mesa "${esc(STATE.mesaSomAtual)}":</strong>
+              ${temCenaAtual
+                ? `${esc(cenaAtual.Cena_Nome || 'Arquivo salvo')} ${cenaAtual.Cena_Data ? `(${esc(cenaAtual.Cena_Data)})` : ''}`
+                : 'Nenhuma cena enviada ainda para esta mesa.'}
             </div>
+            <div class="actions-row">
+              ${temCenaAtual ? `<a href="${esc(cenaAtual.Cena_URL)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📥 Abrir / Baixar Cena</a>` : ''}
+              ${somenteLeitura ? '' : `<button type="button" class="btn btn-outline btn-sm" data-mesa="${esc(STATE.mesaSomAtual)}" onclick="abrirSeletorCenaSomEl(this)">⬆️ ${temCenaAtual ? 'Trocar Cena' : 'Subir Cena Agora'}</button>`}
+            </div>
+          </div>
+        </div>
+
+        <div class="card no-print">
+          <h3>Mesas de Som Cadastradas e Cenas (${STATE.mesasSomInfo.length})</h3>
+          <input type="file" id="som-cena-avulsa-input" class="hidden" onchange="processarUploadCenaSomAvulsa(this)" />
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Mesa de Som</th><th>Cena Salva</th><th>Enviada em</th><th>Ações</th></tr>
+              </thead>
+              <tbody>
+                ${STATE.mesasSomInfo.map(m => `
+                  <tr>
+                    <td><strong>${esc(m.Nome_Mesa)}</strong></td>
+                    <td>
+                      ${m.Cena_URL
+                        ? `<span class="badge badge-ok">${esc(m.Cena_Nome || 'Cena anexada')}</span>`
+                        : '<span class="badge badge-lock">Sem cena</span>'}
+                    </td>
+                    <td><small>${esc(m.Cena_Data || '-')}</small></td>
+                    <td>
+                      <div class="actions-row">
+                        <button type="button" class="btn btn-outline btn-sm" data-mesa="${esc(m.Nome_Mesa)}" onclick="renderMapaSom(this.dataset.mesa)">Abrir Mesa</button>
+                        ${m.Cena_URL ? `<a href="${esc(m.Cena_URL)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📥 Baixar</a>` : ''}
+                        ${somenteLeitura ? '' : `<button type="button" class="btn btn-success btn-sm" data-mesa="${esc(m.Nome_Mesa)}" onclick="abrirSeletorCenaSomEl(this)">⬆️ ${m.Cena_URL ? 'Trocar' : 'Subir'} Cena</button>`}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="4">Nenhuma mesa cadastrada.</td></tr>'}
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -4649,9 +4719,58 @@
 
     async function salvarMesaCompletaUI() {
       const dados = coletarMesaSomDOM();
+      const inp = document.getElementById('som-cena-input');
+      const file = inp && inp.files ? inp.files[0] : null;
+      if (file) {
+        if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado para arquivo de cena: até 15 MB.');
+        try {
+          dados.cenaBase64 = await lerArquivoBase64_(file);
+          dados.cenaNome = file.name;
+          dados.cenaMimeType = file.type || 'application/octet-stream';
+        } catch (err) {
+          return toast(err.message);
+        }
+      }
+
       const res = await api('salvarMesaSomCompleta', dados);
-      if (res.ok) { toast(res.mensagem); renderMapaSom(dados.nomeMesa); }
-      else toast(res.erro);
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['som_']);
+        await renderMapaSom(dados.nomeMesa, true);
+      } else toast(res.erro);
+    }
+
+    function abrirSeletorCenaSomEl(el) {
+      STATE.somMesaAnexoPendente = String(el.dataset.mesa || '').trim();
+      const inp = document.getElementById('som-cena-avulsa-input');
+      if (!inp || !STATE.somMesaAnexoPendente) return;
+      inp.value = '';
+      inp.click();
+    }
+
+    async function processarUploadCenaSomAvulsa(inp) {
+      const file = inp && inp.files ? inp.files[0] : null;
+      const nomeMesa = STATE.somMesaAnexoPendente;
+      STATE.somMesaAnexoPendente = '';
+      if (!file || !nomeMesa) return;
+      if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado para arquivo de cena: até 15 MB.');
+
+      try {
+        const cenaBase64 = await lerArquivoBase64_(file);
+        const res = await api('uploadCenaMesaSom', {
+          nomeMesa,
+          cenaBase64,
+          cenaNome: file.name,
+          cenaMimeType: file.type || 'application/octet-stream'
+        });
+        if (res.ok) {
+          toast(res.mensagem);
+          invalidarCacheFront(['som_']);
+          await renderMapaSom(STATE.mesaSomAtual, true);
+        } else toast(res.erro);
+      } catch (err) {
+        toast(err.message);
+      }
     }
 
     async function salvarCanalUI(canal, idx) {
@@ -4678,6 +4797,7 @@
 
     function imprimirMapaSomA4() {
       const { nomeMesa, canais, retornos } = coletarMesaSomDOM();
+      const cenaNome = STATE.cenaSomAtual && STATE.cenaSomAtual.Cena_Nome ? STATE.cenaSomAtual.Cena_Nome : '';
       const montarTabela = (lista) => `
         <table class="a4-print-table">
           <thead><tr><th>Canal</th><th>Instrumento</th><th>Cabo</th><th>Obs</th></tr></thead>
@@ -4691,7 +4811,10 @@
         <div style="border-bottom:2px solid #1F3864; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:flex-end;">
           <div>
             <h2 style="margin:0; color:#1F3864;">MAPA DE SOM — INPUT LIST & RETORNOS</h2>
-            <p style="margin:2px 0 0; font-size:11pt;"><strong>Mesa Utilizada:</strong> ${esc(nomeMesa)}</p>
+            <p style="margin:2px 0 0; font-size:11pt;">
+              <strong>Mesa Utilizada:</strong> ${esc(nomeMesa)}
+              ${cenaNome ? ` &nbsp;|&nbsp; <strong>Cena:</strong> ${esc(cenaNome)}` : ''}
+            </p>
           </div>
           <div style="text-align:right; font-size:9.5pt;">
             <strong>${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}</strong><br/>
@@ -4719,17 +4842,115 @@
     }
 
     /* ========================================================================
-     * [BLOCO 18] MAPA DE ILUMINAÇÃO (PAINEL PAISAGEM GRANDE + IMPRESSÃO A4)
+     * [BLOCO 18] MAPA DE ILUMINAÇÃO (PALCO + MESAS/CENAS DE LUZ)
      * ======================================================================== */
 
-    async function renderMapaLuz() {
-      const eventos = await carregarEventosCache();
+    function rotuloEventoLuz(idEvento) {
+      if (!idEvento || idEvento === 'GERAL') return 'Geral da Banda';
+      const ev = (STATE.eventos || []).find(e => e.ID_Evento === idEvento);
+      return ev ? `${formatarDataBR(ev.Data)} — ${ev.Local} (${ev.Cidade})` : idEvento;
+    }
+
+    async function renderMapaLuz(forcarBusca = false) {
+      const [eventos, cRes] = await Promise.all([
+        carregarEventosCache(),
+        api('listarCenasLuz', {}, false, forcarBusca)
+      ]);
       const somenteLeitura = STATE.usuario.Perfil === 'roadie';
-      STATE.luzItens = [];
-      STATE.luzSelecionadoId = null;
-      STATE.luzEventoId = '';
+      STATE.cenasLuzLista = (cRes && cRes.ok) ? (cRes.cenas || []) : [];
+
+      if (!forcarBusca) {
+        STATE.luzItens = [];
+        STATE.luzSelecionadoId = null;
+        STATE.luzEventoId = '';
+        STATE.cenaLuzSelecionadaId = STATE.cenasLuzLista.length ? STATE.cenasLuzLista[0].ID_Cena : '';
+      } else if (STATE.cenaLuzSelecionadaId && !STATE.cenasLuzLista.some(c => c.ID_Cena === STATE.cenaLuzSelecionadaId)) {
+        STATE.cenaLuzSelecionadaId = STATE.cenasLuzLista.length ? STATE.cenasLuzLista[0].ID_Cena : '';
+      }
+
+      const cenaSel = STATE.cenasLuzLista.find(c => c.ID_Cena === STATE.cenaLuzSelecionadaId) || null;
+      const temCenaSel = Boolean(cenaSel && cenaSel.Cena_URL);
 
       document.getElementById('main-content').innerHTML = `
+        <!-- CADASTRO DE MESA DE LUZ + UPLOAD DE CENA AGORA OU POSTERIORMENTE -->
+        <div class="card no-print">
+          <h3>🎛️ Mesas de Luz e Cenas ${somenteLeitura ? '<span class="badge">Somente Leitura</span>' : ''}</h3>
+          <input type="file" id="luz-cena-avulsa-input" class="hidden" onchange="processarUploadCenaLuzAvulsa(this)" />
+
+          ${somenteLeitura ? '' : `
+          <div class="grid-4" style="align-items:end;">
+            <div class="form-group">
+              <label for="luz-select-mesa">Carregar Mesa Salva</label>
+              <select id="luz-select-mesa" onchange="selecionarMesaLuzUI(this.value)">
+                <option value="">-- Nova mesa de luz --</option>
+                ${STATE.cenasLuzLista.map(c => `<option value="${esc(c.ID_Cena)}" ${c.ID_Cena === STATE.cenaLuzSelecionadaId ? 'selected' : ''}>${esc(c.Nome_Mesa)}${c.Cena_URL ? ' ✓' : ''}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="luz-nome-mesa">Nome da Mesa de Luz (salvar ou criar nova)</label>
+              <input id="luz-nome-mesa" value="${esc(cenaSel ? cenaSel.Nome_Mesa : '')}" placeholder="Ex.: grandMA3, Avolites, MagicQ..." />
+            </div>
+            <div class="form-group">
+              <label for="luz-cena-ev">Evento Vinculado à Cena</label>
+              <select id="luz-cena-ev">
+                <option value="GERAL" ${!cenaSel || cenaSel.ID_Evento === 'GERAL' ? 'selected' : ''}>Geral da Banda</option>
+                ${eventos.map(e => `<option value="${esc(e.ID_Evento)}" ${cenaSel && cenaSel.ID_Evento === e.ID_Evento ? 'selected' : ''}>${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="luz-cena-input">Arquivo da Cena (opcional ao salvar)</label>
+              <input type="file" id="luz-cena-input" />
+            </div>
+          </div>
+          <div class="actions-row" style="margin-bottom:12px;">
+            <button type="button" class="btn btn-success" onclick="salvarCenaMesaLuzUI()">💾 Salvar Mesa de Luz / Cena</button>
+          </div>`}
+
+          ${cenaSel ? `
+          <div class="alert alert-info" style="margin-top:0; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>💡 Cena da Mesa "${esc(cenaSel.Nome_Mesa)}" (${esc(rotuloEventoLuz(cenaSel.ID_Evento))}):</strong>
+              ${temCenaSel
+                ? `${esc(cenaSel.Cena_Nome || 'Arquivo salvo')} ${cenaSel.Cena_Data ? `(${esc(cenaSel.Cena_Data)})` : ''}`
+                : 'Nenhuma cena enviada ainda para esta mesa.'}
+            </div>
+            <div class="actions-row">
+              ${temCenaSel ? `<a href="${esc(cenaSel.Cena_URL)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📥 Abrir / Baixar Cena</a>` : ''}
+              ${somenteLeitura ? '' : `<button type="button" class="btn btn-outline btn-sm" data-id="${esc(cenaSel.ID_Cena)}" onclick="abrirSeletorCenaLuzEl(this)">⬆️ ${temCenaSel ? 'Trocar Cena' : 'Subir Cena Agora'}</button>`}
+            </div>
+          </div>` : ''}
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Mesa de Luz</th><th>Evento</th><th>Cena Salva</th><th>Enviada em</th><th>Ações</th></tr>
+              </thead>
+              <tbody>
+                ${STATE.cenasLuzLista.map(c => `
+                  <tr>
+                    <td><strong>${esc(c.Nome_Mesa)}</strong></td>
+                    <td><small>${esc(rotuloEventoLuz(c.ID_Evento))}</small></td>
+                    <td>
+                      ${c.Cena_URL
+                        ? `<span class="badge badge-ok">${esc(c.Cena_Nome || 'Cena anexada')}</span>`
+                        : '<span class="badge badge-lock">Sem cena</span>'}
+                    </td>
+                    <td><small>${esc(c.Cena_Data || '-')}${c.Autor ? `<br/>${esc(c.Autor)}` : ''}</small></td>
+                    <td>
+                      <div class="actions-row">
+                        <button type="button" class="btn btn-outline btn-sm" data-id="${esc(c.ID_Cena)}" onclick="selecionarMesaLuzUI(this.dataset.id)">Selecionar</button>
+                        ${c.Cena_URL ? `<a href="${esc(c.Cena_URL)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📥 Baixar</a>` : ''}
+                        ${somenteLeitura ? '' : `<button type="button" class="btn btn-success btn-sm" data-id="${esc(c.ID_Cena)}" onclick="abrirSeletorCenaLuzEl(this)">⬆️ ${c.Cena_URL ? 'Trocar' : 'Subir'} Cena</button>`}
+                        ${somenteLeitura ? '' : `<button type="button" class="btn btn-danger btn-sm" data-id="${esc(c.ID_Cena)}" onclick="excluirCenaLuzUI(this.dataset.id)">Excluir</button>`}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('') || '<tr><td colspan="5">Nenhuma mesa de luz cadastrada ainda.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
         <div class="card luz-print-page">
           <div class="print-only" id="luz-print-header" style="border-bottom:2px solid #1F3864; padding-bottom:6px; margin-bottom:10px;"></div>
 
@@ -4740,7 +4961,7 @@
                 <label>Evento</label>
                 <select id="luz-evento" onchange="carregarLuzEvento(this.value)">
                   <option value="">-- Selecione o evento --</option>
-                  ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
+                  ${eventos.map(e => `<option value="${esc(e.ID_Evento)}" ${e.ID_Evento === STATE.luzEventoId ? 'selected' : ''}>${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
                 </select>
               </div>
               <div class="actions-row" style="align-items:flex-end;">
@@ -4749,7 +4970,7 @@
                   <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Moving')">+ Moving</button>
                   <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Espelho')">+ Esfera</button>
                   <button class="btn btn-outline btn-sm" onclick="adicionarLuz('Painel')">+ Painel LED</button>
-                  <button class="btn btn-success btn-sm" onclick="salvarLuzUI()">💾 Salvar</button>
+                  <button class="btn btn-success btn-sm" onclick="salvarLuzUI()">💾 Salvar Mapa</button>
                 `}
                 <button class="btn btn-accent btn-sm" onclick="imprimirMapaLuzA4()">🖨️ Imprimir A4 (Paisagem)</button>
               </div>
@@ -4776,11 +4997,110 @@
           </div>
         </div>
       `;
+
+      redesenharPalcoLuz();
+    }
+
+    function selecionarMesaLuzUI(idCena) {
+      STATE.cenaLuzSelecionadaId = String(idCena || '').trim();
+      const sel = STATE.cenasLuzLista.find(c => c.ID_Cena === STATE.cenaLuzSelecionadaId) || null;
+      const inpNome = document.getElementById('luz-nome-mesa');
+      const selEv = document.getElementById('luz-cena-ev');
+      const selMesa = document.getElementById('luz-select-mesa');
+      if (selMesa) selMesa.value = STATE.cenaLuzSelecionadaId;
+      if (inpNome) inpNome.value = sel ? sel.Nome_Mesa : '';
+      if (selEv) selEv.value = sel ? (sel.ID_Evento || 'GERAL') : (STATE.luzEventoId || 'GERAL');
+      if (sel && sel.ID_Evento && sel.ID_Evento !== 'GERAL' && sel.ID_Evento !== STATE.luzEventoId) {
+        const dropEv = document.getElementById('luz-evento');
+        if (dropEv) dropEv.value = sel.ID_Evento;
+        carregarLuzEvento(sel.ID_Evento);
+      } else {
+        renderMapaLuz(false);
+      }
+    }
+
+    async function salvarCenaMesaLuzUI() {
+      const nomeMesa = document.getElementById('luz-nome-mesa')?.value.trim() || '';
+      const idEvento = document.getElementById('luz-cena-ev')?.value || 'GERAL';
+      if (!nomeMesa) return toast('Informe o nome da mesa de luz.');
+
+      const selAtual = STATE.cenasLuzLista.find(c => c.ID_Cena === STATE.cenaLuzSelecionadaId);
+      const idCena = (selAtual && selAtual.Nome_Mesa.toLowerCase() === nomeMesa.toLowerCase() && selAtual.ID_Evento === idEvento)
+        ? selAtual.ID_Cena
+        : '';
+
+      const payload = { idCena, nomeMesa, idEvento };
+      const inp = document.getElementById('luz-cena-input');
+      const file = inp && inp.files ? inp.files[0] : null;
+      if (file) {
+        if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado para arquivo de cena: até 15 MB.');
+        try {
+          payload.cenaBase64 = await lerArquivoBase64_(file);
+          payload.cenaNome = file.name;
+          payload.cenaMimeType = file.type || 'application/octet-stream';
+        } catch (err) {
+          return toast(err.message);
+        }
+      }
+
+      const res = await api('salvarCenaMesaLuz', payload);
+      if (res.ok) {
+        toast(res.mensagem);
+        STATE.cenaLuzSelecionadaId = res.idCena || '';
+        invalidarCacheFront(['luz_']);
+        await renderMapaLuz(true);
+      } else toast(res.erro);
+    }
+
+    function abrirSeletorCenaLuzEl(el) {
+      STATE.luzCenaAnexoPendente = String(el.dataset.id || '').trim();
+      const inp = document.getElementById('luz-cena-avulsa-input');
+      if (!inp || !STATE.luzCenaAnexoPendente) return;
+      inp.value = '';
+      inp.click();
+    }
+
+    async function processarUploadCenaLuzAvulsa(inp) {
+      const file = inp && inp.files ? inp.files[0] : null;
+      const idCena = STATE.luzCenaAnexoPendente;
+      STATE.luzCenaAnexoPendente = '';
+      if (!file || !idCena) return;
+      if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado para arquivo de cena: até 15 MB.');
+
+      try {
+        const cenaBase64 = await lerArquivoBase64_(file);
+        const res = await api('uploadCenaMesaLuz', {
+          idCena,
+          cenaBase64,
+          cenaNome: file.name,
+          cenaMimeType: file.type || 'application/octet-stream'
+        });
+        if (res.ok) {
+          toast(res.mensagem);
+          invalidarCacheFront(['luz_']);
+          await renderMapaLuz(true);
+        } else toast(res.erro);
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function excluirCenaLuzUI(idCena) {
+      if (!confirm('Confirma a exclusão desta mesa de luz?')) return;
+      const res = await api('deletarCenaMesaLuz', { idCena });
+      if (res.ok) {
+        toast(res.mensagem);
+        if (STATE.cenaLuzSelecionadaId === idCena) STATE.cenaLuzSelecionadaId = '';
+        invalidarCacheFront(['luz_']);
+        await renderMapaLuz(true);
+      } else toast(res.erro);
     }
 
     async function carregarLuzEvento(idEvento) {
       STATE.luzEventoId = idEvento;
       STATE.luzSelecionadoId = null;
+      const selEvCena = document.getElementById('luz-cena-ev');
+      if (selEvCena && !STATE.cenaLuzSelecionadaId) selEvCena.value = idEvento || 'GERAL';
       if (!idEvento) { STATE.luzItens = []; redesenharPalcoLuz(); return; }
       const res = await api('carregarMapaLuz', { idEvento });
       STATE.luzItens = res.ok ? (res.itens || []) : [];
@@ -4883,6 +5203,7 @@
     function imprimirMapaLuzA4() {
       if (!STATE.luzEventoId) return toast('Selecione um evento para imprimir o mapa de iluminação.');
       const ev = STATE.eventos.find(e => e.ID_Evento === STATE.luzEventoId);
+      const cenaSel = STATE.cenasLuzLista.find(c => c.ID_Cena === STATE.cenaLuzSelecionadaId);
       const hdr = document.getElementById('luz-print-header');
       hdr.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:flex-end;">
@@ -4891,6 +5212,7 @@
             <p style="margin:2px 0 0; font-size:10pt;">
               <strong>Evento:</strong> ${ev ? `${formatarDataBR(ev.Data)} — ${esc(ev.Local)} (${esc(ev.Cidade)})` : esc(STATE.luzEventoId)}
               &nbsp;|&nbsp; <strong>Equipamentos:</strong> ${STATE.luzItens.length} (STR=Strobe, MOV=Moving, ESP=Esfera, LED=Painel)
+              ${cenaSel ? `&nbsp;|&nbsp; <strong>Mesa:</strong> ${esc(cenaSel.Nome_Mesa)}${cenaSel.Cena_Nome ? ` (${esc(cenaSel.Cena_Nome)})` : ''}` : ''}
             </p>
           </div>
           <div style="text-align:right; font-size:9pt;">
