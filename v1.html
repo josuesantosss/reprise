@@ -11,10 +11,12 @@
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 
   <!-- PWA Manifest & iOS Web App -->
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#1F3864" />
+  <meta name="theme-color" content="#520488" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Banda Reprise" />
@@ -1904,7 +1906,7 @@
     }
     
     /* ========================================================================
-     * [BLOCO 09] AGENDA DE SHOWS — FILTROS, PARTICIPANTES DO EVENTO E CADASTRO
+     * [BLOCO 09] AGENDA — PARTICIPANTES, SUGESTÕES (SÓ MASTER VÊ) E FILTROS
      * ======================================================================== */
 
     function renderizarCheckboxesParticipantesEvento(selecionados = []) {
@@ -1944,20 +1946,61 @@
         .filter(Boolean);
     }
 
+    function renderCardSugestoesMaster() {
+      const lista = Array.isArray(STATE.eventosSugeridos) ? STATE.eventosSugeridos : [];
+      const badgeStatus = st => {
+        if (st === 'Aprovado') return 'badge-ok';
+        if (st === 'Arquivado') return 'badge-off';
+        return 'badge-lock';
+      };
+
+      return `
+        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
+          <h3>🔒 Eventos Enviados pelos Usuários (Exclusivo Produtor Master) — ${lista.length}</h3>
+          <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+            Somente o Produtor Master visualiza os eventos enviados pelos músicos/equipe.
+          </p>
+          ${lista.length ? lista.map(s => `
+            <div class="card" style="background:#FAFCFF; margin-bottom:10px; border:1px solid var(--cor-borda);">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+                <div style="min-width:0; flex:1;">
+                  <div class="actions-row" style="margin-bottom:6px;">
+                    <span class="badge">${formatarDataBR(s.Data)}</span>
+                    <span class="badge ${badgeStatus(s.Status)}">${esc(s.Status)}</span>
+                  </div>
+                  <h4 style="color:var(--cor-primaria);">${esc(s.Local)} — ${esc(s.Cidade)}</h4>
+                  <p><small>Enviado por <strong>${esc(s.Autor_Nome)}</strong> em ${esc(s.Criado_Em)}</small></p>
+                  <p><small>Endereço: ${esc(s.Endereco || '-')} ${s.CEP ? '(CEP: ' + esc(s.CEP) + ')' : ''} | Início: ${esc(s.Horario_Inicio || '-')}</small></p>
+                  ${s.Observacoes ? `<p style="margin-top:4px;"><small><strong>Obs:</strong> ${esc(s.Observacoes)}</small></p>` : ''}
+                </div>
+                <div class="actions-row">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="preencherCadastroComSugestao('${esc(s.ID_Sugestao)}')">Usar no Cadastro</button>
+                  <button type="button" class="btn btn-success btn-sm" onclick="alterarStatusSugestaoUI('${esc(s.ID_Sugestao)}', 'Aprovado')">Aprovar</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="alterarStatusSugestaoUI('${esc(s.ID_Sugestao)}', 'Arquivado')">Arquivar</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(s.ID_Sugestao)}')">Excluir</button>
+                </div>
+              </div>
+            </div>
+          `).join('') : '<p style="color:#64748B;">Nenhum evento enviado pelos usuários até o momento.</p>'}
+        </div>
+      `;
+    }
+
     async function renderAgenda() {
       STATE.editandoEventoId = '';
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
       const isMaster = STATE.usuario.Perfil === 'master';
 
-      const tarefas = [carregarEventosCache()];
-      if (podeEditar && (!STATE.usuarios || !STATE.usuarios.length)) {
-        tarefas.push(api('listarUsuariosAtivos', {}, true));
-      }
-      const resultados = await Promise.all(tarefas);
-      const eventos = resultados[0] || [];
-      if (podeEditar && resultados[1] && resultados[1].ok) {
-        STATE.usuarios = resultados[1].usuarios || [];
-      }
+      const [eventos, uRes, sRes, vRes] = await Promise.all([
+        carregarEventosCache(),
+        podeEditar && (!STATE.usuarios || !STATE.usuarios.length) ? api('listarUsuariosAtivos', {}, true) : null,
+        isMaster ? api('listarEventosSugeridos', {}, true) : null,
+        api('listarVistos', {}, true)
+      ]);
+
+      if (uRes && uRes.ok) STATE.usuarios = uRes.usuarios || [];
+      if (sRes && sRes.ok) STATE.eventosSugeridos = sRes.sugestoes || [];
+      if (vRes && vRes.ok) STATE.vistos = vRes.vistos || [];
 
       document.getElementById('main-content').innerHTML = `
         <div class="card">
@@ -1968,7 +2011,7 @@
 
           ${!podeEditar ? `
             <div class="alert alert-info" style="margin-top:0; margin-bottom:12px;">
-              ✅ Exibindo somente shows <strong>confirmados</strong> em que você foi selecionado.
+              ✅ Exibindo somente shows <strong>confirmados</strong> em que você foi selecionado. Clique em <strong>Marcar como Visto</strong> para confirmar leitura ao Produtor Master.
             </div>
           ` : ''}
 
@@ -2031,9 +2074,29 @@
               <div id="ev-participantes-grid" class="evt-part-grid"></div>
             </div>
           </form>
-        </div>` : ''}
+        </div>` : `
+        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
+          <h3>➕ Adicionar Novo Evento (Envio Privado ao Produtor Master)</h3>
+          <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+            Os dados enviados aqui ficam visíveis <strong>apenas para o Produtor Master</strong>, que receberá a notificação para análise.
+          </p>
+          <form id="form-sugestao-evento" class="grid-4">
+            <div class="form-group"><label>Data *</label><input type="date" id="sug-data" required /></div>
+            <div class="form-group"><label>Cidade *</label><input type="text" id="sug-cidade" required placeholder="Ex.: Bebedouro" /></div>
+            <div class="form-group"><label>Local *</label><input type="text" id="sug-local" required placeholder="Nome do espaço / festa" /></div>
+            <div class="form-group"><label>Horário de Início</label><input type="time" id="sug-h-ini" /></div>
+            <div class="form-group"><label>CEP</label><input type="text" id="sug-cep" placeholder="00000-000" /></div>
+            <div class="form-group"><label>Endereço</label><input type="text" id="sug-end" placeholder="Rua / Av." /></div>
+            <div class="form-group"><label>Observações</label><input type="text" id="sug-obs" placeholder="Contato, detalhes do evento..." /></div>
+            <div class="form-group" style="display:flex; align-items:flex-end;">
+              <button type="submit" class="btn btn-primary btn-block">📨 Enviar ao Master</button>
+            </div>
+          </form>
+        </div>`}
 
-        <!-- CALENDÁRIO MENSAL (DESKTOP) + AGENDA SEMANAL (TELAS MENORES) -->
+        ${isMaster ? renderCardSugestoesMaster() : ''}
+
+        <!-- CALENDÁRIO MENSAL (DESKTOP) + AGENDA SEMANAL (MOBILE) -->
         <div class="card">
           <div class="cal-desktop-wrap">
             <div class="cal-toolbar">
@@ -2103,9 +2166,69 @@
             verificarNotificacoes(true);
           } else toast(res.erro);
         });
+      } else {
+        const formSug = document.getElementById('form-sugestao-evento');
+        if (formSug) {
+          formSug.addEventListener('submit', async e => {
+            e.preventDefault();
+            const res = await api('sugerirEvento', {
+              Data: document.getElementById('sug-data').value,
+              Cidade: document.getElementById('sug-cidade').value.trim(),
+              Local: document.getElementById('sug-local').value.trim(),
+              Horario_Inicio: document.getElementById('sug-h-ini').value,
+              CEP: document.getElementById('sug-cep').value.trim(),
+              Endereco: document.getElementById('sug-end').value.trim(),
+              Observacoes: document.getElementById('sug-obs').value.trim()
+            });
+            if (res.ok) {
+              toast(res.mensagem);
+              formSug.reset();
+            } else toast(res.erro);
+          });
+        }
       }
 
       atualizarVisoesAgenda(eventos, podeEditar);
+    }
+
+    function preencherCadastroComSugestao(idSugestao) {
+      const s = (STATE.eventosSugeridos || []).find(item => item.ID_Sugestao === idSugestao);
+      if (!s) return;
+      STATE.editandoEventoId = '';
+      document.getElementById('titulo-form-evento').textContent = 'Novo Show (Baseado em envio de ' + s.Autor_Nome + ')';
+      document.getElementById('ev-data').value = s.Data || '';
+      document.getElementById('ev-cidade').value = s.Cidade || '';
+      document.getElementById('ev-local').value = s.Local || '';
+      document.getElementById('ev-cep').value = s.CEP || '';
+      document.getElementById('ev-end').value = s.Endereco || '';
+      document.getElementById('ev-h-ini').value = s.Horario_Inicio || '';
+      document.getElementById('ev-obs').value = s.Observacoes || '';
+      document.getElementById('btn-salvar-ev').textContent = '+ Salvar Show';
+      document.getElementById('btn-cancelar-edicao').classList.add('hidden');
+      renderizarCheckboxesParticipantesEvento([]);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      toast('Dados copiados! Selecione os participantes e clique em "+ Salvar Show".');
+    }
+
+    async function alterarStatusSugestaoUI(idSugestao, status) {
+      const res = await api('atualizarStatusSugestao', { idSugestao, status });
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['eventosSugeridos']);
+        await renderAgenda();
+        atualizarNotificacoesComCache();
+      } else toast(res.erro);
+    }
+
+    async function excluirSugestaoUI(idSugestao) {
+      if (!confirm('Deseja excluir esta solicitação de evento?')) return;
+      const res = await api('deletarSugestaoEvento', { idSugestao });
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['eventosSugeridos']);
+        await renderAgenda();
+        atualizarNotificacoesComCache();
+      } else toast(res.erro);
     }
 
     async function aplicarFiltrosAgenda() {
@@ -2126,7 +2249,7 @@
     }
     
     /* ========================================================================
-     * [BLOCO 10] AGENDA — CALENDÁRIO MENSAL (DESKTOP), SEMANAL (MOBILE) E MODAL
+     * [BLOCO 10] AGENDA — CALENDÁRIOS, MODAL E LISTA (COM VISTO DO EVENTO)
      * ======================================================================== */
 
     function atualizarVisoesAgenda(eventos, podeEditar) {
@@ -2232,11 +2355,12 @@
             </div>
             ${evsDia.length
               ? evsDia.map(ev => `
-                  <div style="padding:8px; background:#F8FAFC; border-radius:6px; margin-bottom:6px; border-left:3px solid var(--cor-primaria);" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">
+                  <div style="padding:8px; background:#F8FAFC; border-radius:6px; margin-bottom:6px; border-left:3px solid var(--reprise-logo-ini); cursor:pointer;" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">
                     <strong>${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
-                    ${ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe)}</span>` : ''}
+                    ${ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : ''}
+                    ${jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
                     <div style="font-size:0.83rem; color:#475569;">
-                      ${ev.Participo ? `Saída: ${esc(ev.Minha_Saida)} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}
+                      ${ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}
                     </div>
                   </div>
                 `).join('')
@@ -2255,7 +2379,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <div class="actions-row">
             <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
-            ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe)}</span>` : ''}
+            ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : ''}
           </div>
           <button class="btn-icon" onclick="fecharModalEvento()">✕</button>
         </div>
@@ -2263,8 +2387,8 @@
         <p style="margin-bottom:8px;">📍 <strong>${esc(ev.Cidade)}</strong> ${ev.Endereco ? '— ' + esc(ev.Endereco) : ''} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</p>
         ${ev.Participo ? `
           <div class="alert alert-info" style="margin:8px 0 10px;">
-            <strong>Sua Escala (${esc(ev.Minha_Equipe)}):</strong><br/>
-            Saída: <strong>${esc(ev.Minha_Saida)}</strong> | Montagem: <strong>${esc(ev.Minha_Montagem_Inicio)} às ${esc(ev.Minha_Montagem_Fim)}</strong>
+            <strong>Sua Escala (${esc(ev.Minha_Equipe || 'Escalado no evento')}):</strong><br/>
+            Saída: <strong>${esc(ev.Minha_Saida || '-')}</strong> | Montagem: <strong>${esc(ev.Minha_Montagem_Inicio || '-')} às ${esc(ev.Minha_Montagem_Fim || '-')}</strong>
           </div>
         ` : ''}
         <p><strong>Início Evento:</strong> ${esc(ev.Horario_Inicio_Evento || '-')}</p>
@@ -2272,10 +2396,12 @@
         <p><strong>Show Banda:</strong> ${esc(ev.Horario_Show_Banda || '-')}</p>
         ${ev.Observacoes ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(ev.Observacoes)}</p>` : ''}
         <div class="actions-row" style="margin-top:16px;">
+          ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'modal')}
           <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
           <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
           ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="fecharModalEvento(); editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
         </div>
+        ${renderResumoVistosMaster('EVENTO', ev.ID_Evento)}
       `;
       document.getElementById('modal-detalhe-evento').classList.remove('hidden');
     }
@@ -2286,6 +2412,7 @@
 
     function desenharListaAgenda(eventos, podeEditar) {
       const c = document.getElementById('lista-agenda-container');
+      if (!c) return;
       if (!eventos.length) {
         c.innerHTML = podeEditar
           ? '<p>Nenhum evento encontrado com os filtros aplicados.</p>'
@@ -2295,21 +2422,25 @@
       c.innerHTML = eventos.map(ev => `
         <div class="card" style="background:#F8FAFC;">
           <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-            <div>
-              <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
-              ${ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe)} • Saída ${esc(ev.Minha_Saida)}</span>` : ''}
-              <h4 style="margin-top:6px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
+            <div style="min-width:0; flex:1;">
+              <div class="actions-row" style="margin-bottom:4px;">
+                <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
+                ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')} • Saída ${esc(ev.Minha_Saida || '-')}</span>` : ''}
+              </div>
+              <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
               <p><small>${esc(ev.Endereco)} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
               <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
               ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
             </div>
             <div class="actions-row">
+              ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'agenda')}
               <button class="btn btn-primary btn-sm" onclick="syncGoogleCal('${esc(ev.ID_Evento)}')">📆 Google Calendar</button>
               <button class="btn btn-accent btn-sm" onclick="baixarICS('${esc(ev.ID_Evento)}')">📱 Celular (.ics)</button>
               ${podeEditar ? `<button class="btn btn-outline btn-sm" onclick="editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
               ${podeEditar ? `<button class="btn btn-danger btn-sm" onclick="excluirEvento('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
             </div>
           </div>
+          ${renderResumoVistosMaster('EVENTO', ev.ID_Evento)}
         </div>
       `).join('');
     }
@@ -3500,16 +3631,20 @@
     }
 
     /* ========================================================================
-     * [BLOCO 15] CACHÊS E GANHOS CONSOLIDADOS (EXCLUSIVO MASTER)
+     * [BLOCO 15] CACHÊS, CONFIRMAÇÃO DE PAGAMENTOS E COMPROVANTES (MASTER)
      * ======================================================================== */
 
     async function renderCaches() {
-      const [eventos, uRes, gRes] = await Promise.all([
+      const [eventos, uRes, gRes, pRes] = await Promise.all([
         carregarEventosCache(),
         api('listarUsuariosAtivos', {}),
-        api('calcularGanhos', {})
+        api('calcularGanhos', {}),
+        api('listarPagamentos', {})
       ]);
       const usuarios = uRes.ok ? (uRes.usuarios || []) : [];
+      const pagamentos = pRes.ok ? (pRes.pagamentos || []) : [];
+      STATE.pagamentos = pagamentos;
+      STATE.pagEventosMusico = [];
 
       document.getElementById('main-content').innerHTML = `
         <div class="grid-2">
@@ -3534,6 +3669,81 @@
             <div class="form-group"><label>Valor (R$)</label><input type="number" step="0.01" id="add-val" /></div>
             <button class="btn btn-success btn-block" onclick="salvarCacheAdicionalUI()">+ Lançar Adicional</button>
           </div>
+        </div>
+
+        <!-- CONFIRMAÇÃO DE PAGAMENTOS + UPLOAD DE COMPROVANTE INDIVIDUAL -->
+        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
+          <h3>💳 Confirmar Pagamentos e Enviar Comprovante Individual</h3>
+          <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+            Selecione o usuário para carregar os eventos em que ele participou, marque os shows pagos (cálculo automático), anexe o comprovante e notifique <strong>somente esse usuário</strong>.
+          </p>
+
+          <div class="form-group">
+            <label for="pag-musico">Selecionar Músico / Integrante *</label>
+            <select id="pag-musico" onchange="carregarEventosPagamentoMusicoUI(this.value)">
+              <option value="">-- Escolha um integrante --</option>
+              ${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(u.Nome)} (Base: ${moeda(u.Cache)})</option>`).join('')}
+            </select>
+          </div>
+
+          <div id="pag-eventos-area"></div>
+
+          <div class="grid-3" style="margin-top:12px;">
+            <div class="form-group">
+              <label for="pag-valor-extra">Ajuste / Extra / Desconto (R$)</label>
+              <input type="number" step="0.01" id="pag-valor-extra" value="0" oninput="recalcularTotalPagamentoUI()" placeholder="Ex.: 50 ou -20" />
+            </div>
+            <div class="form-group">
+              <label for="pag-obs">Observações do Pagamento</label>
+              <input type="text" id="pag-obs" placeholder="Ex.: Pix efetuado, ajuda de custo..." />
+            </div>
+            <div class="form-group">
+              <label for="pag-comprovante-input">Comprovante (PDF ou Imagem)</label>
+              <input type="file" id="pag-comprovante-input" accept="application/pdf,image/*" />
+            </div>
+          </div>
+
+          <div class="pag-total-box">
+            <span>Eventos marcados: <strong id="pag-qtd-sel">0</strong></span>
+            <span>Total calculado: <strong id="pag-total-display">R$ 0,00</strong></span>
+          </div>
+
+          <div class="actions-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-success btn-block" onclick="registrarPagamentoUI()">✅ Confirmar Pagamento, Enviar Comprovante e Notificar Músico</button>
+          </div>
+        </div>
+
+        <!-- HISTÓRICO DE PAGAMENTOS ENVIADOS -->
+        <div class="card">
+          <h3>📂 Histórico de Pagamentos e Comprovantes (${pagamentos.length})</h3>
+          <input type="file" id="pag-anexo-existente-input" accept="application/pdf,image/*" class="hidden" onchange="processarAnexoExistentePagamento(this)" />
+          ${pagamentos.length ? pagamentos.map(p => `
+            <div class="pag-card">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
+                <div style="min-width:0; flex:1;">
+                  <div class="actions-row" style="margin-bottom:6px;">
+                    <span class="badge badge-ok">${esc(p.Status || 'Pago')}</span>
+                    <span class="badge">${esc(p.Data_Envio)}</span>
+                  </div>
+                  <h4 style="color:var(--cor-primaria);">${esc(p.Musico_Nome)} — ${moeda(p.Valor_Total)}</h4>
+                  ${p.Eventos && p.Eventos.length ? `
+                    <p style="font-size:0.86rem; margin-top:4px; color:#334155;">
+                      <strong>Eventos:</strong> ${p.Eventos.map(e => `${formatarDataBR(e.Data)} ${esc(e.Local)} (${moeda(e.Valor)})`).join(' • ')}
+                    </p>
+                  ` : ''}
+                  ${p.Observacoes ? `<p style="font-size:0.85rem; margin-top:4px;"><strong>Obs:</strong> ${esc(p.Observacoes)}</p>` : ''}
+                  <p style="font-size:0.83rem; margin-top:6px; color:${p.Visto_Em ? '#166534' : '#92400E'}; font-weight:600;">
+                    ${p.Visto_Em ? `✅ Visto pelo músico em ${esc(p.Visto_Em)}` : '⏳ Aguardando o músico clicar em "Visto"'}
+                  </p>
+                </div>
+                <div class="actions-row">
+                  ${p.URL_Drive ? `<a href="${esc(p.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📄 Ver Comprovante</a>` : ''}
+                  <button type="button" class="btn btn-outline btn-sm" onclick="abrirSeletorAnexoPagamento('${esc(p.ID_Pagamento)}')">📎 ${p.URL_Drive ? 'Trocar' : 'Anexar'} Comprovante</button>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="excluirPagamentoUI('${esc(p.ID_Pagamento)}')">Excluir</button>
+                </div>
+              </div>
+            </div>
+          `).join('') : '<p style="color:#64748B;">Nenhum pagamento registrado ainda.</p>'}
         </div>
 
         <div class="card">
@@ -3573,6 +3783,202 @@
       `;
     }
 
+    async function carregarEventosPagamentoMusicoUI(musicoID) {
+      const area = document.getElementById('pag-eventos-area');
+      STATE.pagEventosMusico = [];
+      if (!musicoID) {
+        area.innerHTML = '';
+        recalcularTotalPagamentoUI();
+        return;
+      }
+
+      const res = await api('listarEventosUsuarioPagamento', { musicoID }, false, true);
+      if (!res.ok) {
+        area.innerHTML = `<div class="alert alert-danger">${esc(res.erro || 'Erro ao carregar eventos.')}</div>`;
+        return;
+      }
+
+      const evs = res.eventos || [];
+      STATE.pagEventosMusico = evs;
+
+      if (!evs.length) {
+        area.innerHTML = '<div class="alert alert-info">Nenhum evento encontrado para este integrante. Você ainda pode lançar um pagamento usando o campo de ajuste/extra abaixo.</div>';
+        recalcularTotalPagamentoUI();
+        return;
+      }
+
+      area.innerHTML = `
+        <div class="evt-part-toolbar" style="margin-top:8px;">
+          <strong style="font-size:0.88rem; color:var(--cor-primaria);">Eventos em que ${esc(res.musico.Nome)} participou (${evs.length}):</strong>
+          <div class="actions-row">
+            <button type="button" class="btn btn-outline btn-sm" onclick="marcarEventosPagamentoPendentes()">Marcar pendentes</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="limparEventosPagamento()">Limpar</button>
+          </div>
+        </div>
+        <div class="pag-ev-list">
+          ${evs.map((ev, idx) => `
+            <div class="pag-ev-row ${ev.Ja_Pago ? 'ja-pago' : ''}">
+              <input type="checkbox" class="chk-pag-ev" data-idx="${idx}" data-pago="${ev.Ja_Pago ? '1' : '0'}" onchange="recalcularTotalPagamentoUI()" />
+              <div style="min-width:0;">
+                <strong>${formatarDataBR(ev.Data)} — ${esc(ev.Local)} (${esc(ev.Cidade)})</strong>
+                <div style="font-size:0.8rem; color:#475569;">
+                  Status: ${esc(ev.Status)}
+                  ${ev.Ja_Pago ? ` • <strong style="color:#166534;">✅ Já pago em ${esc(ev.Info_Pagamento.dataEnvio)}</strong>` : ' • <strong style="color:#B45309;">Pendente</strong>'}
+                </div>
+              </div>
+              <input type="number" step="0.01" min="0" class="val-pag-ev" data-idx="${idx}" value="${Number(ev.Valor_Sugerido || 0).toFixed(2)}" oninput="recalcularTotalPagamentoUI()" aria-label="Valor do evento" />
+            </div>
+          `).join('')}
+        </div>
+      `;
+      recalcularTotalPagamentoUI();
+    }
+
+    function marcarEventosPagamentoPendentes() {
+      document.querySelectorAll('.chk-pag-ev').forEach(chk => {
+        chk.checked = chk.dataset.pago !== '1';
+      });
+      recalcularTotalPagamentoUI();
+    }
+
+    function limparEventosPagamento() {
+      document.querySelectorAll('.chk-pag-ev').forEach(chk => { chk.checked = false; });
+      recalcularTotalPagamentoUI();
+    }
+
+    function recalcularTotalPagamentoUI() {
+      let qtd = 0;
+      let soma = 0;
+      document.querySelectorAll('.chk-pag-ev:checked').forEach(chk => {
+        qtd += 1;
+        const idx = chk.dataset.idx;
+        const inpVal = document.querySelector(`.val-pag-ev[data-idx="${idx}"]`);
+        const val = Number(String(inpVal?.value || '0').replace(',', '.')) || 0;
+        soma += val;
+      });
+      const extra = Number(String(document.getElementById('pag-valor-extra')?.value || '0').replace(',', '.')) || 0;
+      const total = Number((soma + extra).toFixed(2));
+
+      const elQtd = document.getElementById('pag-qtd-sel');
+      const elTot = document.getElementById('pag-total-display');
+      if (elQtd) elQtd.textContent = String(qtd);
+      if (elTot) elTot.textContent = moeda(total);
+      return total;
+    }
+
+    function lerArquivoBase64_(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Não foi possível ler o arquivo selecionado.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function registrarPagamentoUI() {
+      const musicoID = document.getElementById('pag-musico').value;
+      if (!musicoID) return toast('Selecione o músico primeiro.');
+
+      const eventos = [];
+      document.querySelectorAll('.chk-pag-ev:checked').forEach(chk => {
+        const idx = Number(chk.dataset.idx);
+        const ev = STATE.pagEventosMusico[idx];
+        if (!ev) return;
+        const inpVal = document.querySelector(`.val-pag-ev[data-idx="${idx}"]`);
+        eventos.push({
+          ID_Evento: ev.ID_Evento,
+          Data: ev.Data,
+          Local: ev.Local,
+          Cidade: ev.Cidade,
+          Valor: Number(String(inpVal?.value || '0').replace(',', '.')) || 0
+        });
+      });
+
+      const valorTotal = recalcularTotalPagamentoUI();
+      if (!eventos.length && valorTotal <= 0) {
+        return toast('Marque ao menos um evento ou informe um valor maior que zero.');
+      }
+
+      const fileInp = document.getElementById('pag-comprovante-input');
+      const file = fileInp && fileInp.files ? fileInp.files[0] : null;
+      if (file && file.size > 15 * 1024 * 1024) {
+        return toast('Limite recomendado para comprovante: até 15 MB.');
+      }
+
+      const payload = {
+        musicoID,
+        eventos,
+        valorTotal,
+        observacoes: document.getElementById('pag-obs').value.trim(),
+        base64: '',
+        nomeArquivo: '',
+        mimeType: ''
+      };
+
+      if (file) {
+        try {
+          payload.base64 = await lerArquivoBase64_(file);
+          payload.nomeArquivo = file.name;
+          payload.mimeType = file.type;
+        } catch (err) {
+          return toast(err.message);
+        }
+      }
+
+      const res = await api('registrarPagamento', payload);
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['pagamentos', 'vistos']);
+        await renderCaches();
+        atualizarNotificacoesComCache();
+      } else toast(res.erro);
+    }
+
+    function abrirSeletorAnexoPagamento(idPagamento) {
+      STATE.pagIdAnexoPendente = idPagamento;
+      const inp = document.getElementById('pag-anexo-existente-input');
+      if (!inp) return;
+      inp.value = '';
+      inp.click();
+    }
+
+    async function processarAnexoExistentePagamento(inp) {
+      const file = inp && inp.files ? inp.files[0] : null;
+      const idPagamento = STATE.pagIdAnexoPendente;
+      STATE.pagIdAnexoPendente = '';
+      if (!file || !idPagamento) return;
+      if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado: até 15 MB.');
+
+      try {
+        const base64 = await lerArquivoBase64_(file);
+        const res = await api('anexarComprovantePagamento', {
+          idPagamento,
+          base64,
+          nomeArquivo: file.name,
+          mimeType: file.type
+        });
+        if (res.ok) {
+          toast(res.mensagem);
+          invalidarCacheFront(['pagamentos', 'vistos']);
+          await renderCaches();
+          atualizarNotificacoesComCache();
+        } else toast(res.erro);
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+
+    async function excluirPagamentoUI(idPagamento) {
+      if (!confirm('Confirma a exclusão deste registro de pagamento?')) return;
+      const res = await api('deletarPagamento', { idPagamento });
+      if (res.ok) {
+        toast(res.mensagem);
+        invalidarCacheFront(['pagamentos', 'vistos']);
+        await renderCaches();
+        atualizarNotificacoesComCache();
+      } else toast(res.erro);
+    }
+
     async function salvarCacheBaseUI() {
       const res = await api('salvarCache', {
         musicoID: document.getElementById('cache-user').value,
@@ -3596,7 +4002,7 @@
     }
 
     /* ========================================================================
-     * [BLOCO 16] ARQUIVOS & COMUNICADOS (TEXTO NA PÁGINA + UPLOAD P/ PRODUTORES)
+     * [BLOCO 16] ARQUIVOS & COMUNICADOS (UPLOAD P/ PRODUTORES + VISTOS)
      * ======================================================================== */
 
     function rotuloEventoComunicado(idEvento) {
@@ -3606,13 +4012,18 @@
     }
 
     async function renderArquivos() {
-      const [eventos, aRes, cRes] = await Promise.all([
+      const [eventos, aRes, cRes, vRes] = await Promise.all([
         carregarEventosCache(),
         cacheFrontGet('arquivos') || api('listarArquivos', {}),
-        cacheFrontGet('comunicados') || api('listarComunicados', {})
+        cacheFrontGet('comunicados') || api('listarComunicados', {}),
+        api('listarVistos', {}, true)
       ]);
       if (aRes && aRes.ok) cacheFrontSet('arquivos', aRes);
       if (cRes && cRes.ok) cacheFrontSet('comunicados', cRes);
+      if (vRes && vRes.ok) {
+        STATE.vistos = vRes.vistos || [];
+        cacheFrontSet('vistos', vRes);
+      }
 
       const ehProdutor = PERFIS_PRODUTORES.includes(STATE.usuario.Perfil);
       const comunicados = (cRes && cRes.comunicados) ? cRes.comunicados : [];
@@ -3624,7 +4035,7 @@
           <div class="card">
             <h3>📝 Publicar Comunicado (Texto na Página)</h3>
             <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:10px;">
-              O texto aparece diretamente nesta página para todos os integrantes da banda, sem gerar arquivo.
+              O texto aparece diretamente nesta página para toda a banda, com confirmação de leitura ("Visto").
             </p>
             <div class="form-group"><label>Evento</label>
               <select id="txt-ev">
@@ -3653,7 +4064,7 @@
           </div>
         </div>` : `
         <div class="alert alert-info" style="margin-top:0; margin-bottom:16px;">
-          📢 Leia abaixo os comunicados publicados pela produção e acesse os arquivos compartilhados no Google Drive.
+          📢 Leia os comunicados e acesse os arquivos publicados pelos produtores. Clique em <strong>Marcar como Visto</strong> para confirmar recebimento ao Produtor Master.
         </div>`}
 
         <div class="card">
@@ -3661,14 +4072,18 @@
           ${comunicados.length ? comunicados.map(c => `
             <div class="comunicado-card">
               <div class="comunicado-header">
-                <div>
+                <div style="min-width:0; flex:1;">
                   <span class="badge">${esc(rotuloEventoComunicado(c.ID_Evento))}</span>
                   <h4 style="margin-top:6px; color:var(--cor-primaria); font-size:1.05rem;">${esc(c.Titulo)}</h4>
                   <small style="color:var(--cor-texto-suave);">Publicado por <strong>${esc(c.Autor)}</strong> em ${esc(c.Data_Envio)}</small>
                 </div>
-                ${ehProdutor ? `<button class="btn btn-danger btn-sm" onclick="excluirComunicadoUI('${esc(c.ID_Comunicado)}')">Excluir</button>` : ''}
+                <div class="actions-row">
+                  ${renderBotaoVisto('COMUNICADO', c.ID_Comunicado, 'arquivos')}
+                  ${ehProdutor ? `<button class="btn btn-danger btn-sm" onclick="excluirComunicadoUI('${esc(c.ID_Comunicado)}')">Excluir</button>` : ''}
+                </div>
               </div>
               <div class="comunicado-texto">${esc(c.Mensagem)}</div>
+              ${renderResumoVistosMaster('COMUNICADO', c.ID_Comunicado)}
             </div>
           `).join('') : '<p style="color:#64748B;">Nenhum comunicado publicado até o momento.</p>'}
         </div>
@@ -3677,17 +4092,28 @@
           <h3>📁 Arquivos no Google Drive (${arquivos.length})</h3>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Evento</th><th>Arquivo</th><th>Enviado por</th><th>Data</th><th>Ação</th></tr></thead>
+              <thead><tr><th>Evento</th><th>Arquivo</th><th>Enviado por</th><th>Data</th><th>Ação / Visto</th></tr></thead>
               <tbody>
-                ${arquivos.map(a => `
-                  <tr>
-                    <td>${esc(rotuloEventoComunicado(a.ID_Evento))}</td>
-                    <td><strong>${esc(a.Nome_Arquivo)}</strong></td>
-                    <td>${esc(a.Autor)}</td>
-                    <td>${formatarDataBR(a.Data_Upload)}</td>
-                    <td><a href="${esc(a.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Abrir no Drive</a></td>
-                  </tr>
-                `).join('') || '<tr><td colspan="5">Nenhum arquivo enviado ainda.</td></tr>'}
+                ${arquivos.map(a => {
+                  const arqId = String(a.ID_Drive || a.Nome_Arquivo);
+                  return `
+                    <tr>
+                      <td>${esc(rotuloEventoComunicado(a.ID_Evento))}</td>
+                      <td>
+                        <strong>${esc(a.Nome_Arquivo)}</strong>
+                        ${renderResumoVistosMaster('ARQUIVO', arqId)}
+                      </td>
+                      <td>${esc(a.Autor)}</td>
+                      <td>${formatarDataBR(a.Data_Upload)}</td>
+                      <td>
+                        <div class="actions-row">
+                          <a href="${esc(a.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Abrir no Drive</a>
+                          ${renderBotaoVisto('ARQUIVO', arqId, 'arquivos')}
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('') || '<tr><td colspan="5">Nenhum arquivo enviado ainda.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -3705,7 +4131,7 @@
       const res = await api('enviarComunicado', { idEvento, titulo, mensagem });
       if (res.ok) {
         toast(res.mensagem);
-        invalidarCacheFront(['comunicados']);
+        invalidarCacheFront(['comunicados', 'vistos']);
         await renderArquivos();
         atualizarNotificacoesComCache();
       } else toast(res.erro);
@@ -3716,7 +4142,7 @@
       const res = await api('deletarComunicado', { idComunicado });
       if (res.ok) {
         toast(res.mensagem);
-        invalidarCacheFront(['comunicados']);
+        invalidarCacheFront(['comunicados', 'vistos']);
         await renderArquivos();
         atualizarNotificacoesComCache();
       } else toast(res.erro);
@@ -3738,12 +4164,95 @@
         });
         if (res.ok) {
           toast(res.mensagem);
-          invalidarCacheFront(['arquivos']);
+          invalidarCacheFront(['arquivos', 'vistos']);
           await renderArquivos();
           atualizarNotificacoesComCache();
         } else toast(res.erro);
       };
       reader.readAsDataURL(file);
+    }
+
+    /* ========================================================================
+     * [BLOCO 16B] MEUS PAGAMENTOS E COMPROVANTES (INDIVIDUAL POR USUÁRIO)
+     * ======================================================================== */
+
+    async function renderMeusPagamentos() {
+      const [pRes, vRes] = await Promise.all([
+        api('listarPagamentos', {}),
+        api('listarVistos', {}, true)
+      ]);
+      if (pRes && pRes.ok) {
+        STATE.pagamentos = pRes.pagamentos || [];
+        cacheFrontSet('pagamentos', pRes);
+      }
+      if (vRes && vRes.ok) {
+        STATE.vistos = vRes.vistos || [];
+        cacheFrontSet('vistos', vRes);
+      }
+
+      const meuId = String(STATE.usuario ? STATE.usuario.ID : '');
+      const meus = (STATE.pagamentos || []).filter(p => String(p.Musico_ID) === meuId);
+      const totalRecebido = meus.reduce((s, p) => s + Number(p.Valor_Total || 0), 0);
+      const pendentesVisto = meus.filter(p => !jaDeuVisto('PAGAMENTO', p.ID_Pagamento)).length;
+
+      document.getElementById('main-content').innerHTML = `
+        <div class="grid-3" style="margin-bottom:18px;">
+          <div class="card" style="margin:0; border-left:5px solid var(--cor-sucesso);">
+            <small style="color:var(--cor-texto-suave); font-weight:700;">TOTAL RECEBIDO</small>
+            <div style="font-size:1.5rem; font-weight:800; color:var(--cor-sucesso); margin-top:4px;">${moeda(totalRecebido)}</div>
+          </div>
+          <div class="card" style="margin:0; border-left:5px solid var(--reprise-logo-ini);">
+            <small style="color:var(--cor-texto-suave); font-weight:700;">PAGAMENTOS REGISTRADOS</small>
+            <div style="font-size:1.5rem; font-weight:800; color:var(--cor-primaria); margin-top:4px;">${meus.length}</div>
+          </div>
+          <div class="card" style="margin:0; border-left:5px solid var(--cor-destaque);">
+            <small style="color:var(--cor-texto-suave); font-weight:700;">AGUARDANDO SEU VISTO</small>
+            <div style="font-size:1.5rem; font-weight:800; color:var(--cor-destaque); margin-top:4px;">${pendentesVisto}</div>
+          </div>
+        </div>
+
+        ${STATE.usuario && STATE.usuario.Perfil === 'master' ? `
+          <div class="alert alert-info" style="margin-top:0; margin-bottom:16px;">
+            Aqui aparecem apenas os pagamentos destinados à sua conta pessoal. Para confirmar pagamentos e enviar comprovantes aos músicos, acesse <strong>💰 Cachês e Ganhos</strong>.
+          </div>
+        ` : ''}
+
+        <div class="card">
+          <h3>💳 Meus Pagamentos e Comprovantes</h3>
+          ${meus.length ? meus.map(p => `
+            <div class="pag-card">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+                <div style="min-width:0; flex:1;">
+                  <div class="actions-row" style="margin-bottom:6px;">
+                    <span class="badge badge-ok">${esc(p.Status || 'Pago')}</span>
+                    <span class="badge">${esc(p.Data_Envio)}</span>
+                  </div>
+                  <h4 style="color:var(--cor-primaria); font-size:1.18rem; margin-bottom:6px;">${moeda(p.Valor_Total)}</h4>
+                  <p style="font-size:0.86rem; color:var(--cor-texto-suave);">Registrado por <strong>${esc(p.Autor || 'Produtor Master')}</strong></p>
+
+                  ${p.Eventos && p.Eventos.length ? `
+                    <div style="margin-top:8px; padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px;">
+                      <strong style="font-size:0.85rem; color:var(--cor-primaria); display:block; margin-bottom:4px;">Shows inclusos neste pagamento:</strong>
+                      <ul style="padding-left:18px; font-size:0.88rem;">
+                        ${p.Eventos.map(ev => `<li>${formatarDataBR(ev.Data)} — ${esc(ev.Local)} (${esc(ev.Cidade)}) • <strong>${moeda(ev.Valor)}</strong></li>`).join('')}
+                      </ul>
+                    </div>
+                  ` : ''}
+
+                  ${p.Observacoes ? `<p style="font-size:0.9rem; margin-top:8px;"><strong>Observações:</strong> ${esc(p.Observacoes)}</p>` : ''}
+                </div>
+
+                <div class="actions-row">
+                  ${p.URL_Drive
+                    ? `<a href="${esc(p.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📄 Abrir Comprovante${p.Nome_Comprovante ? ' (' + esc(p.Nome_Comprovante) + ')' : ''}</a>`
+                    : `<span class="badge badge-lock">Comprovante ainda não anexado</span>`}
+                  ${renderBotaoVisto('PAGAMENTO', p.ID_Pagamento, 'pagamentos')}
+                </div>
+              </div>
+            </div>
+          `).join('') : '<p style="color:#64748B;">Nenhum pagamento ou comprovante registrado para você até o momento.</p>'}
+        </div>
+      `;
     }
 
     /* ========================================================================
