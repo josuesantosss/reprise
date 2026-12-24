@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v2.1.4" />
+  <meta name="app-version" content="v2.1.7" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -27,7 +27,7 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     /* ========================================================================
-       [BLOCO 01] CSS BASE (TEMA, LAYOUT, LOGO, SINO E DASHBOARD 2 POR LINHA)
+       [BLOCO 01] CSS BASE (TEMA, PALETA REPRISE, TRAVAS, LOGO, SINO E GRIDS)
        ======================================================================== */
     :root {
       --cor-primaria: #1F3864;
@@ -44,6 +44,16 @@
       --raio: 10px;
       --sombra: 0 2px 10px rgba(31, 56, 100, 0.08);
       --largura-sidebar: 260px;
+
+      /* Paleta degradê Banda Reprise (Login Mobile e Logo) */
+      --reprise-magenta: #D417C7;
+      --reprise-violeta: #7B22C8;
+      --reprise-indigo: #3F43DA;
+      --reprise-dourado: #FBE0B1;
+      --reprise-logo-ini: #8B0CA4;
+      --reprise-logo-fim: #520488;
+      --reprise-btn-ini: #6B0A96;
+      --reprise-btn-fim: #49047D;
     }
 
     *, *::before, *::after {
@@ -64,12 +74,14 @@
       color: var(--cor-texto);
       line-height: 1.5;
     }
+
     .hidden { display: none !important; }
     .print-only { display: none; }
 
-    /* LOGIN */
+    /* LOGIN (desktop mantém o fundo azul; mobile usa ./bg-login-mobile.jpg) */
     .login-wrapper {
       min-height: 100vh;
+      min-height: 100dvh;
       width: 100%;
       max-width: 100%;
       overflow-x: clip;
@@ -80,31 +92,49 @@
       background: linear-gradient(135deg, var(--cor-primaria) 0%, #2B508E 100%);
     }
     .login-card {
-      background: var(--cor-superficie);
+      background: #FAF5FC;
       width: 100%;
       max-width: 410px;
       padding: 32px 26px;
-      border-radius: 14px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+      border-radius: 18px;
+      box-shadow: 0 14px 36px rgba(24, 5, 52, 0.32);
       text-align: center;
+      overflow-x: clip;
     }
     .login-logo {
       display: block;
-      max-width: 240px;
-      max-height: 95px;
+      max-width: 245px;
+      max-height: 98px;
       width: auto;
       height: auto;
       object-fit: contain;
       margin: 0 auto 16px;
-      background: linear-gradient(135deg, var(--cor-primaria) 0%, #16294B 100%);
-      padding: 14px 22px;
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(31, 56, 100, 0.22);
+      background: linear-gradient(135deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
+      padding: 14px 24px;
+      border-radius: 14px;
+      box-shadow: 0 6px 16px rgba(82, 4, 136, 0.28);
+    }
+    .login-card .btn-primary {
+      background: linear-gradient(90deg, var(--reprise-btn-ini) 0%, var(--reprise-btn-fim) 100%);
+      box-shadow: 0 4px 12px rgba(73, 4, 125, 0.25);
+    }
+    .login-card .btn-primary:hover {
+      background: linear-gradient(90deg, var(--reprise-logo-ini) 0%, var(--reprise-logo-fim) 100%);
+    }
+    .login-card input:focus {
+      outline: 2px solid var(--reprise-violeta);
+      border-color: transparent;
     }
     .subtitle { color: var(--cor-texto-suave); font-size: 0.92rem; margin-bottom: 22px; }
 
     /* SHELL PRINCIPAL */
-    .app-shell { display: flex; min-height: 100vh; width: 100%; max-width: 100%; overflow-x: clip; }
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+    }
     .sidebar {
       width: var(--largura-sidebar);
       background: var(--cor-primaria);
@@ -115,6 +145,7 @@
       top: 0; bottom: 0; left: 0;
       z-index: 1000;
       transition: transform 0.25s ease;
+      overflow-x: hidden;
     }
     .sidebar-header {
       display: flex;
@@ -137,6 +168,7 @@
       background: rgba(255,255,255,0.08);
       display: flex;
       flex-direction: column;
+      overflow-wrap: anywhere;
     }
     .user-pill small { color: #CBD5E1; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.4px; }
     .nav-menu {
@@ -162,6 +194,7 @@
       gap: 10px;
       transition: background 0.15s;
       width: 100%;
+      word-break: break-word;
     }
     .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.18); color: #FFF; font-weight: 600; }
     .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.12); }
@@ -186,30 +219,36 @@
     .topbar {
       background: var(--cor-superficie);
       border-bottom: 1px solid var(--cor-borda);
-      padding: 10px 14px;
+      padding: 12px 22px;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 900;
       max-width: 100%;
     }
-    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; width: 100%; }
-    .topbar-left h2 { font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .topbar-right { display: flex; align-items: center; gap: 6px; position: relative; flex-wrap: wrap; width: 100%; justify-content: flex-end; }
-    .content-container { padding: 22px; max-width: 1380px; width: 100%; margin: 0 auto; overflow-x: clip; }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .topbar-left h2 { font-size: 1.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; position: relative; flex-wrap: wrap; justify-content: flex-end; }
+    .content-container {
+      padding: 22px;
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+      overflow-x: clip;
+    }
 
     /* NOTIFICAÇÕES (SINO NO TOPO) */
-    .notif-wrapper { position: relative; }
+    .notif-wrapper { position: relative; flex-shrink: 0; }
     .btn-notif {
       position: relative;
       background: #F1F5F9;
       border: 1px solid var(--cor-borda);
       border-radius: 999px;
       width: 42px; height: 42px;
+      flex-shrink: 0;
       font-size: 1.2rem;
       cursor: pointer;
       display: inline-flex;
@@ -232,6 +271,7 @@
       align-items: center;
       justify-content: center;
       border: 2px solid #FFF;
+      flex-shrink: 0;
     }
     .notif-dropdown {
       position: absolute;
@@ -252,14 +292,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       font-size: 0.9rem;
     }
-    .notif-list { max-height: 320px; overflow-y: auto; }
+    .notif-list { max-height: 320px; overflow-y: auto; overflow-x: hidden; }
     .notif-item {
       padding: 11px 14px;
       border-bottom: 1px solid #F1F5F9;
       cursor: pointer;
       font-size: 0.86rem;
+      overflow-wrap: anywhere;
     }
     .notif-item:hover { background: #F8FAFC; }
     .notif-item.nao-lida { background: #EFF6FF; border-left: 3px solid var(--cor-secundaria); }
@@ -276,25 +318,28 @@
       max-width: 100%;
       overflow-x: clip;
     }
-    .card h3 { margin-bottom: 14px; color: var(--cor-primaria); }
+    .card h3 { margin-bottom: 14px; color: var(--cor-primaria); overflow-wrap: anywhere; }
     .grid-dashboard-2 {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 18px;
+      max-width: 100%;
     }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 16px; max-width: 100%; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; max-width: 100%; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; max-width: 100%; }
 
-    /* FORMULÁRIOS E BOTÕES */
-    .form-group { margin-bottom: 12px; text-align: left; max-width: 100%; }
+    /* FORMULÁRIOS E BOTÕES (CONTENÇÃO RÍGIDA + ANTI-ZOOM iOS) */
+    .form-group { margin-bottom: 12px; text-align: left; max-width: 100%; min-width: 0; }
     .form-group label { display: block; font-size: 0.86rem; font-weight: 600; margin-bottom: 4px; overflow-wrap: anywhere; }
+
     input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
     select,
     textarea {
       display: block;
       width: 100%;
       max-width: 100%;
+      min-width: 0;
       padding: 11px 12px;
       border: 1px solid var(--cor-borda);
       border-radius: 8px;
@@ -303,7 +348,26 @@
       color: var(--cor-texto);
       font-family: inherit;
     }
-    textarea { resize: vertical; overflow-wrap: anywhere; word-break: break-word; }
+    input[type="date"],
+    input[type="time"],
+    input[type="month"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 44px;
+    }
+    input[type="file"] {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    select {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    textarea {
+      resize: vertical;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
     input:focus, select:focus, textarea:focus { outline: 2px solid var(--cor-primaria); border-color: transparent; }
 
     .btn {
@@ -332,10 +396,10 @@
     .btn-sm { padding: 7px 11px; font-size: 0.83rem; min-height: 36px; }
     .btn-lg { padding: 13px 20px; font-size: 1rem; }
     .btn-block { width: 100%; }
-    .btn-icon { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: inherit; padding: 4px 8px; }
+    .btn-icon { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: inherit; padding: 4px 8px; flex-shrink: 0; }
     .actions-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; }
 
-    /* SELETOR DE PARTICIPANTES NO EVENTO */
+    /* SELETOR DE PARTICIPANTES (AGENDA E FORMAÇÕES POCKET/PLUS) */
     .evt-part-box {
       grid-column: 1 / -1;
       width: 100%;
@@ -345,6 +409,7 @@
       border-radius: 10px;
       background: #F8FAFC;
       margin-bottom: 12px;
+      overflow-x: clip;
     }
     .evt-part-toolbar {
       display: flex;
@@ -353,6 +418,7 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-bottom: 8px;
+      max-width: 100%;
     }
     .evt-part-grid {
       display: grid;
@@ -362,6 +428,8 @@
       overflow-y: auto;
       overflow-x: hidden;
       padding-right: 2px;
+      width: 100%;
+      max-width: 100%;
     }
     .evt-part-item {
       display: flex;
@@ -373,12 +441,14 @@
       border-radius: 8px;
       cursor: pointer;
       font-size: 0.88rem;
+      min-width: 0;
+      overflow: hidden;
     }
-    .evt-part-item input[type="checkbox"] { width: auto; flex: 0 0 auto; }
+    .evt-part-item input[type="checkbox"] { width: auto; flex: 0 0 auto; margin: 0; }
     .evt-part-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* TABELAS E BADGES */
-    .table-wrap { overflow-x: auto; max-width: 100%; }
+    .table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { padding: 10px 12px; border-bottom: 1px solid var(--cor-borda); text-align: left; }
     th { background: var(--cor-primaria); color: #FFF; font-weight: 600; }
@@ -392,11 +462,12 @@
       font-weight: 700;
       background: #E0E7FF;
       color: var(--cor-primaria);
+      max-width: 100%;
     }
     .badge-ok { background: #DCFCE7; color: #166534; }
     .badge-off { background: #FEE2E2; color: #991B1B; }
     .badge-lock { background: #FEF3C7; color: #92400E; font-size: 0.72rem; }
-    .alert { padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.9rem; text-align: left; overflow-wrap: anywhere; }
+    .alert { padding: 12px; border-radius: 8px; margin-top: 12px; font-size: 0.9rem; text-align: left; overflow-wrap: anywhere; max-width: 100%; }
     .alert-danger { background: #FEE2E2; color: #991B1B; }
     .alert-warn { background: #FEF3C7; color: #92400E; }
     .alert-info { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
@@ -410,6 +481,7 @@
       padding: 16px;
       margin-bottom: 12px;
       max-width: 100%;
+      overflow-x: clip;
     }
     .comunicado-header {
       display: flex;
@@ -430,10 +502,11 @@
       border: 1px solid #E2E8F0;
       border-radius: 8px;
       padding: 12px 14px;
+      max-width: 100%;
     }
 
     /* ========================================================================
-       [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO MENSAL/SEMANAL, EQUIPES, PALCO E A4)
+       [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO, EQUIPES, PALCO, RESPONSIVO E A4)
        ======================================================================== */
 
     .cal-toolbar {
@@ -443,10 +516,11 @@
       flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 14px;
+      max-width: 100%;
     }
     .cal-titulo { font-size: 1.15rem; font-weight: 700; color: var(--cor-primaria); text-transform: capitalize; }
-    .cal-desktop-wrap { display: block; }
-    .cal-mobile-wrap { display: none; }
+    .cal-desktop-wrap { display: block; max-width: 100%; }
+    .cal-mobile-wrap { display: none; max-width: 100%; }
 
     .cal-grid-mensal {
       display: grid;
@@ -455,6 +529,7 @@
       border-left: 1px solid var(--cor-borda);
       border-radius: 8px;
       overflow: hidden;
+      max-width: 100%;
     }
     .cal-dow {
       background: var(--cor-primaria);
@@ -467,6 +542,7 @@
     }
     .cal-cell {
       min-height: 112px;
+      min-width: 0;
       background: #FFF;
       border-right: 1px solid var(--cor-borda);
       border-bottom: 1px solid var(--cor-borda);
@@ -474,6 +550,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+      overflow: hidden;
     }
     .cal-cell.fora-mes { background: #F8FAFC; color: #94A3B8; }
     .cal-cell.hoje { background: #EFF6FF; outline: 2px inset var(--cor-secundaria); }
@@ -491,6 +568,7 @@
       width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
     .cal-pill.orcamento { background: var(--cor-destaque); }
     .cal-pill.cancelado { background: #94A3B8; text-decoration: line-through; }
@@ -501,12 +579,16 @@
       padding: 12px;
       margin-bottom: 10px;
       background: #FFF;
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
     .semana-dia-card.hoje { border-left: 4px solid var(--cor-secundaria); background: #F8FAFF; }
     .semana-dia-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
       margin-bottom: 8px;
       font-weight: 700;
       color: var(--cor-primaria);
@@ -524,6 +606,7 @@
       flex-wrap: wrap;
       gap: 6px;
       margin-bottom: 10px;
+      max-width: 100%;
     }
     .chip-membro {
       background: var(--cor-primaria);
@@ -535,17 +618,20 @@
       align-items: center;
       gap: 6px;
       max-width: 100%;
+      word-break: break-word;
     }
-    .chip-membro button { background: none; border: none; color: #FFF; cursor: pointer; font-weight: 700; font-size: 0.9rem; }
+    .chip-membro button { background: none; border: none; color: #FFF; cursor: pointer; font-weight: 700; font-size: 0.9rem; flex-shrink: 0; }
     .lista-usuarios-equipe {
       max-height: 280px;
       overflow-y: auto;
+      overflow-x: hidden;
       border: 1px solid var(--cor-borda);
       border-radius: 8px;
       padding: 8px;
       display: flex;
       flex-direction: column;
       gap: 6px;
+      max-width: 100%;
     }
     .item-usuario-eq {
       display: flex;
@@ -556,25 +642,46 @@
       border-radius: 6px;
       background: #F8FAFC;
       border: 1px solid #E2E8F0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
+    .item-usuario-eq input[type="checkbox"] { flex-shrink: 0; width: auto; }
     .item-usuario-eq.bloqueado { opacity: 0.5; background: #F1F5F9; cursor: not-allowed; }
 
     /* EDITOR A4 & MAPA DE SOM */
-    .editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .folha-a4 { background: #FFF; border: 1px solid #CBD5E1; padding: 24px; min-height: 440px; border-radius: 6px; max-width: 100%; }
+    .editor-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; max-width: 100%; }
+    .folha-a4 {
+      background: #FFF;
+      border: 1px solid #CBD5E1;
+      padding: 24px;
+      min-height: 440px;
+      border-radius: 6px;
+      max-width: 100%;
+      overflow-x: clip;
+    }
     .banner-placeholder {
       border: 2px dashed #94A3B8; padding: 18px; text-align: center;
       color: var(--cor-texto-suave); margin-bottom: 18px; border-radius: 6px;
+      max-width: 100%;
     }
     .banner-placeholder img { max-height: 110px; max-width: 100%; object-fit: contain; }
-    .editor-area { min-height: 300px; outline: none; padding: 12px; border: 1px solid #E2E8F0; border-radius: 6px; overflow-wrap: anywhere; }
+    .editor-area {
+      min-height: 300px;
+      outline: none;
+      padding: 12px;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
 
-    .mixer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr)); gap: 10px; }
-    .canal-card { border: 1px solid var(--cor-borda); border-radius: 8px; padding: 10px; background: #F8FAFC; }
+    .mixer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 225px), 1fr)); gap: 10px; max-width: 100%; }
+    .canal-card { border: 1px solid var(--cor-borda); border-radius: 8px; padding: 10px; background: #F8FAFC; max-width: 100%; overflow-x: clip; }
     .canal-header { font-weight: 700; color: var(--cor-primaria); margin-bottom: 6px; }
 
-    /* MAPA DE ILUMINAÇÃO */
-    .palco-stack { display: flex; flex-direction: column; gap: 22px; }
+    /* MAPA DE ILUMINAÇÃO — PAINEL GRANDE PAISAGEM RETANGULAR */
+    .palco-stack { display: flex; flex-direction: column; gap: 22px; max-width: 100%; }
     .palco-canvas-paisagem {
       position: relative;
       width: 100%;
@@ -597,10 +704,12 @@
     .palco-label-topo {
       position: absolute; top: 10px; left: 14px; color: #CBD5E1; font-size: 0.82rem; font-weight: 700;
       background: rgba(15, 23, 42, 0.78); padding: 4px 10px; border-radius: 6px; pointer-events: none;
+      max-width: calc(100% - 28px);
     }
     .palco-faixa-base {
       position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
       color: #94A3B8; font-size: 0.78rem; letter-spacing: 2px; text-transform: uppercase; pointer-events: none;
+      white-space: nowrap;
     }
     .luz-item {
       position: absolute; width: 44px; height: 44px; margin-left: -22px; margin-top: -22px;
@@ -632,7 +741,8 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: #1E293B; color: #FFF;
-      padding: 12px 18px; border-radius: 8px; z-index: 3500; box-shadow: 0 4px 16px rgba(0,0,0,0.28); max-width: 90vw;
+      padding: 12px 18px; border-radius: 8px; z-index: 3500; box-shadow: 0 4px 16px rgba(0,0,0,0.28);
+      max-width: calc(100vw - 40px); overflow-wrap: anywhere;
     }
 
     /* RESPONSIVIDADE */
@@ -642,19 +752,38 @@
       .cal-mobile-wrap { display: block; }
     }
     @media (max-width: 860px) {
+      .login-wrapper {
+        background-color: var(--reprise-violeta);
+        background-image:
+          url('./bg-login-mobile.jpg'),
+          linear-gradient(135deg, var(--reprise-magenta) 0%, var(--reprise-violeta) 50%, var(--reprise-indigo) 100%);
+        background-size: cover, cover;
+        background-position: center center, center center;
+        background-repeat: no-repeat, no-repeat;
+      }
+      .login-card {
+        background: rgba(250, 245, 252, 0.96);
+        padding: 28px 22px;
+      }
       .mobile-only { display: inline-flex; }
       .sidebar { transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); }
       .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 950; }
       .main-area { margin-left: 0; }
+      .topbar { flex-wrap: wrap; padding: 10px 14px; gap: 8px; }
+      .topbar-left { width: 100%; flex: none; }
+      .topbar-left h2 { font-size: 1.15rem; }
+      .topbar-right { width: 100%; justify-content: flex-end; gap: 6px; }
       .content-container { padding: 14px; }
+      .card { padding: 16px; }
+      .folha-a4 { padding: 14px; }
       .palco-canvas-paisagem { min-height: 250px; }
     }
     @media (max-width: 700px) {
       .grid-dashboard-2 { grid-template-columns: 1fr; }
     }
 
-    /* IMPRESSÃO A4 */
+    /* IMPRESSÃO A4 (RETRATO PADRÃO E PAISAGEM PARA MAPA DE ILUMINAÇÃO) */
     @page { size: A4 portrait; margin: 12mm; }
     @page paisagemA4 { size: A4 landscape; margin: 10mm; }
     @media print {
@@ -681,6 +810,7 @@
       }
     }
   </style>
+
 </head>
   
  <!-- ==========================================================================
@@ -829,17 +959,15 @@
     })();
     
   /* ========================================================================
-     [BLOCO 04] CONFIGURAÇÃO DA API, CACHE INSTANTÂNEO E CABEÇALHO A4
-     ======================================================================== */
+     * [BLOCO 04] CONFIGURAÇÃO DA API, CACHE INSTANTÂNEO E CABEÇALHO A4
+     * ======================================================================== */
 
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
     const LOGO_BANDA_URL = 'https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png';
-    const IDLE_LIMIT_PADRAO_MS = 3600000; // 1 hora
-    const CACHE_FRONT_TTL_MS = 300000;    // 5 minutos de cache instantâneo por tela
+    const CACHE_FRONT_TTL_MS = 300000; // 5 minutos de cache instantâneo por tela
     const CACHE_FRONT = {};
     const IN_FLIGHT = {};
     let _loaderAtivos = 0;
-    let _ultimoPersistAtividade = 0;
 
     // Invalidação seletiva: cada escrita limpa apenas o cache afetado
     const INVALIDACAO_POR_ACAO = {
@@ -871,12 +999,12 @@
       eventos: [],
       usuarios: [],
       telaAtual: 'dashboard',
-      ultimaAcao: Number(localStorage.getItem('banda_ultima_acao') || Date.now()),
       calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
       calSemanaRef: new Date(),
       editandoEventoId: '',
       equipesEstado: { '1': [], '2': [], '3': [] },
       reunioesLista: [],
+      reuniaoRotaAtual: null,
       mesaSomAtual: 'PreSonus StudioLive 32R',
       mesasSomLista: [],
       canaisSom: [],
@@ -1021,21 +1149,11 @@
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
     }
 
-    function registrarAtividade(forcar = false) {
-      const agora = Date.now();
-      STATE.ultimaAcao = agora;
-      if (forcar || (agora - _ultimoPersistAtividade >= 10000)) {
-        _ultimoPersistAtividade = agora;
-        localStorage.setItem('banda_ultima_acao', String(agora));
-      }
-    }
-
     function usandoGasNativo() {
       return typeof google !== 'undefined' && google.script && google.script.run;
     }
 
     async function api(action, data = {}, silencioso = false, ignorarCache = false) {
-      registrarAtividade();
       const chaveCache = ignorarCache ? '' : obterChaveCacheLeitura(action, data);
 
       if (chaveCache) {
@@ -1093,20 +1211,23 @@
 
     
     /* ========================================================================
-       [BLOCO 05] AUTENTICAÇÃO, SESSÃO PERSISTENTE E IDLE TIMEOUT (1H)
-       ======================================================================== */
+     * [BLOCO 05] AUTENTICAÇÃO, SESSÃO PERSISTENTE E BLOQUEIO DE ZOOM GESTUAL
+     * ======================================================================== */
 
-    ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => {
-      window.addEventListener(ev, () => registrarAtividade(false), { passive: true });
-    });
+    (function bloquearZoomGestual() {
+      document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener('gestureend', function (e) { e.preventDefault(); }, { passive: false });
 
-    setInterval(() => {
-      if (!STATE.token) return;
-      const limite = Number(STATE.config.IDLE_TIMEOUT || IDLE_LIMIT_PADRAO_MS);
-      if (Date.now() - STATE.ultimaAcao > limite) {
-        fazerLogout('Sessão encerrada automaticamente após 1 hora de inatividade.');
-      }
-    }, 30000);
+      let ultimoToque = 0;
+      document.addEventListener('touchend', function (e) {
+        const agora = Date.now();
+        if (agora - ultimoToque <= 300) {
+          e.preventDefault();
+        }
+        ultimoToque = agora;
+      }, { passive: false });
+    })();
 
     document.getElementById('login-cpf').addEventListener('input', e => aplicarMascaraCPF(e.target));
 
@@ -1131,9 +1252,9 @@
       STATE.config = res.config || {};
       localStorage.setItem('banda_token', res.token);
       sessionStorage.setItem('banda_token', res.token);
-      registrarAtividade(true);
 
       iniciarApp(res.bootstrap);
+      vincularUsuarioPush(res.usuario);
       if (res.trocaObrigatoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
     });
 
@@ -1164,7 +1285,9 @@
       document.getElementById('loader').classList.add('hidden');
       invalidarCacheFront();
       localStorage.removeItem('banda_token');
+      localStorage.removeItem('banda_ultima_acao');
       sessionStorage.removeItem('banda_token');
+      desvincularUsuarioPush();
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('modal-troca-senha').classList.add('hidden');
       document.getElementById('view-login').classList.remove('hidden');
@@ -1181,6 +1304,7 @@
         STATE.usuario = res.usuario;
         STATE.config = res.config || {};
         iniciarApp(res.bootstrap);
+        vincularUsuarioPush(res.usuario);
         if (STATE.usuario.SenhaProvisoria) document.getElementById('modal-troca-senha').classList.remove('hidden');
       } else {
         encerrarSessaoLocal();
@@ -2645,17 +2769,306 @@
     }
 
     /* ========================================================================
-     * [BLOCO 13] REUNIÕES / CONTRATOS (EDITOR RICH-TEXT + FOLHA A4)
+     * [BLOCO 13] REUNIÕES / CONTRATOS (BRIEFING COMPLETO + EDITOR A4)
      * ======================================================================== */
+
+    const PLUS_EXTRAS_OPCOES = [
+      'Saxofone', 'Trombone', 'Percussão',
+      'Dançarino 1', 'Dançarino 2', 'Dançarino 3', 'Dançarino 4'
+    ];
 
     async function renderReunioes() {
       const [eventos, rRes] = await Promise.all([carregarEventosCache(), api('listarReunioes', {})]);
       STATE.reunioesLista = rRes.reunioes || [];
+      STATE.reuniaoRotaAtual = null;
+
       const banner = STATE.config.BANNER_URL
         ? `<img src="${esc(STATE.config.BANNER_URL)}" alt="Banner da Banda" />`
         : '<span>[ Espaço reservado para Banner de Cabeçalho da Banda — configure em Configurações ]</span>';
 
       document.getElementById('main-content').innerHTML = `
+        <div class="card no-print">
+          <h3>📋 Detalhes Antecipados do Evento (Briefing / Pré-Contrato)</h3>
+
+          <!-- 1. DADOS DO CONTRATANTE E ENDEREÇO -->
+          <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
+            <h4 style="color:var(--cor-primaria); margin-bottom:10px;">1. Dados do Contratante e Localização</h4>
+
+            <div class="grid-3">
+              <div class="form-group">
+                <label for="reu-cli-nome">Nome do Contratante</label>
+                <input type="text" id="reu-cli-nome" placeholder="Nome completo ou Razão Social" />
+              </div>
+
+              <div class="form-group">
+                <label for="reu-cli-doc-tipo">Tipo de Documento</label>
+                <select id="reu-cli-doc-tipo" onchange="alterarTipoDocReuniao()">
+                  <option value="CPF" selected>CPF</option>
+                  <option value="CNPJ">CNPJ</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="reu-cli-doc-num" id="reu-cli-doc-label">Número do CPF</label>
+                <input type="text" id="reu-cli-doc-num" maxlength="14" inputmode="numeric" placeholder="000.000.000-00" oninput="aplicarMascaraDocReuniao(this)" />
+              </div>
+            </div>
+
+            <div class="grid-4">
+              <div class="form-group">
+                <label for="reu-cli-cep">CEP</label>
+                <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px; align-items:stretch; width:100%; max-width:100%; min-width:0;">
+                  <input type="text" id="reu-cli-cep" maxlength="9" inputmode="numeric" placeholder="00000-000" oninput="aplicarMascaraCepReuniao(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();pesquisarCepReuniaoUI();}" />
+                  <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="pesquisarCepReuniaoUI()" title="Buscar endereço pelo CEP e calcular rota">🔍 Buscar</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="reu-cli-rua">Rua / Logradouro</label>
+                <input type="text" id="reu-cli-rua" placeholder="Preenchido pelo CEP" />
+              </div>
+
+              <div class="form-group">
+                <label for="reu-cli-numero">Número do Imóvel</label>
+                <input type="text" id="reu-cli-numero" placeholder="Ex.: 123 ou S/N" />
+              </div>
+
+              <div class="form-group">
+                <label for="reu-cli-bairro">Bairro</label>
+                <input type="text" id="reu-cli-bairro" placeholder="Preenchido pelo CEP" />
+              </div>
+            </div>
+
+            <div class="grid-3">
+              <div class="form-group">
+                <label for="reu-cli-cidade">Cidade</label>
+                <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px; align-items:stretch; width:100%; max-width:100%; min-width:0;">
+                  <input type="text" id="reu-cli-cidade" placeholder="Digite ou busque pelo CEP" onkeydown="if(event.key==='Enter'){event.preventDefault();calcularRotaReuniaoUI();}" />
+                  <button type="button" class="btn btn-accent btn-sm" style="white-space:nowrap;" onclick="calcularRotaReuniaoUI()" title="Calcular distância, pedágios e tempo de viagem partindo de 14701-420">🗺️ Rota</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="reu-cli-estado">Estado (UF)</label>
+                <input type="text" id="reu-cli-estado" placeholder="Ex.: SP" />
+              </div>
+
+              <div class="form-group">
+                <label for="reu-cli-pais">País</label>
+                <input type="text" id="reu-cli-pais" value="Brasil" />
+              </div>
+            </div>
+
+            <!-- RESULTADO DA LOGÍSTICA (SEMPRE PARTINDO DE 14701-420) -->
+            <div id="reu-rota-resultado" class="alert alert-info hidden" style="margin-top:8px;"></div>
+          </div>
+
+          <!-- 2. TIPO DE EVENTO E HORÁRIOS -->
+          <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
+            <h4 style="color:var(--cor-primaria); margin-bottom:10px;">2. Tipo de Evento e Horários Previstos</h4>
+
+            <div class="grid-3">
+              <div class="form-group">
+                <label for="reu-tipo-evento">Tipo de Evento</label>
+                <select id="reu-tipo-evento">
+                  <option value="">-- Selecione --</option>
+                  <option value="Casamento">Casamento</option>
+                  <option value="Aniversário">Aniversário</option>
+                  <option value="Evento corporativo">Evento corporativo</option>
+                  <option value="Formatura">Formatura</option>
+                  <option value="Eventos culturais (prefeitura)">Eventos culturais (prefeitura)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="reu-hora-inicio">Previsão de Início do Evento</label>
+                <input type="time" id="reu-hora-inicio" />
+              </div>
+
+              <div class="form-group">
+                <label for="reu-hora-acustico">Início do Acústico (1h, se houver)</label>
+                <input type="time" id="reu-hora-acustico" onchange="atualizarInfoAcusticoReuniao()" />
+                <small id="reu-acustico-info" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Opcional — duração padrão de 1h quando informado.</small>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="reu-hora-banda">Previsão de Início da Banda</label>
+                <input type="time" id="reu-hora-banda" onchange="atualizarInfoBandaReuniao()" />
+              </div>
+
+              <div class="form-group">
+                <label for="reu-horas-banda">Quantidade de Horas de Show da Banda</label>
+                <input type="number" step="0.5" min="0.5" id="reu-horas-banda" placeholder="Ex.: 2 ou 2.5" oninput="atualizarInfoBandaReuniao()" />
+                <small id="reu-banda-info" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Informe o início e a duração para ver a previsão de término.</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. FINANCEIRO E PAGAMENTOS -->
+          <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
+            <h4 style="color:var(--cor-primaria); margin-bottom:10px;">3. Valor do Contrato e Pagamento</h4>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="reu-valor-contrato">Valor do Contrato (R$)</label>
+                <input type="number" step="0.01" min="0" id="reu-valor-contrato" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
+              </div>
+
+              <div class="form-group">
+                <label for="reu-forma-pag">Forma de Pagamento</label>
+                <input type="text" id="reu-forma-pag" list="reu-formas-pag-list" placeholder="Ex.: Pix, Transferência, Cartão, Boleto..." />
+                <datalist id="reu-formas-pag-list">
+                  <option value="Pix"></option>
+                  <option value="Transferência Bancária / TED"></option>
+                  <option value="Cartão de Crédito"></option>
+                  <option value="Boleto Bancário"></option>
+                  <option value="Dinheiro"></option>
+                  <option value="Pix + Dinheiro"></option>
+                </datalist>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
+                <strong style="font-size:0.86rem; color:var(--cor-primaria); display:block; margin-bottom:8px;">📅 Pagamento 1 (Previsto)</strong>
+                <div class="grid-2" style="gap:10px;">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label for="reu-pag1-data">Data Prevista 1</label>
+                    <input type="date" id="reu-pag1-data" />
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label for="reu-pag1-valor">Valor 1 (R$)</label>
+                    <input type="number" step="0.01" min="0" id="reu-pag1-valor" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
+                  </div>
+                </div>
+              </div>
+
+              <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
+                <strong style="font-size:0.86rem; color:var(--cor-primaria); display:block; margin-bottom:8px;">📅 Pagamento 2 (Previsto)</strong>
+                <div class="grid-2" style="gap:10px;">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label for="reu-pag2-data">Data Prevista 2</label>
+                    <input type="date" id="reu-pag2-data" />
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label for="reu-pag2-valor">Valor 2 (R$)</label>
+                    <input type="number" step="0.01" min="0" id="reu-pag2-valor" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="reu-pag-resumo" class="alert alert-info hidden" style="margin-top:10px;"></div>
+          </div>
+
+          <!-- 4. FORMAÇÃO DA BANDA -->
+          <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
+            <h4 style="color:var(--cor-primaria); margin-bottom:10px;">4. Formação da Banda</h4>
+
+            <div class="grid-2" style="align-items:start;">
+              <div class="form-group">
+                <label for="reu-formacao">Formação</label>
+                <select id="reu-formacao" onchange="atualizarFormacaoReuniaoUI()">
+                  <option value="Pocket">Pocket</option>
+                  <option value="Completa" selected>Completa</option>
+                  <option value="Plus">Plus</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Integrantes Inclusos na Formação</label>
+                <div id="reu-formacao-base-info" class="alert alert-info" style="margin-top:0; padding:10px 12px;"></div>
+              </div>
+            </div>
+
+            <!-- CHECKBOXES OPCIONAIS DA FORMAÇÃO POCKET -->
+            <div id="box-reu-pocket-extras" class="hidden" style="margin-top:8px; padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; max-width:100%;">
+              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:8px;">Opcionais para Formação Pocket:</label>
+              <div class="evt-part-grid">
+                <label class="evt-part-item">
+                  <input type="checkbox" class="chk-reu-pocket-extra" value="Roadie" />
+                  <span>Roadie</span>
+                </label>
+                <label class="evt-part-item">
+                  <input type="checkbox" class="chk-reu-pocket-extra" value="Técnico de som" />
+                  <span>Técnico de som</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- CHECKBOXES EXTRAS DA FORMAÇÃO PLUS -->
+            <div id="box-reu-plus-extras" class="hidden" style="margin-top:8px; padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; max-width:100%;">
+              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:8px;">Selecionar Integrantes Extras da Banda Plus:</label>
+              <div class="evt-part-grid">
+                ${PLUS_EXTRAS_OPCOES.map(item => `
+                  <label class="evt-part-item">
+                    <input type="checkbox" class="chk-reu-plus-extra" value="${esc(item)}" />
+                    <span>${esc(item)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. ESTRUTURA (SOM, ILUMINAÇÃO E ALIMENTAÇÃO) -->
+          <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
+            <h4 style="color:var(--cor-primaria); margin-bottom:10px;">5. Estrutura Técnica e Alimentação</h4>
+
+            <div class="grid-3">
+              <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
+                <div class="form-group">
+                  <label for="reu-som-tipo">Estrutura do Som</label>
+                  <select id="reu-som-tipo" onchange="atualizarEstruturasReuniaoUI()">
+                    <option value="Própria">Própria</option>
+                    <option value="Locado pela banda">Locado pela banda</option>
+                    <option value="Locado pelo contratante" selected>Locado pelo contratante</option>
+                  </select>
+                </div>
+                <div class="form-group hidden" id="box-reu-som-valor" style="margin-bottom:0;">
+                  <label for="reu-som-valor">Valor Estrutura de Som (R$)</label>
+                  <input type="number" step="0.01" min="0" id="reu-som-valor" placeholder="0,00" />
+                </div>
+              </div>
+
+              <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
+                <div class="form-group">
+                  <label for="reu-luz-tipo">Estrutura de Iluminação</label>
+                  <select id="reu-luz-tipo" onchange="atualizarEstruturasReuniaoUI()">
+                    <option value="Própria">Própria</option>
+                    <option value="Locado pela banda">Locado pela banda</option>
+                    <option value="Locado pelo contratante" selected>Locado pelo contratante</option>
+                  </select>
+                </div>
+                <div class="form-group hidden" id="box-reu-luz-valor" style="margin-bottom:0;">
+                  <label for="reu-luz-valor">Valor Iluminação (R$)</label>
+                  <input type="number" step="0.01" min="0" id="reu-luz-valor" placeholder="0,00" />
+                </div>
+              </div>
+
+              <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
+                <div class="form-group">
+                  <label for="reu-alim-tipo">Alimentação</label>
+                  <select id="reu-alim-tipo" onchange="atualizarEstruturasReuniaoUI()">
+                    <option value="Fornecida pela banda">Fornecida pela banda</option>
+                    <option value="Fornecida pelo contratante" selected>Fornecida pelo contratante</option>
+                  </select>
+                </div>
+                <div class="form-group hidden" id="box-reu-alim-valor" style="margin-bottom:0;">
+                  <label for="reu-alim-valor">Valor Alimentação (R$)</label>
+                  <input type="number" step="0.01" min="0" id="reu-alim-valor" placeholder="0,00" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="actions-row">
+            <button type="button" class="btn btn-success" onclick="inserirResumoBriefingNoEditor()">📄 Inserir / Atualizar Detalhes na Folha A4</button>
+          </div>
+        </div>
+
+        <!-- EDITOR DE REUNIÕES / CONTRATOS (IMPRESSÃO A4) -->
         <div class="card">
           <div class="no-print">
             <h3>Editor de Reuniões / Contratos (Impressão A4)</h3>
@@ -2683,7 +3096,7 @@
             <div class="banner-placeholder">${banner}</div>
             <div id="editor-reuniao" class="editor-area" contenteditable="true">
               <h2>Pauta / Contrato</h2>
-              <p>Escreva aqui os termos do contrato ou o resumo da reunião...</p>
+              <p>Preencha os detalhes acima e clique em <strong>"Inserir / Atualizar Detalhes na Folha A4"</strong> ou escreva livremente abaixo...</p>
             </div>
           </div>
         </div>
@@ -2691,13 +3104,319 @@
         <div class="card no-print">
           <h3>Documentos Salvos</h3>
           ${STATE.reunioesLista.map((r, i) => `
-            <div style="padding:10px 0; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <div style="padding:10px 0; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <div><strong>${esc(r.Titulo)}</strong> <small>(${formatarDataBR(r.Data)} — ${esc(r.Autor)})</small></div>
               <button class="btn btn-outline btn-sm" onclick="carregarReuniaoNoEditor(${i})">Abrir</button>
             </div>
           `).join('') || '<p>Nenhum documento salvo ainda.</p>'}
         </div>
       `;
+
+      atualizarFormacaoReuniaoUI();
+      atualizarEstruturasReuniaoUI();
+    }
+
+    function aplicarMascaraCepReuniao(el) {
+      let v = String(el.value || '').replace(/\D/g, '').slice(0, 8);
+      if (v.length > 5) v = v.replace(/^(\d{5})(\d)/, '$1-$2');
+      el.value = v;
+    }
+
+    function alterarTipoDocReuniao() {
+      const tipo = document.getElementById('reu-cli-doc-tipo').value;
+      const inp = document.getElementById('reu-cli-doc-num');
+      const lbl = document.getElementById('reu-cli-doc-label');
+      if (tipo === 'CNPJ') {
+        lbl.textContent = 'Número do CNPJ';
+        inp.maxLength = 18;
+        inp.placeholder = '00.000.000/0000-00';
+      } else {
+        lbl.textContent = 'Número do CPF';
+        inp.maxLength = 14;
+        inp.placeholder = '000.000.000-00';
+      }
+      aplicarMascaraDocReuniao(inp);
+    }
+
+    function aplicarMascaraDocReuniao(el) {
+      const tipo = document.getElementById('reu-cli-doc-tipo')?.value || 'CPF';
+      let v = String(el.value || '').replace(/\D/g, '');
+      if (tipo === 'CNPJ') {
+        v = v.slice(0, 14);
+        v = v.replace(/^(\d{2})(\d)/, '$1.$2')
+             .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+             .replace(/\.(\d{3})(\d)/, '.$1/$2')
+             .replace(/(\d{4})(\d)/, '$1-$2');
+      } else {
+        v = v.slice(0, 11);
+        v = v.replace(/(\d{3})(\d)/, '$1.$2')
+             .replace(/(\d{3})(\d)/, '$1.$2')
+             .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      }
+      el.value = v;
+    }
+
+    async function pesquisarCepReuniaoUI() {
+      const cepLimpo = String(document.getElementById('reu-cli-cep').value || '').replace(/\D/g, '');
+      if (cepLimpo.length !== 8) {
+        return toast('Informe um CEP válido com 8 dígitos.');
+      }
+
+      mostrarLoader(true);
+      try {
+        const resp = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+        const dados = await resp.json();
+        if (dados.erro) {
+          toast('CEP não encontrado no ViaCEP.');
+          return;
+        }
+        document.getElementById('reu-cli-rua').value = dados.logradouro || '';
+        document.getElementById('reu-cli-bairro').value = dados.bairro || '';
+        document.getElementById('reu-cli-cidade').value = dados.localidade || '';
+        document.getElementById('reu-cli-estado').value = dados.uf || '';
+        document.getElementById('reu-cli-pais').value = 'Brasil';
+        toast('Endereço preenchido! Calculando distância e pedágios...');
+      } catch (err) {
+        toast('Falha ao consultar CEP: ' + err.message);
+        return;
+      } finally {
+        mostrarLoader(false);
+      }
+
+      await calcularRotaReuniaoUI();
+    }
+
+    async function calcularRotaReuniaoUI() {
+      const payload = {
+        cep: document.getElementById('reu-cli-cep').value.trim(),
+        rua: document.getElementById('reu-cli-rua').value.trim(),
+        numero: document.getElementById('reu-cli-numero').value.trim(),
+        bairro: document.getElementById('reu-cli-bairro').value.trim(),
+        cidade: document.getElementById('reu-cli-cidade').value.trim(),
+        estado: document.getElementById('reu-cli-estado').value.trim(),
+        pais: document.getElementById('reu-cli-pais').value.trim() || 'Brasil'
+      };
+
+      if (!payload.cidade && !payload.cep) {
+        return toast('Digite a cidade ou pesquise o CEP para calcular a distância.');
+      }
+
+      const res = await api('consultarRotaReuniao', payload);
+      const box = document.getElementById('reu-rota-resultado');
+      if (!res.ok || !res.rota) {
+        box.classList.add('hidden');
+        return toast(res.erro || 'Não foi possível calcular a rota.');
+      }
+
+      const r = res.rota;
+      STATE.reuniaoRotaAtual = r;
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <strong>🗺️ Logística Google Maps (Origem fixa: CEP ${esc(r.origemCEP)}):</strong><br/>
+        <strong>Distância:</strong> ${r.distanciaKmIda} km (ida) • <strong>${r.distanciaKmIdaVolta} km (ida/volta)</strong><br/>
+        <strong>Tempo de Viagem:</strong> ${esc(r.tempoViagemIda)} (ida) • ${esc(r.tempoViagemIdaVolta)} (ida/volta)<br/>
+        <strong>Pedágios:</strong> ${r.temPedagio
+          ? `${r.qtdPedagiosIda > 0 ? r.qtdPedagiosIda + ' praça(s) na ida (' + r.qtdPedagiosIdaVolta + ' ida/volta)' : 'Pedágio na rota'} — <strong>${moeda(r.valorPedagioIdaVolta)}</strong> (ida/volta) <small>(${esc(r.detalhePedagio)})</small>`
+          : 'Sem pedágio na rota (R$ 0,00)'}
+      `;
+    }
+
+    function somarHorasReuniao_(horaStr, horasDec) {
+      if (!horaStr || horaStr.indexOf(':') === -1) return '';
+      const [h, m] = horaStr.split(':').map(Number);
+      const addMin = Math.round(Number(horasDec || 0) * 60);
+      if (isNaN(h) || isNaN(m) || !addMin || addMin <= 0) return '';
+      const total = ((h * 60 + m + addMin) % 1440 + 1440) % 1440;
+      return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+    }
+
+    function atualizarInfoAcusticoReuniao() {
+      const h = document.getElementById('reu-hora-acustico')?.value || '';
+      const info = document.getElementById('reu-acustico-info');
+      if (!info) return;
+      if (h) {
+        info.textContent = `Duração prevista: 1h (${h} às ${somarHorasReuniao_(h, 1)}).`;
+      } else {
+        info.textContent = 'Opcional — duração padrão de 1h quando informado.';
+      }
+    }
+
+    function atualizarInfoBandaReuniao() {
+      const h = document.getElementById('reu-hora-banda')?.value || '';
+      const dur = Number(document.getElementById('reu-horas-banda')?.value || 0);
+      const info = document.getElementById('reu-banda-info');
+      if (!info) return;
+      if (h && dur > 0) {
+        info.textContent = `Previsão do show: ${h} às ${somarHorasReuniao_(h, dur)} (${dur}h).`;
+      } else {
+        info.textContent = 'Informe o início e a duração para ver a previsão de término.';
+      }
+    }
+
+    function atualizarResumoPagamentosReuniao() {
+      const box = document.getElementById('reu-pag-resumo');
+      if (!box) return;
+      const totalContrato = Number(document.getElementById('reu-valor-contrato')?.value || 0);
+      const p1 = Number(document.getElementById('reu-pag1-valor')?.value || 0);
+      const p2 = Number(document.getElementById('reu-pag2-valor')?.value || 0);
+      const soma = Number((p1 + p2).toFixed(2));
+
+      if (!totalContrato && !soma) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+      const diff = Number((totalContrato - soma).toFixed(2));
+      if (totalContrato > 0 && Math.abs(diff) > 0.01) {
+        box.className = 'alert alert-warn';
+        box.innerHTML = `Soma dos pagamentos: <strong>${moeda(soma)}</strong> • Valor do contrato: <strong>${moeda(totalContrato)}</strong> • Diferença: <strong>${moeda(diff)}</strong>.`;
+      } else {
+        box.className = 'alert alert-info';
+        box.innerHTML = `Soma dos pagamentos: <strong>${moeda(soma)}</strong>${totalContrato > 0 ? ' (bate com o valor do contrato).' : '.'}`;
+      }
+    }
+
+    function atualizarFormacaoReuniaoUI() {
+      const formacao = document.getElementById('reu-formacao')?.value || 'Completa';
+      const info = document.getElementById('reu-formacao-base-info');
+      const boxPocket = document.getElementById('box-reu-pocket-extras');
+      const boxPlus = document.getElementById('box-reu-plus-extras');
+
+      if (formacao === 'Pocket') {
+        info.innerHTML = '<strong>Base Pocket:</strong> Bateria, Baixo, Guitarra, Voz 1.';
+        boxPocket.classList.remove('hidden');
+        boxPlus.classList.add('hidden');
+      } else if (formacao === 'Plus') {
+        info.innerHTML = '<strong>Base Plus:</strong> Bateria, Baixo, Guitarra, Trompete, Voz 1 e Voz 2, Roadie, Técnico de som.';
+        boxPocket.classList.add('hidden');
+        boxPlus.classList.remove('hidden');
+      } else {
+        info.innerHTML = '<strong>Base Completa:</strong> Bateria, Baixo, Guitarra, Trompete, Voz 1 e Voz 2, Roadie e Técnico de som.';
+        boxPocket.classList.add('hidden');
+        boxPlus.classList.add('hidden');
+      }
+    }
+
+    function atualizarEstruturasReuniaoUI() {
+      const som = document.getElementById('reu-som-tipo')?.value || '';
+      const luz = document.getElementById('reu-luz-tipo')?.value || '';
+      const alim = document.getElementById('reu-alim-tipo')?.value || '';
+
+      const somComValor = som === 'Própria' || som === 'Locado pela banda';
+      const luzComValor = luz === 'Própria' || luz === 'Locado pela banda';
+      const alimComValor = alim === 'Fornecida pela banda';
+
+      document.getElementById('box-reu-som-valor').classList.toggle('hidden', !somComValor);
+      if (!somComValor) document.getElementById('reu-som-valor').value = '';
+
+      document.getElementById('box-reu-luz-valor').classList.toggle('hidden', !luzComValor);
+      if (!luzComValor) document.getElementById('reu-luz-valor').value = '';
+
+      document.getElementById('box-reu-alim-valor').classList.toggle('hidden', !alimComValor);
+      if (!alimComValor) document.getElementById('reu-alim-valor').value = '';
+    }
+
+    function inserirResumoBriefingNoEditor() {
+      const nome = document.getElementById('reu-cli-nome').value.trim();
+      const docTipo = document.getElementById('reu-cli-doc-tipo').value;
+      const docNum = document.getElementById('reu-cli-doc-num').value.trim();
+      const cep = document.getElementById('reu-cli-cep').value.trim();
+      const rua = document.getElementById('reu-cli-rua').value.trim();
+      const numero = document.getElementById('reu-cli-numero').value.trim();
+      const bairro = document.getElementById('reu-cli-bairro').value.trim();
+      const cidade = document.getElementById('reu-cli-cidade').value.trim();
+      const estado = document.getElementById('reu-cli-estado').value.trim();
+      const pais = document.getElementById('reu-cli-pais').value.trim();
+
+      const tipoEvento = document.getElementById('reu-tipo-evento').value;
+      const hInicio = document.getElementById('reu-hora-inicio').value;
+      const hAcustico = document.getElementById('reu-hora-acustico').value;
+      const hBanda = document.getElementById('reu-hora-banda').value;
+      const horasBanda = document.getElementById('reu-horas-banda').value;
+
+      const valorContrato = document.getElementById('reu-valor-contrato').value;
+      const formaPag = document.getElementById('reu-forma-pag').value.trim();
+      const pag1Data = document.getElementById('reu-pag1-data').value;
+      const pag1Valor = document.getElementById('reu-pag1-valor').value;
+      const pag2Data = document.getElementById('reu-pag2-data').value;
+      const pag2Valor = document.getElementById('reu-pag2-valor').value;
+
+      const formacao = document.getElementById('reu-formacao').value;
+      const pocketExtras = Array.from(document.querySelectorAll('.chk-reu-pocket-extra:checked')).map(c => c.value);
+      const plusExtras = Array.from(document.querySelectorAll('.chk-reu-plus-extra:checked')).map(c => c.value);
+
+      let descricaoFormacao = '';
+      if (formacao === 'Pocket') {
+        descricaoFormacao = 'Pocket (Bateria, Baixo, Guitarra, Voz 1' +
+          (pocketExtras.length ? ' + ' + pocketExtras.join(', ') : '') + ')';
+      } else if (formacao === 'Plus') {
+        descricaoFormacao = 'Plus (Bateria, Baixo, Guitarra, Trompete, Voz 1, Voz 2, Roadie, Técnico de som' +
+          (plusExtras.length ? ' + Extras: ' + plusExtras.join(', ') : '') + ')';
+      } else {
+        descricaoFormacao = 'Completa (Bateria, Baixo, Guitarra, Trompete, Voz 1, Voz 2, Roadie e Técnico de som)';
+      }
+
+      const somTipo = document.getElementById('reu-som-tipo').value;
+      const somValor = document.getElementById('reu-som-valor').value;
+      const luzTipo = document.getElementById('reu-luz-tipo').value;
+      const luzValor = document.getElementById('reu-luz-valor').value;
+      const alimTipo = document.getElementById('reu-alim-tipo').value;
+      const alimValor = document.getElementById('reu-alim-valor').value;
+
+      const endLinha = [
+        rua ? (rua + (numero ? ', nº ' + numero : '')) : '',
+        bairro,
+        cidade ? (cidade + (estado ? '/' + estado : '')) : estado,
+        pais,
+        cep ? ('CEP: ' + cep) : ''
+      ].filter(Boolean).join(' — ');
+
+      const r = STATE.reuniaoRotaAtual;
+      const blocoLogistica = r ? `
+        <p><strong>Deslocamento (origem CEP ${esc(r.origemCEP)}):</strong> ${r.distanciaKmIda} km ida (${r.distanciaKmIdaVolta} km ida/volta) |
+        <strong>Tempo de viagem:</strong> ${esc(r.tempoViagemIda)} (ida) • ${esc(r.tempoViagemIdaVolta)} (ida/volta) |
+        <strong>Pedágios:</strong> ${r.temPedagio ? `${r.qtdPedagiosIda > 0 ? r.qtdPedagiosIda + ' praça(s)/trecho (' + r.qtdPedagiosIdaVolta + ' ida/volta)' : 'Pedágio na rota'} — ${moeda(r.valorPedagioIdaVolta)} (ida/volta)` : 'Sem pedágio'}</p>
+      ` : '';
+
+      const bandaFim = (hBanda && Number(horasBanda) > 0) ? ` às ${somarHorasReuniao_(hBanda, horasBanda)}` : '';
+
+      const htmlResumo = `
+        <div id="bloco-resumo-briefing" style="margin-bottom:16px;">
+          <h2>Detalhes do Evento — ${esc(tipoEvento || 'Reunião / Contrato')}</h2>
+          <p><strong>Contratante:</strong> ${esc(nome || '-')} | <strong>${esc(docTipo)}:</strong> ${esc(docNum || '-')}</p>
+          <p><strong>Endereço:</strong> ${esc(endLinha || '-')}</p>
+          ${blocoLogistica}
+          <hr style="margin:10px 0;" />
+          <p><strong>Tipo de Evento:</strong> ${esc(tipoEvento || '-')}</p>
+          <p><strong>Início do Evento:</strong> ${esc(hInicio || '-')} |
+             <strong>Acústico (1h):</strong> ${hAcustico ? `${esc(hAcustico)} às ${esc(somarHorasReuniao_(hAcustico, 1))}` : 'Não incluso'} |
+             <strong>Início da Banda:</strong> ${hBanda ? `${esc(hBanda)}${esc(bandaFim)}` : '-'} |
+             <strong>Duração Show Banda:</strong> ${horasBanda ? esc(horasBanda) + 'h' : '-'}</p>
+          <p><strong>Formação:</strong> ${esc(descricaoFormacao)}</p>
+          <p><strong>Estrutura de Som:</strong> ${esc(somTipo)}${(somTipo !== 'Locado pelo contratante' && somValor) ? ' (' + moeda(somValor) + ')' : ''} |
+             <strong>Iluminação:</strong> ${esc(luzTipo)}${(luzTipo !== 'Locado pelo contratante' && luzValor) ? ' (' + moeda(luzValor) + ')' : ''} |
+             <strong>Alimentação:</strong> ${esc(alimTipo)}${(alimTipo === 'Fornecida pela banda' && alimValor) ? ' (' + moeda(alimValor) + ')' : ''}</p>
+          <hr style="margin:10px 0;" />
+          <p><strong>Valor do Contrato:</strong> ${valorContrato ? moeda(valorContrato) : '-'} |
+             <strong>Forma de Pagamento:</strong> ${esc(formaPag || '-')}</p>
+          <p><strong>Previsão de Pagamento 1:</strong> ${pag1Data ? formatarDataBR(pag1Data) : '-'} — ${pag1Valor ? moeda(pag1Valor) : '-'}<br/>
+             <strong>Previsão de Pagamento 2:</strong> ${pag2Data ? formatarDataBR(pag2Data) : '-'} — ${pag2Valor ? moeda(pag2Valor) : '-'}</p>
+        </div>
+      `;
+
+      const editor = document.getElementById('editor-reuniao');
+      const blocoAntigo = editor.querySelector('#bloco-resumo-briefing');
+      if (blocoAntigo) {
+        blocoAntigo.outerHTML = htmlResumo;
+      } else {
+        editor.innerHTML = htmlResumo + '<hr style="margin:12px 0;" /><p><strong>Observações / Cláusulas adicionais:</strong></p><p></p>';
+      }
+
+      const inpTitulo = document.getElementById('reu-titulo');
+      if (inpTitulo && !inpTitulo.value.trim()) {
+        inpTitulo.value = [tipoEvento || 'Contrato / Reunião', nome].filter(Boolean).join(' — ');
+      }
+      toast('Detalhes inseridos na folha A4! Você já pode revisar, salvar ou imprimir.');
     }
 
     function carregarReuniaoNoEditor(idx) {
