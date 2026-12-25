@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v3.0.2" />
+  <meta name="app-version" content="v3.0.3" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -1229,6 +1229,15 @@
     const IN_FLIGHT = {};
     let _loaderAtivos = 0;
 
+    function lerJsonStorageSeguro_(storage, chave, fallback) {
+      try {
+        const raw = storage.getItem(chave);
+        return raw === null ? fallback : JSON.parse(raw);
+      } catch (e) {
+        return fallback;
+      }
+    }
+
     const INVALIDACAO_POR_ACAO = {
       criarEvento: ['eventos', 'dashboard', 'ganhos'],
       atualizarEvento: ['eventos', 'dashboard', 'ganhos'],
@@ -1295,7 +1304,11 @@
       luzCenaAnexoPendente: '',
       notificacoes: [],
       gcalAccessToken: sessionStorage.getItem('master_gcal_token') || '',
-      gcalTokenExp: Number(sessionStorage.getItem('master_gcal_exp') || 0)
+      gcalTokenExp: Number(sessionStorage.getItem('master_gcal_exp') || 0),
+      gcalAgendas: lerJsonStorageSeguro_(sessionStorage, 'master_gcal_agendas', []),
+      gcalAgendaDestinoId: localStorage.getItem('master_gcal_destino_id') || 'primary',
+      gcalAgendasLeituraIds: lerJsonStorageSeguro_(localStorage, 'master_gcal_leitura_ids', null),
+      gcalEventosExternos: lerJsonStorageSeguro_(sessionStorage, 'master_gcal_ext_eventos', [])
     };
 
     const ITENS_MENU = [
@@ -1433,7 +1446,7 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
     }
 
     function usandoGasNativo() {
@@ -1977,23 +1990,66 @@
       }
     }
     
-       /* ========================================================================
-     * [BLOCO 07] GOOGLE AGENDA (SYNC DE FUTUROS) + CALENDÁRIO APPLE (HTTPS .ICS)
+     /* ========================================================================
+     * [BLOCO 07] GOOGLE AGENDA (MÚLTIPLAS AGENDAS + LEITURA NO HTML) E APPLE .ICS
      * ======================================================================== */
 
     const LEMBRETES_CALENDARIO_MIN = [10080, 4320, 180]; // 1 semana, 3 dias e 3 horas
+    const GCAL_SCOPES = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly';
     let _gcalSyncEmAndamento = false;
 
     function gcalMasterConectado_() {
       return Boolean(STATE.gcalAccessToken && Date.now() < STATE.gcalTokenExp);
     }
 
+    function obterCalendarIdDestinoGcal_() {
+      return String(STATE.gcalAgendaDestinoId || localStorage.getItem('master_gcal_destino_id') || 'primary').trim() || 'primary';
+    }
+
     function limparTokenGcalMaster_() {
       STATE.gcalAccessToken = '';
       STATE.gcalTokenExp = 0;
+      STATE.gcalAgendas = [];
+      STATE.gcalEventosExternos = [];
       sessionStorage.removeItem('master_gcal_token');
       sessionStorage.removeItem('master_gcal_exp');
+      sessionStorage.removeItem('master_gcal_agendas');
+      sessionStorage.removeItem('master_gcal_ext_eventos');
       atualizarBotaoGcalMaster();
+    }
+
+    function corTextoContraste_(hex) {
+      const limpo = String(hex || '').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(limpo)) return '#FFFFFF';
+      const full = limpo.length === 3
+        ? limpo.split('').map(c => c + c).join('')
+        : limpo;
+      const r = parseInt(full.slice(0, 2), 16);
+      const g = parseInt(full.slice(2, 4), 16);
+      const b = parseInt(full.slice(4, 6), 16);
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return lum > 0.62 ? '#0F172A' : '#FFFFFF';
+    }
+
+    function converterDateTimeParaSP_(isoStr) {
+      const dt = new Date(isoStr);
+      if (isNaN(dt.getTime())) return { dataISO: '', hora: '' };
+      const partes = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(dt);
+      const mapa = {};
+      partes.forEach(p => { mapa[p.type] = p.value; });
+      const hh = mapa.hour === '24' ? '00' : mapa.hour;
+      return {
+        dataISO: `${mapa.year}-${mapa.month}-${mapa.day}`,
+        hora: `${hh}:${mapa.minute}`
+      };
     }
 
     function atualizarBotaoGcalMaster() {
@@ -2008,15 +2064,14 @@
       btn.textContent = conectado ? '🔄 Sincronizar Google Agenda' : '📆 Conectar Google Calendar';
       btn.className = conectado ? 'btn btn-success btn-sm' : 'btn btn-outline btn-sm';
       btn.title = conectado
-        ? 'Clique para enviar e atualizar todos os eventos futuros na sua Google Agenda'
-        : 'Conectar sua conta Google e carregar todos os eventos futuros na Google Agenda';
-      // Sobrescreve o onclick do [BLOCO 03] sem precisar editar o HTML
+        ? 'Lê suas agendas selecionadas para o HTML e envia os shows futuros para a agenda de destino'
+        : 'Conectar sua conta Google para ler suas agendas e sincronizar eventos';
       btn.onclick = gerenciarBotaoGcalMaster;
     }
 
     function gerenciarBotaoGcalMaster() {
       if (gcalMasterConectado_()) {
-        sincronizarEventosFuturosGcalMaster();
+        sincronizarEventosFuturosGcalMaster({ ler: true, enviar: true });
       } else {
         conectarGoogleCalendarMaster();
       }
@@ -2035,7 +2090,7 @@
 
       const tokenClient = google.accounts.oauth2.initTokenClient({
         client_id: clientId,
-        scope: 'https://www.googleapis.com/auth/calendar.events',
+        scope: GCAL_SCOPES,
         callback: async (resp) => {
           if (resp.error) return toast('Login Google cancelado ou recusado: ' + resp.error);
           STATE.gcalAccessToken = resp.access_token;
@@ -2043,12 +2098,409 @@
           sessionStorage.setItem('master_gcal_token', STATE.gcalAccessToken);
           sessionStorage.setItem('master_gcal_exp', String(STATE.gcalTokenExp));
           atualizarBotaoGcalMaster();
-          toast('Google Calendar conectado! Sincronizando eventos futuros...');
-          await sincronizarEventosFuturosGcalMaster();
+          toast('Google Calendar conectado! Buscando suas agendas e eventos...');
+          await sincronizarEventosFuturosGcalMaster({ ler: true, enviar: false });
           if (STATE.telaAtual === 'agenda') renderAgenda();
         }
       });
       tokenClient.requestAccessToken({ prompt: 'consent' });
+    }
+
+    function agendaGravavelGcal_(ag) {
+      return ag && ['owner', 'writer', 'writerWithoutPrivateAccess'].includes(ag.accessRole);
+    }
+
+    function agendaLegivelGcal_(ag) {
+      return ag && ag.accessRole !== 'freeBusyReader';
+    }
+
+    async function listarAgendasGcal_() {
+      if (!gcalMasterConectado_()) {
+        return { ok: false, status: 401, erro: 'Sessão Google expirada.' };
+      }
+
+      const agendas = [];
+      let pageToken = '';
+
+      do {
+        const params = new URLSearchParams({ maxResults: '250' });
+        if (pageToken) params.set('pageToken', pageToken);
+
+        const resp = await fetch(
+          'https://www.googleapis.com/calendar/v3/users/me/calendarList?' + params.toString(),
+          { headers: { 'Authorization': 'Bearer ' + STATE.gcalAccessToken } }
+        );
+
+        if (!resp.ok) {
+          let msg = 'HTTP ' + resp.status;
+          try {
+            const j = await resp.json();
+            if (j && j.error && j.error.message) msg = j.error.message;
+          } catch (e) {}
+          if (resp.status === 401 || resp.status === 403) limparTokenGcalMaster_();
+          return { ok: false, status: resp.status, erro: msg };
+        }
+
+        const data = await resp.json();
+        (data.items || []).forEach(item => {
+          agendas.push({
+            id: String(item.id || ''),
+            nome: String(item.summaryOverride || item.summary || item.id || 'Sem título'),
+            primary: Boolean(item.primary),
+            accessRole: String(item.accessRole || 'reader'),
+            backgroundColor: String(item.backgroundColor || '#0F766E')
+          });
+        });
+
+        pageToken = data.nextPageToken || '';
+      } while (pageToken);
+
+      agendas.sort((a, b) => {
+        if (a.primary !== b.primary) return a.primary ? -1 : 1;
+        return a.nome.localeCompare(b.nome, 'pt-BR');
+      });
+
+      STATE.gcalAgendas = agendas;
+      sessionStorage.setItem('master_gcal_agendas', JSON.stringify(agendas));
+
+      // Na primeira conexão (sem preferência salva), seleciona todas as agendas legíveis para exibir no HTML
+      const legiveisIds = agendas.filter(agendaLegivelGcal_).map(a => a.id);
+      if (!Array.isArray(STATE.gcalAgendasLeituraIds)) {
+        STATE.gcalAgendasLeituraIds = legiveisIds;
+        localStorage.setItem('master_gcal_leitura_ids', JSON.stringify(STATE.gcalAgendasLeituraIds));
+      } else {
+        const setValidas = new Set(legiveisIds);
+        STATE.gcalAgendasLeituraIds = STATE.gcalAgendasLeituraIds.filter(id => setValidas.has(id));
+        localStorage.setItem('master_gcal_leitura_ids', JSON.stringify(STATE.gcalAgendasLeituraIds));
+      }
+
+      // Garante que a agenda de destino (envio App -> Google) seja válida e gravável
+      const gravaveis = agendas.filter(agendaGravavelGcal_);
+      const destinoSalvo = obterCalendarIdDestinoGcal_();
+      const destinoExiste = gravaveis.some(a => a.id === destinoSalvo || (destinoSalvo === 'primary' && a.primary));
+      if (!destinoExiste && gravaveis.length > 0) {
+        const padrao = gravaveis.find(a => a.primary) || gravaveis[0];
+        STATE.gcalAgendaDestinoId = padrao.id;
+        localStorage.setItem('master_gcal_destino_id', padrao.id);
+      }
+
+      return { ok: true, agendas };
+    }
+
+    async function carregarEventosDasAgendasGcal_() {
+      if (!gcalMasterConectado_()) {
+        return { ok: false, status: 401, erro: 'Sessão Google expirada.' };
+      }
+
+      if (!Array.isArray(STATE.gcalAgendas) || !STATE.gcalAgendas.length) {
+        const rAg = await listarAgendasGcal_();
+        if (!rAg.ok) return rAg;
+      }
+
+      const idsSelecionados = Array.isArray(STATE.gcalAgendasLeituraIds) ? STATE.gcalAgendasLeituraIds : [];
+      if (!idsSelecionados.length) {
+        STATE.gcalEventosExternos = [];
+        sessionStorage.setItem('master_gcal_ext_eventos', '[]');
+        return { ok: true, total: 0, qtdAgendas: 0, erros: 0 };
+      }
+
+      const agora = new Date();
+      const inicioMes = new Date(agora.getFullYear(), agora.getMonth(), 1);
+      inicioMes.setDate(inicioMes.getDate() - 1);
+      const fimJanela = new Date(agora.getFullYear() + 1, agora.getMonth(), agora.getDate());
+
+      const mapaAgendas = {};
+      STATE.gcalAgendas.forEach(a => { mapaAgendas[a.id] = a; });
+
+      const vistos = new Set();
+      const coletados = [];
+      let erros = 0;
+      let ultimoErro = '';
+
+      for (const calId of idsSelecionados) {
+        const infoAg = mapaAgendas[calId];
+        if (!infoAg || !agendaLegivelGcal_(infoAg)) continue;
+
+        let pageToken = '';
+        do {
+          const params = new URLSearchParams({
+            singleEvents: 'true',
+            orderBy: 'startTime',
+            showDeleted: 'false',
+            timeMin: inicioMes.toISOString(),
+            timeMax: fimJanela.toISOString(),
+            maxResults: '2500'
+          });
+          if (pageToken) params.set('pageToken', pageToken);
+
+          const resp = await fetch(
+            'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(calId) + '/events?' + params.toString(),
+            { headers: { 'Authorization': 'Bearer ' + STATE.gcalAccessToken } }
+          );
+
+          if (!resp.ok) {
+            erros += 1;
+            let msg = 'HTTP ' + resp.status;
+            try {
+              const j = await resp.json();
+              if (j && j.error && j.error.message) msg = j.error.message;
+            } catch (e) {}
+            ultimoErro = msg;
+            if (resp.status === 401) {
+              limparTokenGcalMaster_();
+              return { ok: false, status: 401, erro: msg };
+            }
+            if (resp.status === 403 && /insufficient|scope/i.test(msg)) {
+              limparTokenGcalMaster_();
+              return { ok: false, status: 403, erro: 'Autorize novamente o Google Calendar para liberar a leitura das suas agendas (escopo calendar.readonly).' };
+            }
+            break;
+          }
+
+          const data = await resp.json();
+          (data.items || []).forEach(item => {
+            if (item.status === 'cancelled') return;
+
+            // Ignora eventos que já foram enviados pelo próprio WebApp para evitar duplicatas no HTML
+            const priv = (item.extendedProperties && item.extendedProperties.private) || {};
+            if (String(priv.repriseApp || '') === 'true') return;
+
+            const startObj = item.start || {};
+            const endObj = item.end || {};
+            let dataISO = '';
+            let horaIni = '';
+            let horaFim = '';
+            let diaInteiro = false;
+
+            if (startObj.dateTime) {
+              const iniSP = converterDateTimeParaSP_(startObj.dateTime);
+              dataISO = iniSP.dataISO;
+              horaIni = iniSP.hora;
+              if (endObj.dateTime) {
+                horaFim = converterDateTimeParaSP_(endObj.dateTime).hora;
+              }
+            } else if (startObj.date) {
+              dataISO = String(startObj.date).substring(0, 10);
+              diaInteiro = true;
+            }
+
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dataISO)) return;
+
+            const chaveDedup = (item.iCalUID ? String(item.iCalUID) : (calId + '::' + item.id)) + '::' + dataISO;
+            if (vistos.has(chaveDedup)) return;
+            vistos.add(chaveDedup);
+
+            coletados.push({
+              ID_Evento: 'GCAL_' + String(infoAg.id).replace(/[^a-zA-Z0-9]/g, '').slice(-8) + '_' + String(item.id || Date.now()),
+              ID_Google_Origem: String(item.id || ''),
+              Calendar_ID_Origem: calId,
+              Nome_Agenda: infoAg.nome,
+              Cor_Agenda: infoAg.backgroundColor || '#0F766E',
+              Html_Link: String(item.htmlLink || ''),
+              Data: dataISO,
+              Cidade: '',
+              Local: String(item.summary || '(Sem título)'),
+              Endereco: String(item.location || ''),
+              CEP: '',
+              Horario_Inicio_Evento: diaInteiro ? '' : horaIni,
+              Horario_Fim_Evento: diaInteiro ? '' : horaFim,
+              Horario_Show_Acustico: '',
+              Horario_Show_Banda: '',
+              Dia_Inteiro: diaInteiro,
+              Status: 'Confirmado',
+              Observacoes: String(item.description || ''),
+              Eh_Evento_Usuario: false,
+              Eh_Google_Externo: true
+            });
+          });
+
+          pageToken = data.nextPageToken || '';
+        } while (pageToken);
+      }
+
+      coletados.sort((a, b) => {
+        if (a.Data !== b.Data) return a.Data.localeCompare(b.Data);
+        return String(a.Horario_Inicio_Evento || '00:00').localeCompare(String(b.Horario_Inicio_Evento || '00:00'));
+      });
+
+      STATE.gcalEventosExternos = coletados;
+      try {
+        sessionStorage.setItem('master_gcal_ext_eventos', JSON.stringify(coletados.slice(0, 500)));
+      } catch (e) {}
+
+      return { ok: true, total: coletados.length, qtdAgendas: idsSelecionados.length, erros, ultimoErro };
+    }
+
+    function obterEventosCalendarioHtml_(eventosBase) {
+      const base = Array.isArray(eventosBase) ? eventosBase : [];
+      if (!STATE.usuario || STATE.usuario.Perfil !== 'master') return base;
+      const externos = Array.isArray(STATE.gcalEventosExternos) ? STATE.gcalEventosExternos : [];
+      if (!externos.length) return base;
+
+      const idsGcalPlanilha = new Set(
+        base.map(e => String(e.ID_Google_Calendar || '').trim()).filter(Boolean)
+      );
+      const filtrados = externos.filter(ev => !idsGcalPlanilha.has(ev.ID_Google_Origem));
+      return base.concat(filtrados);
+    }
+
+    function renderCardGoogleAgendasMaster() {
+      if (!STATE.usuario || STATE.usuario.Perfil !== 'master') return '';
+
+      if (!gcalMasterConectado_()) {
+        return `
+          <div class="card" style="border-left:5px solid #0F766E;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div>
+                <h3 style="margin:0 0 4px;">📆 Integração Google Agenda (Outras Agendas)</h3>
+                <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin:0;">
+                  Conecte sua conta Google para escolher agendas secundárias, exibir os eventos delas direto no calendário abaixo e definir qual agenda recebe os shows do app.
+                </p>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" onclick="conectarGoogleCalendarMaster()">📆 Conectar Google Calendar</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const agendas = Array.isArray(STATE.gcalAgendas) ? STATE.gcalAgendas : [];
+      const gravaveis = agendas.filter(agendaGravavelGcal_);
+      const destinoId = obterCalendarIdDestinoGcal_();
+      const leituraSet = new Set(Array.isArray(STATE.gcalAgendasLeituraIds) ? STATE.gcalAgendasLeituraIds : []);
+      const externos = Array.isArray(STATE.gcalEventosExternos) ? STATE.gcalEventosExternos : [];
+      const hojeISO = toISODataLocal(new Date());
+      const externosFuturos = externos.filter(e => e.Data >= hojeISO).slice(0, 15);
+
+      return `
+        <div class="card" style="border-left:5px solid #0F766E;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <h3 style="margin:0;">📆 Minhas Agendas do Google (Leitura no HTML e Envio)</h3>
+            <div class="actions-row">
+              <button type="button" class="btn btn-outline btn-sm" onclick="atualizarSomenteLeituraGcalUI()">🔄 Ler Agendas no HTML</button>
+              <button type="button" class="btn btn-success btn-sm" onclick="sincronizarEventosFuturosGcalMaster({ ler: false, enviar: true })">⬆️ Enviar Shows → Google</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="desconectarGoogleCalendarMaster()">Desconectar</button>
+            </div>
+          </div>
+
+          ${!agendas.length ? `
+            <div class="alert alert-warn" style="margin-top:0;">
+              Nenhuma agenda listada ainda. Clique em <strong>🔄 Ler Agendas no HTML</strong> (ou reconecte se você acabou de adicionar o escopo <code>calendar.readonly</code> no Google Cloud Console).
+            </div>
+          ` : `
+            <div class="grid-2" style="align-items:start; margin-bottom:10px;">
+              <div class="form-group" style="margin:0;">
+                <label for="gcal-destino-select">Agenda de destino (App → Google)</label>
+                <select id="gcal-destino-select" onchange="alterarAgendaDestinoGcal_(this.value)">
+                  ${gravaveis.map(a => `
+                    <option value="${esc(a.id)}" ${(a.id === destinoId || (destinoId === 'primary' && a.primary)) ? 'selected' : ''}>
+                      ${esc(a.nome)}${a.primary ? ' (Primária)' : ''}
+                    </option>
+                  `).join('')}
+                </select>
+                <small style="color:var(--cor-texto-suave); display:block; margin-top:4px;">
+                  Novos shows e o botão "Enviar Shows → Google" vão para esta agenda.
+                </small>
+              </div>
+
+              <div class="form-group" style="margin:0;">
+                <label>Agendas exibidas no calendário HTML (Google → HTML)</label>
+                <div class="evt-part-grid" style="max-height:170px;">
+                  ${agendas.map(a => {
+                    const legivel = agendaLegivelGcal_(a);
+                    const checked = legivel && leituraSet.has(a.id) ? 'checked' : '';
+                    return `
+                      <label class="evt-part-item" title="${esc(a.nome)}" style="${legivel ? '' : 'opacity:0.55; cursor:not-allowed;'}">
+                        <input type="checkbox" data-cal-id="${esc(a.id)}" ${checked} ${legivel ? '' : 'disabled'} onchange="alternarAgendaLeituraGcalEl(this)" />
+                        <span style="display:inline-flex; align-items:center; gap:6px; min-width:0;">
+                          <span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:${esc(a.backgroundColor)}; flex-shrink:0;"></span>
+                          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(a.nome)}${a.primary ? ' ★' : (!legivel ? ' (bloqueada)' : '')}</span>
+                        </span>
+                      </label>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="alert alert-info" style="margin-top:6px;">
+              Exibindo <strong>${externos.length}</strong> evento(s) lido(s) de <strong>${leituraSet.size}</strong> agenda(s) Google no calendário abaixo (mês atual até 1 ano à frente).
+              ${externosFuturos.length ? `
+                <details style="margin-top:8px;">
+                  <summary style="cursor:pointer; font-weight:700;">Ver próximos ${externosFuturos.length} evento(s) lidos da Google Agenda</summary>
+                  <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+                    ${externosFuturos.map(ev => `
+                      <div style="padding:8px 10px; background:#FFF; border:1px solid var(--cor-borda); border-left:4px solid ${esc(ev.Cor_Agenda)}; border-radius:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div style="min-width:0; flex:1;">
+                          <strong>${esc(ev.Local)}</strong>
+                          <small style="display:block; color:#475569;">
+                            ${formatarDataBR(ev.Data)} • ${ev.Dia_Inteiro ? 'Dia inteiro' : (esc(ev.Horario_Inicio_Evento || '-') + (ev.Horario_Fim_Evento ? ' às ' + esc(ev.Horario_Fim_Evento) : ''))} • Agenda: ${esc(ev.Nome_Agenda)}
+                          </small>
+                        </div>
+                        <div class="actions-row">
+                          <button type="button" class="btn btn-outline btn-sm" onclick="abrirModalEvento('${esc(ev.ID_Evento)}')">Detalhes</button>
+                          <button type="button" class="btn btn-primary btn-sm" onclick="preencherCadastroComEventoGcal('${esc(ev.ID_Evento)}')">Usar como Show</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </details>
+              ` : ''}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function alterarAgendaDestinoGcal_(calId) {
+      const id = String(calId || 'primary').trim() || 'primary';
+      STATE.gcalAgendaDestinoId = id;
+      localStorage.setItem('master_gcal_destino_id', id);
+      const info = (STATE.gcalAgendas || []).find(a => a.id === id);
+      toast('Agenda de destino definida: ' + (info ? info.nome : id));
+    }
+
+    async function alternarAgendaLeituraGcalEl(el) {
+      const calId = String(el.dataset.calId || '').trim();
+      if (!calId) return;
+      const atual = new Set(Array.isArray(STATE.gcalAgendasLeituraIds) ? STATE.gcalAgendasLeituraIds : []);
+      if (el.checked) atual.add(calId);
+      else atual.delete(calId);
+
+      STATE.gcalAgendasLeituraIds = Array.from(atual);
+      localStorage.setItem('master_gcal_leitura_ids', JSON.stringify(STATE.gcalAgendasLeituraIds));
+      await atualizarSomenteLeituraGcalUI();
+    }
+
+    async function atualizarSomenteLeituraGcalUI() {
+      await sincronizarEventosFuturosGcalMaster({ ler: true, enviar: false });
+    }
+
+    function desconectarGoogleCalendarMaster() {
+      limparTokenGcalMaster_();
+      toast('Google Calendar desconectado.');
+      if (STATE.telaAtual === 'agenda') renderAgenda();
+    }
+
+    function preencherCadastroComEventoGcal(idEvento) {
+      const ev = (STATE.gcalEventosExternos || []).find(e => e.ID_Evento === idEvento);
+      if (!ev) return;
+      fecharModalEvento();
+      STATE.editandoEventoId = '';
+      const tituloForm = document.getElementById('titulo-form-evento');
+      if (!tituloForm) return toast('Abra a tela Agenda de Shows para copiar este evento.');
+
+      tituloForm.textContent = 'Novo Show (Copiado da Google Agenda: ' + ev.Nome_Agenda + ')';
+      document.getElementById('ev-data').value = ev.Data || '';
+      document.getElementById('ev-local').value = ev.Local || '';
+      document.getElementById('ev-end').value = ev.Endereco || '';
+      document.getElementById('ev-h-ini').value = ev.Dia_Inteiro ? '' : (ev.Horario_Inicio_Evento || '');
+      document.getElementById('ev-obs').value = ev.Observacoes || '';
+      document.getElementById('ev-cidade').value = ev.Cidade || '';
+      document.getElementById('btn-salvar-ev').textContent = '+ Salvar Show';
+      document.getElementById('btn-cancelar-edicao').classList.add('hidden');
+      renderizarCheckboxesParticipantesEvento([]);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      toast('Dados copiados! Informe a cidade, marque os participantes e clique em "+ Salvar Show".');
     }
 
     function extrairHoraEvento_(ev) {
@@ -2074,13 +2526,15 @@
       const inicio = new Date(`${dataISO}T${hh}:${mm}:00-03:00`);
       const fim = new Date(inicio.getTime() + 4 * 60 * 60 * 1000);
 
-      const titulo = `${ev.Eh_Evento_Usuario ? 'Evento' : 'Show'}: ${ev.Local || ''}${ev.Cidade ? ' (' + ev.Cidade + ')' : ''}`;
+      const titulo = ev.Eh_Google_Externo
+        ? String(ev.Local || 'Evento')
+        : `${ev.Eh_Evento_Usuario ? 'Evento' : 'Show'}: ${ev.Local || ''}${ev.Cidade ? ' (' + ev.Cidade + ')' : ''}`;
       const localizacao = [ev.Endereco || ev.Local, ev.Cidade].filter(Boolean).join(', ');
-      const descricao = ev.Eh_Evento_Usuario
+      const descricao = (ev.Eh_Evento_Usuario || ev.Eh_Google_Externo)
         ? [
             `Local: ${ev.Local || '-'}`,
-            `Endereço: ${ev.Endereco || '-'} | CEP: ${ev.CEP || '-'}`,
-            `Início previsto: ${ev.Horario_Inicio_Evento || '-'}`,
+            `Endereço: ${ev.Endereco || '-'} ${ev.CEP ? '| CEP: ' + ev.CEP : ''}`,
+            `Início previsto: ${ev.Dia_Inteiro ? 'Dia inteiro' : (ev.Horario_Inicio_Evento || '-')}`,
             `Observações: ${ev.Observacoes || '-'}`
           ].join('\n')
         : [
@@ -2092,7 +2546,7 @@
             `Observações: ${ev.Observacoes || '-'}`
           ].join('\n');
 
-      const cidadeSlug = String(ev.Cidade || 'evento')
+      const cidadeSlug = String(ev.Cidade || ev.Local || 'evento')
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-zA-Z0-9_-]/g, '_');
 
@@ -2106,7 +2560,7 @@
         localizacao,
         descricao,
         statusICS: String(ev.Status || '').toLowerCase() === 'cancelado' ? 'CANCELLED' : 'CONFIRMED',
-        fileSlug: `${ev.Eh_Evento_Usuario ? 'evento' : 'show'}_${cidadeSlug}_${dataISO}`
+        fileSlug: `${ev.Eh_Evento_Usuario || ev.Eh_Google_Externo ? 'evento' : 'show'}_${cidadeSlug}_${dataISO}`
       };
     }
 
@@ -2159,7 +2613,8 @@
       );
     }
 
-    async function listarMapaEventosRepriseGcal_() {
+    async function listarMapaEventosRepriseGcal_(calendarId) {
+      const calId = calendarId || obterCalendarIdDestinoGcal_();
       const mapa = {};
       let pageToken = '';
 
@@ -2173,7 +2628,7 @@
         if (pageToken) params.set('pageToken', pageToken);
 
         const resp = await fetch(
-          'https://www.googleapis.com/calendar/v3/calendars/primary/events?' + params.toString(),
+          'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(calId) + '/events?' + params.toString(),
           { headers: { 'Authorization': 'Bearer ' + STATE.gcalAccessToken } }
         );
 
@@ -2201,15 +2656,16 @@
       return { ok: true, mapa };
     }
 
-    async function buscarEventoPorIdRepriseGcal_(idReprise) {
+    async function buscarEventoPorIdRepriseGcal_(idReprise, calendarId) {
       if (!idReprise) return null;
+      const calId = calendarId || obterCalendarIdDestinoGcal_();
       const params = new URLSearchParams({
         privateExtendedProperty: 'repriseEventId=' + idReprise,
         showDeleted: 'false',
         maxResults: '5'
       });
       const resp = await fetch(
-        'https://www.googleapis.com/calendar/v3/calendars/primary/events?' + params.toString(),
+        'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(calId) + '/events?' + params.toString(),
         { headers: { 'Authorization': 'Bearer ' + STATE.gcalAccessToken } }
       );
       if (!resp.ok) return null;
@@ -2218,27 +2674,29 @@
       return itens.length ? itens[0] : null;
     }
 
-    async function sincronizarUmEventoGcalOAuth_(ev, mapaExistentes = null) {
+    async function sincronizarUmEventoGcalOAuth_(ev, mapaExistentes = null, calendarId = '') {
       if (!gcalMasterConectado_()) {
         return { ok: false, status: 401, acao: 'erro', erro: 'Sessão Google expirada.' };
       }
 
+      const calId = calendarId || obterCalendarIdDestinoGcal_();
       const corpo = montarCorpoEventoGcal_(ev);
       if (!corpo) return { ok: false, status: 400, acao: 'erro', erro: 'Data do evento inválida.' };
 
       const idReprise = String(ev.ID_Evento || '').trim();
       let existente = null;
       if (idReprise) {
-        existente = mapaExistentes ? (mapaExistentes[idReprise] || null) : await buscarEventoPorIdRepriseGcal_(idReprise);
+        existente = mapaExistentes
+          ? (mapaExistentes[idReprise] || null)
+          : await buscarEventoPorIdRepriseGcal_(idReprise, calId);
       }
 
       if (existente && eventosIguaisGcal_(existente, corpo)) {
         return { ok: true, status: 200, acao: 'inalterado' };
       }
 
-      const url = existente
-        ? 'https://www.googleapis.com/calendar/v3/calendars/primary/events/' + encodeURIComponent(existente.id)
-        : 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
+      const baseUrl = 'https://www.googleapis.com/calendar/v3/calendars/' + encodeURIComponent(calId) + '/events';
+      const url = existente ? `${baseUrl}/${encodeURIComponent(existente.id)}` : baseUrl;
       const method = existente ? 'PUT' : 'POST';
 
       const resp = await fetch(url, {
@@ -2266,14 +2724,14 @@
     async function enviarEventoGcalOAuthMaster(ev) {
       if (!gcalMasterConectado_()) return false;
       try {
-        const res = await sincronizarUmEventoGcalOAuth_(ev, null);
+        const res = await sincronizarUmEventoGcalOAuth_(ev, null, obterCalendarIdDestinoGcal_());
         return Boolean(res && res.ok);
       } catch (e) {
         return false;
       }
     }
 
-    async function sincronizarEventosFuturosGcalMaster() {
+    async function sincronizarEventosFuturosGcalMaster(opcoes = { ler: true, enviar: true }) {
       if (!STATE.usuario || STATE.usuario.Perfil !== 'master') return;
       if (!gcalMasterConectado_()) {
         conectarGoogleCalendarMaster();
@@ -2281,66 +2739,87 @@
       }
       if (_gcalSyncEmAndamento) return;
 
+      const querLer = opcoes.ler !== false;
+      const querEnviar = opcoes.enviar !== false;
+      const msgs = [];
+
       _gcalSyncEmAndamento = true;
       mostrarLoader(true);
       try {
-        // Recarrega direto da planilha para garantir que todos os eventos futuros estejam atualizados
-        const eventos = await carregarEventosCache({}, true);
-        const hojeISO = toISODataLocal(new Date());
-        const futuros = (eventos || []).filter(ev => {
-          const dataISO = String(ev.Data || '').substring(0, 10);
-          return (
-            /^\d{4}-\d{2}-\d{2}$/.test(dataISO) &&
-            dataISO >= hojeISO &&
-            String(ev.Status || '').toLowerCase() !== 'cancelado'
-          );
-        });
-
-        if (!futuros.length) {
-          toast('Google Calendar conectado, mas não há eventos futuros na agenda para enviar.');
-          return;
-        }
-
-        const listRes = await listarMapaEventosRepriseGcal_();
-        if (!listRes.ok) {
-          if (listRes.status === 401) {
-            limparTokenGcalMaster_();
-            toast('Sessão Google expirada. Clique em "Conectar Google Calendar" novamente.');
-          } else {
-            toast('Erro ao ler a Google Agenda: ' + listRes.erro);
+        if (querLer) {
+          const rAg = await listarAgendasGcal_();
+          if (!rAg.ok) {
+            toast('Não foi possível listar suas agendas Google: ' + rAg.erro);
+            if (STATE.telaAtual === 'agenda') renderAgenda();
+            return;
           }
-          return;
+
+          const rLeitura = await carregarEventosDasAgendasGcal_();
+          if (!rLeitura.ok) {
+            toast('Erro ao ler eventos das agendas Google: ' + rLeitura.erro);
+            if (STATE.telaAtual === 'agenda') renderAgenda();
+            return;
+          }
+          msgs.push(`Lidos: ${rLeitura.total} evento(s) de ${rLeitura.qtdAgendas} agenda(s)` + (rLeitura.erros ? ` (${rLeitura.erros} agenda(s) falharam)` : ''));
         }
 
-        let criados = 0;
-        let atualizados = 0;
-        let inalterados = 0;
-        let erros = 0;
-        let ultimoErro = '';
+        if (querEnviar) {
+          const calIdDestino = obterCalendarIdDestinoGcal_();
+          const infoDest = (STATE.gcalAgendas || []).find(a => a.id === calIdDestino || (calIdDestino === 'primary' && a.primary));
+          const nomeDest = infoDest ? infoDest.nome : calIdDestino;
 
-        for (const ev of futuros) {
-          const r = await sincronizarUmEventoGcalOAuth_(ev, listRes.mapa);
-          if (r.ok) {
-            if (r.acao === 'criado') criados += 1;
-            else if (r.acao === 'atualizado') atualizados += 1;
-            else inalterados += 1;
+          const eventos = await carregarEventosCache({}, true);
+          const hojeISO = toISODataLocal(new Date());
+          const futuros = (eventos || []).filter(ev => {
+            const dataISO = String(ev.Data || '').substring(0, 10);
+            return (
+              /^\d{4}-\d{2}-\d{2}$/.test(dataISO) &&
+              dataISO >= hojeISO &&
+              String(ev.Status || '').toLowerCase() !== 'cancelado'
+            );
+          });
+
+          if (!futuros.length) {
+            msgs.push(`Envio (${nomeDest}): nenhum evento futuro no app`);
           } else {
-            erros += 1;
-            ultimoErro = r.erro || '';
-            if (r.status === 401 || r.status === 403) break;
+            const listRes = await listarMapaEventosRepriseGcal_(calIdDestino);
+            if (!listRes.ok) {
+              if (listRes.status === 401) {
+                limparTokenGcalMaster_();
+                toast('Sessão Google expirada. Conecte novamente.');
+                return;
+              }
+              msgs.push(`Envio (${nomeDest}): erro ao consultar (${listRes.erro})`);
+            } else {
+              let criados = 0;
+              let atualizados = 0;
+              let inalterados = 0;
+              let erros = 0;
+
+              for (const ev of futuros) {
+                const r = await sincronizarUmEventoGcalOAuth_(ev, listRes.mapa, calIdDestino);
+                if (r.ok) {
+                  if (r.acao === 'criado') criados += 1;
+                  else if (r.acao === 'atualizado') atualizados += 1;
+                  else inalterados += 1;
+                } else {
+                  erros += 1;
+                  if (r.status === 401 || r.status === 403) break;
+                }
+              }
+
+              const partes = [];
+              if (criados) partes.push(`${criados} criado(s)`);
+              if (atualizados) partes.push(`${atualizados} atualizado(s)`);
+              if (inalterados) partes.push(`${inalterados} já atualizado(s)`);
+              if (erros) partes.push(`${erros} com erro`);
+              msgs.push(`Envio → ${nomeDest}: ${partes.join(', ')}`);
+            }
           }
         }
 
-        if (erros > 0 && criados === 0 && atualizados === 0 && inalterados === 0) {
-          toast('Não foi possível sincronizar eventos futuros: ' + (ultimoErro || 'verifique permissões da conta Google.'));
-        } else {
-          const partes = [];
-          if (criados) partes.push(`${criados} criado(s)`);
-          if (atualizados) partes.push(`${atualizados} atualizado(s)`);
-          if (inalterados) partes.push(`${inalterados} já atualizado(s)`);
-          if (erros) partes.push(`${erros} com erro`);
-          toast(`Google Agenda sincronizada (${futuros.length} futuro(s)): ${partes.join(', ')}.`);
-        }
+        if (msgs.length) toast(msgs.join(' • '));
+        if (STATE.telaAtual === 'agenda') await renderAgenda();
       } catch (err) {
         toast('Falha ao sincronizar com Google Agenda: ' + err.message);
       } finally {
@@ -2355,12 +2834,14 @@
 
       mostrarLoader(true);
       try {
-        const res = await sincronizarUmEventoGcalOAuth_(ev, null);
+        const calId = obterCalendarIdDestinoGcal_();
+        const res = await sincronizarUmEventoGcalOAuth_(ev, null, calId);
         if (res.ok) {
           const acaoTxt = res.acao === 'atualizado'
             ? 'atualizado'
             : (res.acao === 'inalterado' ? 'já estava sincronizado' : 'salvo');
-          toast(`Evento ${acaoTxt} na sua Google Agenda (lembretes: 1 semana, 3 dias e 3 horas antes)!`);
+          const infoDest = (STATE.gcalAgendas || []).find(a => a.id === calId || (calId === 'primary' && a.primary));
+          toast(`Evento ${acaoTxt} em "${infoDest ? infoDest.nome : 'Google Agenda'}" (lembretes: 1 semana, 3 dias e 3 horas antes)!`);
           return;
         }
       } catch (e) {} finally {
@@ -2408,7 +2889,7 @@
     function renderBotaoGoogleAgenda(ev) {
       const masterConectado = STATE.usuario && STATE.usuario.Perfil === 'master' && gcalMasterConectado_();
 
-      if (masterConectado) {
+      if (masterConectado && !ev.Eh_Google_Externo) {
         return `<button type="button" class="btn btn-primary btn-sm" onclick="adicionarGoogleAgendaOAuth('${esc(ev.ID_Evento)}')">📆 Adicionar à Google Agenda</button>`;
       }
 
@@ -2866,8 +3347,8 @@
       abrirModalEvento(idEvento);
     }
     
-        /* ========================================================================
-     * [BLOCO 09] AGENDA — POPUP NO CALENDÁRIO, SEM FILTRO P/ USUÁRIOS E FORM ABAIXO
+     /* ========================================================================
+     * [BLOCO 09] AGENDA — POPUP NO CALENDÁRIO, SELETOR GOOGLE E FORM ABAIXO
      * ======================================================================== */
 
     function renderizarCheckboxesParticipantesEvento(selecionados = [], containerId = 'ev-participantes-grid', chkClass = 'chk-ev-participante') {
@@ -2985,7 +3466,7 @@
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
             <h3 style="margin:0;">Filtros da Agenda</h3>
-            ${isMaster ? `<button type="button" class="btn ${gcalAtivo ? 'btn-success' : 'btn-outline'} btn-sm" onclick="gerenciarBotaoGcalMaster()">${gcalAtivo ? '🔄 Sincronizar Eventos Futuros (Google)' : '📆 Conectar e Sincronizar Google (Master)'}</button>` : ''}
+            ${isMaster ? `<button type="button" class="btn ${gcalAtivo ? 'btn-success' : 'btn-outline'} btn-sm" onclick="gerenciarBotaoGcalMaster()">${gcalAtivo ? '🔄 Sincronizar Google Agenda' : '📆 Conectar e Sincronizar Google (Master)'}</button>` : ''}
           </div>
           <div class="grid-4">
             <div class="form-group"><label>Mês</label><input type="month" id="flt-mes" /></div>
@@ -3047,6 +3528,8 @@
         <div class="alert alert-info" style="margin-top:0; margin-bottom:16px;">
           📅 Toque em qualquer dia no calendário para adicionar um evento, ou use o formulário logo abaixo do calendário.
         </div>`}
+
+        ${isMaster ? renderCardGoogleAgendasMaster() : ''}
 
         <!-- CALENDÁRIO MENSAL (DESKTOP) + AGENDA SEMANAL (MOBILE) -->
         <div class="card">
@@ -3123,7 +3606,7 @@
                 ID_Evento: dados.ID_Evento || res.idEvento || ''
               });
               toast(okGcal
-                ? 'Show salvo e sincronizado automaticamente no Google Calendar do Master!'
+                ? 'Show salvo e sincronizado na agenda Google selecionada!'
                 : 'Show salvo na agenda, mas falhou ao enviar para o Google Calendar.');
             } else {
               toast(res.mensagem);
@@ -3250,7 +3733,7 @@
                 ID_Evento: res.idEvento || ''
               });
               toast(okGcal
-                ? 'Show salvo e sincronizado automaticamente no Google Calendar do Master!'
+                ? 'Show salvo e sincronizado na agenda Google selecionada!'
                 : 'Show salvo na agenda, mas falhou ao enviar para o Google Calendar.');
             } else {
               toast(res.mensagem);
@@ -3378,31 +3861,43 @@
     }
     
     /* ========================================================================
-     * [BLOCO 10] AGENDA — CALENDÁRIOS CLICÁVEIS, MODAL E LISTA (2 BOTÕES)
+     * [BLOCO 10] AGENDA — CALENDÁRIOS CLICÁVEIS (COM GOOGLE AGENDA) E LISTA
      * ======================================================================== */
 
     function atualizarVisoesAgenda(eventos, podeEditar) {
-      desenharCalendarioMensal(eventos);
-      desenharAgendaSemanal(eventos);
+      const eventosCal = typeof obterEventosCalendarioHtml_ === 'function'
+        ? obterEventosCalendarioHtml_(eventos)
+        : (eventos || []);
+      desenharCalendarioMensal(eventosCal);
+      desenharAgendaSemanal(eventosCal);
       desenharListaAgenda(eventos, podeEditar);
     }
 
     function mudarMesCalendario(delta) {
       STATE.calMesRef = new Date(STATE.calMesRef.getFullYear(), STATE.calMesRef.getMonth() + delta, 1);
-      desenharCalendarioMensal(STATE.eventos);
+      const eventosCal = typeof obterEventosCalendarioHtml_ === 'function'
+        ? obterEventosCalendarioHtml_(STATE.eventos)
+        : STATE.eventos;
+      desenharCalendarioMensal(eventosCal);
     }
 
     function mudarSemanaCalendario(deltaDias) {
       STATE.calSemanaRef = new Date(STATE.calSemanaRef.getFullYear(), STATE.calSemanaRef.getMonth(), STATE.calSemanaRef.getDate() + deltaDias);
-      desenharAgendaSemanal(STATE.eventos);
+      const eventosCal = typeof obterEventosCalendarioHtml_ === 'function'
+        ? obterEventosCalendarioHtml_(STATE.eventos)
+        : STATE.eventos;
+      desenharAgendaSemanal(eventosCal);
     }
 
     function irHojeCalendario() {
       const agora = new Date();
       STATE.calMesRef = new Date(agora.getFullYear(), agora.getMonth(), 1);
       STATE.calSemanaRef = agora;
-      desenharCalendarioMensal(STATE.eventos);
-      desenharAgendaSemanal(STATE.eventos);
+      const eventosCal = typeof obterEventosCalendarioHtml_ === 'function'
+        ? obterEventosCalendarioHtml_(STATE.eventos)
+        : STATE.eventos;
+      desenharCalendarioMensal(eventosCal);
+      desenharAgendaSemanal(eventosCal);
     }
 
     function desenharCalendarioMensal(eventos) {
@@ -3444,6 +3939,15 @@
               <span class="cal-dia-add">+</span>
             </div>
             ${evsDia.map(ev => {
+              if (ev.Eh_Google_Externo) {
+                const bg = ev.Cor_Agenda || '#0F766E';
+                const fg = typeof corTextoContraste_ === 'function' ? corTextoContraste_(bg) : '#FFFFFF';
+                const hTxt = ev.Dia_Inteiro ? '' : (ev.Horario_Inicio_Evento ? `<strong>${esc(ev.Horario_Inicio_Evento)}</strong> ` : '');
+                return `<button type="button" class="cal-pill" style="background:${esc(bg)}; color:${esc(fg)};" title="Google Agenda: ${esc(ev.Nome_Agenda)} — ${esc(ev.Local)}" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
+                  📆 ${hTxt}${esc(ev.Local)}
+                </button>`;
+              }
+
               let cls = '';
               if (ev.Eh_Evento_Usuario) cls = 'usuario-privado';
               else if (String(ev.Status || '').toLowerCase() === 'cancelado') cls = 'cancelado';
@@ -3493,18 +3997,35 @@
               </span>
             </div>
             ${evsDia.length
-              ? evsDia.map(ev => `
-                  <div style="padding:8px; background:${ev.Eh_Evento_Usuario ? '#F7EEFC' : '#F8FAFC'}; border-radius:6px; margin-bottom:6px; border-left:3px solid ${ev.Eh_Evento_Usuario ? 'var(--reprise-logo-ini)' : 'var(--cor-primaria)'}; cursor:pointer;" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
-                    <strong>${ev.Eh_Evento_Usuario ? '📝 ' : ''}${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
-                    ${ev.Eh_Evento_Usuario
-                      ? `<span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? esc(ev.Autor_Nome) : 'Meu Evento'}</span>`
-                      : (ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : '')}
-                    ${!ev.Eh_Evento_Usuario && jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
-                    <div style="font-size:0.83rem; color:#475569;">
-                      ${!ev.Eh_Evento_Usuario && ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')}${ev.Eh_Evento_Usuario ? '' : ` | Banda: ${esc(ev.Horario_Show_Banda || '-')}`}
+              ? evsDia.map(ev => {
+                  if (ev.Eh_Google_Externo) {
+                    const bg = ev.Cor_Agenda || '#0F766E';
+                    const fg = typeof corTextoContraste_ === 'function' ? corTextoContraste_(bg) : '#FFFFFF';
+                    return `
+                      <div style="padding:8px; background:#F0FDFA; border-radius:6px; margin-bottom:6px; border-left:4px solid ${esc(bg)}; cursor:pointer;" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
+                        <strong>📆 ${esc(ev.Local)}</strong>
+                        <span class="badge" style="background:${esc(bg)}; color:${esc(fg)};">${esc(ev.Nome_Agenda)}</span>
+                        <div style="font-size:0.83rem; color:#475569;">
+                          ${ev.Dia_Inteiro ? 'Dia inteiro' : (`Início: ${esc(ev.Horario_Inicio_Evento || '-')}${ev.Horario_Fim_Evento ? ' às ' + esc(ev.Horario_Fim_Evento) : ''}`)}
+                          ${ev.Endereco ? ` | 📍 ${esc(ev.Endereco)}` : ''}
+                        </div>
+                      </div>
+                    `;
+                  }
+
+                  return `
+                    <div style="padding:8px; background:${ev.Eh_Evento_Usuario ? '#F7EEFC' : '#F8FAFC'}; border-radius:6px; margin-bottom:6px; border-left:3px solid ${ev.Eh_Evento_Usuario ? 'var(--reprise-logo-ini)' : 'var(--cor-primaria)'}; cursor:pointer;" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
+                      <strong>${ev.Eh_Evento_Usuario ? '📝 ' : ''}${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
+                      ${ev.Eh_Evento_Usuario
+                        ? `<span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? esc(ev.Autor_Nome) : 'Meu Evento'}</span>`
+                        : (ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : '')}
+                      ${!ev.Eh_Evento_Usuario && jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
+                      <div style="font-size:0.83rem; color:#475569;">
+                        ${!ev.Eh_Evento_Usuario && ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')}${ev.Eh_Evento_Usuario ? '' : ` | Banda: ${esc(ev.Horario_Show_Banda || '-')}`}
+                      </div>
                     </div>
-                  </div>
-                `).join('')
+                  `;
+                }).join('')
               : '<small style="color:#94A3B8;">Toque para adicionar um evento neste dia.</small>'}
           </div>
         `;
@@ -3513,11 +4034,38 @@
     }
 
     function abrirModalEvento(idEvento) {
-      const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
+      const ev = (STATE.eventos || []).find(e => e.ID_Evento === idEvento)
+        || (STATE.gcalEventosExternos || []).find(e => e.ID_Evento === idEvento);
       if (!ev) return;
+
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
       const isMaster = STATE.usuario.Perfil === 'master';
       const ehAutor = STATE.usuario && String(ev.Autor_ID || '') === String(STATE.usuario.ID || '');
+
+      if (ev.Eh_Google_Externo) {
+        const bg = ev.Cor_Agenda || '#0F766E';
+        const fg = typeof corTextoContraste_ === 'function' ? corTextoContraste_(bg) : '#FFFFFF';
+        document.getElementById('modal-detalhe-corpo').innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div class="actions-row">
+              <span class="badge">${formatarDataBR(ev.Data)}</span>
+              <span class="badge" style="background:${esc(bg)}; color:${esc(fg)};">📆 Google: ${esc(ev.Nome_Agenda)}</span>
+            </div>
+            <button class="btn-icon" onclick="fecharModalEvento()">✕</button>
+          </div>
+          <h3 style="margin-bottom:6px; color:var(--cor-primaria);">${esc(ev.Local)}</h3>
+          ${ev.Endereco ? `<p style="margin-bottom:8px;">📍 ${esc(ev.Endereco)}</p>` : ''}
+          <p><strong>Horário:</strong> ${ev.Dia_Inteiro ? 'Dia inteiro' : (esc(ev.Horario_Inicio_Evento || '-') + (ev.Horario_Fim_Evento ? ' às ' + esc(ev.Horario_Fim_Evento) : ''))}</p>
+          ${ev.Observacoes ? `<p style="margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere;"><strong>Detalhes:</strong> ${esc(ev.Observacoes)}</p>` : ''}
+          <div class="actions-row" style="margin-top:16px;">
+            ${isMaster ? `<button type="button" class="btn btn-success btn-sm" onclick="preencherCadastroComEventoGcal('${esc(ev.ID_Evento)}')">Usar como Show da Banda</button>` : ''}
+            ${ev.Html_Link ? `<a href="${esc(ev.Html_Link)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">📆 Abrir na Google Agenda</a>` : ''}
+            ${renderBotaoCalendarioApple(ev)}
+          </div>
+        `;
+        document.getElementById('modal-detalhe-evento').classList.remove('hidden');
+        return;
+      }
 
       if (ev.Eh_Evento_Usuario) {
         document.getElementById('modal-detalhe-corpo').innerHTML = `
