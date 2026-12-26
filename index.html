@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v3.1.4" />
+  <meta name="app-version" content="v3.1.5" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -6927,6 +6927,8 @@
       '<h2>Pauta / Contrato</h2>' +
       '<p>Preencha os detalhes em <strong>"Briefing / Pré-Contrato"</strong> e clique em <strong>"Inserir / Atualizar Detalhes na Folha A4"</strong> ou escreva livremente abaixo...</p>';
 
+    let _criandoOrcamentoReuniao = false;
+
     function garantirEstadoReuniao_() {
       if (!STATE.reuniaoRascunho || typeof STATE.reuniaoRascunho !== 'object') {
         STATE.reuniaoRascunho = {
@@ -6942,6 +6944,13 @@
       if (!Array.isArray(STATE.reunioesLista)) {
         STATE.reunioesLista = [];
       }
+    }
+
+    function parseValorNumReuniao_(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      const s = String(val ?? '').trim().replace(/\s+/g, '').replace(',', '.');
+      const n = Number(s);
+      return Number.isFinite(n) ? n : 0;
     }
 
     function coletarDadosBriefingDOM_() {
@@ -6969,7 +6978,9 @@
         pag2Data: document.getElementById('reu-pag2-data')?.value || '',
         pag2Valor: document.getElementById('reu-pag2-valor')?.value || '',
         formacao: document.getElementById('reu-formacao')?.value || 'Completa',
-        participantesIds: Array.from(document.querySelectorAll('.chk-reu-participante:checked')).map(c => String(c.value || '').trim()).filter(Boolean),
+        participantesIds: Array.from(document.querySelectorAll('.chk-reu-participante:checked'))
+          .map(c => String(c.value || '').trim())
+          .filter(Boolean),
         pocketExtras: Array.from(document.querySelectorAll('.chk-reu-pocket-extra:checked')).map(c => c.value),
         plusExtras: Array.from(document.querySelectorAll('.chk-reu-plus-extra:checked')).map(c => c.value),
         somTipo: document.getElementById('reu-som-tipo')?.value || 'Locado pelo contratante',
@@ -7148,57 +7159,72 @@
     }
 
     async function criarEventoOrcamentoDaReuniaoUI() {
-      salvarRascunhoBriefingReuniao_();
-      const d = coletarDadosBriefingDOM_();
-      STATE.reuniaoBriefingDraft = d;
+      if (_criandoOrcamentoReuniao) return;
+      _criandoOrcamentoReuniao = true;
 
-      const dataEvento = String(d.dataEvento || '').trim();
-      const cidade = String(d.cidade || '').trim();
-      const local = String(d.nome || d.tipoEvento || '').trim();
-      const participantes = Array.isArray(d.participantesIds) ? d.participantesIds : [];
+      const btn = document.getElementById('btn-reu-criar-orcamento');
+      if (btn) btn.disabled = true;
 
-      if (!dataEvento) return toast('Informe a Data do Evento em "2. Tipo de Evento e Horários Previstos".');
-      if (!cidade) return toast('Informe a Cidade do evento.');
-      if (!local) return toast('Informe o Nome do Contratante ou Tipo de Evento.');
-      if (!participantes.length) return toast('Selecione ao menos 1 participante em "4. Formação da Banda".');
+      try {
+        garantirEstadoReuniao_();
+        salvarRascunhoBriefingReuniao_();
+        const d = coletarDadosBriefingDOM_();
+        STATE.reuniaoBriefingDraft = d;
 
-      const alimResumo = `${d.alimTipo || 'Não informada'}${(d.alimTipo === 'Fornecida pela banda' && d.alimValor) ? ' (' + moeda(d.alimValor) + ')' : ''}`;
-      const obsPartes = [
-        `Alimentação: ${alimResumo}`,
-        d.formacao ? `Formação: ${d.formacao}` : '',
-        d.formaPag ? `Pagamento: ${d.formaPag}` : '',
-        d.valorContrato ? `Contrato: ${moeda(d.valorContrato)}` : ''
-      ].filter(Boolean);
+        const dataEvento = String(d.dataEvento || '').trim();
+        const cidade = String(d.cidade || '').trim();
+        const local = String(d.nome || d.tipoEvento || '').trim();
+        const participantes = Array.isArray(d.participantesIds) ? d.participantesIds : [];
 
-      const endereco = [d.rua, d.numero, d.bairro].filter(Boolean).join(', ');
-      const payload = {
-        Data: dataEvento,
-        Cidade: cidade,
-        Local: local,
-        CEP: String(d.cep || '').trim(),
-        Endereco: endereco,
-        Horario_Inicio_Evento: String(d.hInicio || '').trim(),
-        Horario_Show_Acustico: String(d.hAcustico || '').trim(),
-        Horario_Show_Banda: String(d.hBanda || '').trim(),
-        Cache_Total: parseNumeroBR_(d.valorContrato, 0) || 0,
-        Status: 'Orçamento',
-        Observacoes: obsPartes.join(' | '),
-        Participantes_IDs: participantes,
-        Suprimir_Push: true
-      };
+        if (!dataEvento) return toast('Informe a Data do Evento em "2. Tipo de Evento e Horários Previstos".');
+        if (!cidade) return toast('Informe a Cidade do evento.');
+        if (!local) return toast('Informe o Nome do Contratante ou Tipo de Evento.');
+        if (!participantes.length) return toast('Selecione ao menos 1 participante em "4. Formação da Banda".');
 
-      const res = await api('criarEvento', payload, false, false, 'Criando orçamento na agenda...');
-      if (res && res.ok) {
-        invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
-        STATE.reuniaoRascunho.idEvento = res.idEvento || 'GERAL';
-        toast('Evento criado na agenda como Orçamento (sem notificação individual aos músicos).');
-        const statusBox = document.getElementById('reu-orcamento-status');
-        if (statusBox) {
-          statusBox.classList.remove('hidden');
-          statusBox.innerHTML = `✅ Orçamento <strong>${esc(local)}</strong> criado para <strong>${formatarDataBR(dataEvento)}</strong> com <strong>${participantes.length}</strong> participante(s). Quando o Master mudar para <strong>Confirmado</strong>, ele aparecerá para os participantes e para a produtora organizacional.`;
+        const valorContratoNum = parseValorNumReuniao_(d.valorContrato);
+        const alimResumo = `${d.alimTipo || 'Não informada'}${(d.alimTipo === 'Fornecida pela banda' && d.alimValor) ? ' (' + moeda(d.alimValor) + ')' : ''}`;
+        const obsPartes = [
+          `Alimentação: ${alimResumo}`,
+          d.formacao ? `Formação: ${d.formacao}` : '',
+          d.formaPag ? `Pagamento: ${d.formaPag}` : '',
+          valorContratoNum ? `Contrato: ${moeda(valorContratoNum)}` : ''
+        ].filter(Boolean);
+
+        const endereco = [d.rua, d.numero, d.bairro].filter(Boolean).join(', ');
+        const payload = {
+          Data: dataEvento,
+          Cidade: cidade,
+          Local: local,
+          CEP: String(d.cep || '').trim(),
+          Endereco: endereco,
+          Horario_Inicio_Evento: String(d.hInicio || '').trim(),
+          Horario_Show_Acustico: String(d.hAcustico || '').trim(),
+          Horario_Show_Banda: String(d.hBanda || '').trim(),
+          Cache_Total: valorContratoNum,
+          Status: 'Orçamento',
+          Observacoes: obsPartes.join(' | '),
+          Participantes_IDs: participantes,
+          Suprimir_Push: true
+        };
+
+        const res = await api('criarEvento', payload, false, false, 'Criando orçamento na agenda...');
+        if (res && res.ok) {
+          invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
+          STATE.reuniaoRascunho.idEvento = res.idEvento || 'GERAL';
+          toast('Evento criado na agenda como Orçamento (sem notificação individual aos músicos).');
+          const statusBox = document.getElementById('reu-orcamento-status');
+          if (statusBox) {
+            statusBox.classList.remove('hidden');
+            statusBox.innerHTML = `✅ Orçamento <strong>${esc(local)}</strong> criado para <strong>${formatarDataBR(dataEvento)}</strong> com <strong>${participantes.length}</strong> participante(s). Quando o Master mudar para <strong>Confirmado</strong>, ele aparecerá para os participantes e para a produtora organizacional.`;
+          }
+        } else {
+          toast((res && res.erro) || 'Não foi possível criar o orçamento na agenda.');
         }
-      } else {
-        toast((res && res.erro) || 'Não foi possível criar o orçamento na agenda.');
+      } catch (err) {
+        toast('Erro ao criar orçamento: ' + ((err && err.message) || err));
+      } finally {
+        _criandoOrcamentoReuniao = false;
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -7517,8 +7543,8 @@
                 </div>
               </div>
 
-              <div class="actions-row">
-                <button type="button" class="btn btn-primary" onclick="criarEventoOrcamentoDaReuniaoUI()">📅 Criar na Agenda como Orçamento</button>
+              <div class="actions-row" style="position:relative; z-index:2;">
+                <button type="button" id="btn-reu-criar-orcamento" class="btn btn-primary" onclick="criarEventoOrcamentoDaReuniaoUI()">📅 Criar na Agenda como Orçamento</button>
                 <button type="button" class="btn btn-success" onclick="inserirResumoBriefingNoEditor()">📄 Inserir / Atualizar Detalhes na Folha A4 →</button>
               </div>
               <div id="reu-orcamento-status" class="alert alert-info hidden" style="margin-top:12px;"></div>
