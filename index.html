@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v3.1.5" />
+  <meta name="app-version" content="v3.1.6" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -2120,397 +2120,320 @@
     }
 
     
-    /* ========================================================================
-     * [BLOCO 05] AUTENTICAÇÃO, BOAS-VINDAS EM TODA ABERTURA E SESSÃO PERSISTENTE
-     * ======================================================================== */
+    /* ============================================================================
+ * [BLOCO 05] DASHBOARD, AGENDA, GOOGLE CALENDAR NATIVO (SEM RELOGIN) E .ICS
+ * ============================================================================ */
 
-    let _welcomeTimerAuto = null;
-    let _welcomeTimerRemove = null;
-    let _welcomeAguardandoApp = false;
-    let _welcomeFecharAoLiberar = false;
+function ehEventoConfirmado_(status) {
+  return String(status || '').trim().toLowerCase() === 'confirmado';
+}
 
-    const CHAVE_CACHE_USUARIO_WELCOME = 'banda_usuario_cache';
+function parseParticipantesIDs_(val) {
+  if (Array.isArray(val)) {
+    return val.map(function (id) { return String(id || '').trim(); }).filter(Boolean);
+  }
+  const s = String(val || '').trim();
+  if (!s) return [];
+  return s.split(',').map(function (id) { return String(id || '').trim(); }).filter(Boolean);
+}
 
-    function salvarCacheUsuarioLocal_(usuario) {
-      if (!usuario) return;
-      try {
-        localStorage.setItem(CHAVE_CACHE_USUARIO_WELCOME, JSON.stringify({
-          ID: String(usuario.ID || ''),
-          Nome: String(usuario.Nome || ''),
-          Perfil: String(usuario.Perfil || ''),
-          Instrumento: String(usuario.Instrumento || '')
-        }));
-      } catch (e) {}
-    }
+function sanitizarObservacoesParaUsuario_(obsRaw, podeVerDetalhesInternos) {
+  const texto = String(obsRaw || '').trim();
+  if (!texto) return '';
+  if (podeVerDetalhesInternos) return texto;
 
-    function lerCacheUsuarioLocal_() {
-      try {
-        const raw = localStorage.getItem(CHAVE_CACHE_USUARIO_WELCOME);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        return (parsed && parsed.Nome) ? parsed : null;
-      } catch (e) {
-        return null;
-      }
-    }
+  const partesFiltradas = texto
+    .split(/\s*\|\s*/)
+    .map(function (parte) { return parte.trim(); })
+    .filter(function (parte) {
+      if (!parte) return false;
+      return !/^(alimenta[cç][aã]o|forma[cç][aã]o|pagamento|contrato)\s*:/i.test(parte);
+    });
 
-    function limparCacheUsuarioLocal_() {
-      try { localStorage.removeItem(CHAVE_CACHE_USUARIO_WELCOME); } catch (e) {}
-    }
+  return partesFiltradas.join(' | ').trim();
+}
 
-    function formatarFuncaoUsuarioBoasVindas(usuario) {
-      if (!usuario) return '';
-      const mapaPerfis = {
-        master: 'Produtor Master',
-        produtor_evento: 'Produtor de Evento',
-        produtor_musical: 'Produtor Musical',
-        produtor_organizacional: 'Produtor(a) Organizacional',
-        tecnico_som: 'Técnico de Som',
-        tecnico_luz: 'Técnico de Iluminação',
-        roadie: 'Roadie / Staff',
-        musico: 'Músico'
+function mapearEscalasUsuario_(usuarioID) {
+  const mapa = {};
+  if (!usuarioID) return mapa;
+  (lerRegistros(ABAS.EQUIPES) || []).forEach(function (eq) {
+    if (String(eq['Músico_ID']) === String(usuarioID)) {
+      mapa[eq.ID_Evento] = {
+        equipe: 'Equipe ' + eq.Equipe,
+        saida: formatarHora_(eq['Horário_Saída']) || '-',
+        montagemInicio: formatarHora_(eq['Horário_Montagem_Início']) || '-',
+        montagemFim: formatarHora_(eq['Horário_Montagem_Fim']) || '-'
       };
-      const base = mapaPerfis[String(usuario.Perfil || '').trim()] || String(usuario.Perfil || '').replace(/_/g, ' ');
-      const inst = String(usuario.Instrumento || '').trim();
-      if (usuario.Perfil === 'musico' && inst) {
-        return `${base} • ${inst}`;
-      }
-      return base;
     }
+  });
+  return mapa;
+}
 
-    function mostrarBoasVindas(usuario, aguardarApp = false) {
-      const overlay = document.getElementById('modal-boas-vindas');
-      if (!overlay || !usuario) return;
+function dashboard(usuarioID) {
+  const hoje = Utilities.formatDate(new Date(), TIMEZONE_PADRAO, 'yyyy-MM-dd');
+  const escalas = mapearEscalasUsuario_(usuarioID);
+  const uid = String(usuarioID || '').trim();
 
-      clearTimeout(_welcomeTimerAuto);
-      clearTimeout(_welcomeTimerRemove);
+  const eventos = (lerRegistros(ABAS.AGENDA) || [])
+    .map(function (ev) {
+      const partIds = parseParticipantesIDs_(ev.Participantes_IDs);
+      const escala = escalas[ev.ID_Evento] || null;
+      const participo = partIds.length > 0 ? partIds.indexOf(uid) !== -1 : Boolean(escala);
+      return {
+        raw: ev,
+        DataISO: formatarDataISO_(ev.Data),
+        participo: participo,
+        escala: escala
+      };
+    })
+    .filter(function (item) {
+      return (
+        item.DataISO &&
+        item.DataISO >= hoje &&
+        ehEventoConfirmado_(item.raw.Status) &&
+        item.participo
+      );
+    })
+    .sort(function (a, b) { return a.DataISO.localeCompare(b.DataISO); })
+    .slice(0, 4);
 
-      _welcomeAguardandoApp = Boolean(aguardarApp);
-      _welcomeFecharAoLiberar = false;
+  const proximosShows = eventos.map(function (item) {
+    const ev = item.raw;
+    const escala = item.escala;
+    return {
+      ID_Evento: ev.ID_Evento,
+      Data: item.DataISO,
+      Cidade: ev.Cidade || '',
+      Local: ev.Local || '',
+      Status: ev.Status || 'Confirmado',
+      Horario_Inicio_Evento: formatarHora_(ev['Horário_Início_Evento']),
+      Horario_Show_Acustico: formatarHora_(ev['Horário_Show_Acústico']),
+      Horario_Show_Banda: formatarHora_(ev['Horário_Show_Banda']),
+      Minha_Equipe: escala ? escala.equipe : 'Escalado no evento',
+      Minha_Saida: escala ? escala.saida : '-',
+      Minha_Montagem_Inicio: escala ? escala.montagemInicio : '-',
+      Minha_Montagem_Fim: escala ? escala.montagemFim : '-'
+    };
+  });
 
-      const nome = String(usuario.Nome || 'Integrante').trim();
-      const funcao = formatarFuncaoUsuarioBoasVindas(usuario);
+  return { ok: true, proximosShows: proximosShows };
+}
 
-      overlay.classList.remove('hidden', 'welcome-exit');
-      overlay.innerHTML = `
-        <div class="welcome-logo-box">
-          <img src="${LOGO_BANDA_URL}" alt="${esc((STATE.config && STATE.config.NOME_BANDA) || 'Banda Reprise')}" />
-        </div>
-        <div class="welcome-saudacao">Bem-vindo(a)</div>
-        <div class="welcome-nome" id="welcome-nome-txt">${esc(nome)}</div>
-        <div class="welcome-funcao" id="welcome-funcao-txt">${esc(funcao)}</div>
-        <div class="welcome-dica" id="welcome-dica-txt">Toque na tela para entrar agora</div>
-      `;
+function listarEventos(filtros, usuario, escalasPrecalculadas) {
+  const f = filtros || {};
+  const ehOrg = Boolean(usuario && usuario.Perfil === 'produtor_organizacional');
+  const ehGestor = Boolean(usuario && ['master', 'produtor_evento'].indexOf(usuario.Perfil) !== -1);
+  const podeVerTodosShows = ehGestor || ehOrg;
+  const podeVerDetalhesInternos = ehGestor || ehOrg;
+  const ehMaster = Boolean(usuario && usuario.Perfil === 'master');
+  const uid = usuario ? String(usuario.ID || '').trim() : '';
+  const escalas = escalasPrecalculadas || mapearEscalasUsuario_(uid);
 
-      _welcomeTimerAuto = setTimeout(() => fecharBoasVindas(false), 2800);
-    }
+  let eventos = (lerRegistros(ABAS.AGENDA) || []).map(function (ev) {
+    const escala = escalas[ev.ID_Evento] || null;
+    const partIds = parseParticipantesIDs_(ev.Participantes_IDs);
+    const participo = partIds.length > 0 ? partIds.indexOf(uid) !== -1 : Boolean(escala);
 
-    function atualizarBoasVindasUsuario(usuario) {
-      if (!usuario) return;
-      const nomeEl = document.getElementById('welcome-nome-txt');
-      const funcaoEl = document.getElementById('welcome-funcao-txt');
-      if (nomeEl) nomeEl.textContent = String(usuario.Nome || 'Integrante').trim();
-      if (funcaoEl) funcaoEl.textContent = formatarFuncaoUsuarioBoasVindas(usuario);
-    }
+    return {
+      ID_Evento: ev.ID_Evento,
+      Data: formatarDataISO_(ev.Data),
+      Cidade: String(ev.Cidade || ''),
+      Local: String(ev.Local || ''),
+      Endereco: String(ev['Endereço'] || ''),
+      CEP: String(ev.CEP || ''),
+      Horario_Show_Acustico: formatarHora_(ev['Horário_Show_Acústico']),
+      Horario_Show_Banda: formatarHora_(ev['Horário_Show_Banda']),
+      Horario_Inicio_Evento: formatarHora_(ev['Horário_Início_Evento']),
+      Cache_Total: ehGestor ? parseNumeroBR_(ev['Cachê_Total'], 0) : 0,
+      Status: String(ev.Status || 'Confirmado'),
+      Observacoes: sanitizarObservacoesParaUsuario_(ev['Observações'], podeVerDetalhesInternos),
+      ID_Google_Calendar: String(ev.ID_Google_Calendar || ''),
+      Participantes_IDs: partIds,
+      Participo: participo,
+      Eh_Evento_Usuario: false,
+      Autor_ID: '',
+      Autor_Nome: '',
+      Minha_Equipe: escala ? escala.equipe : '',
+      Minha_Saida: escala ? escala.saida : '',
+      Minha_Montagem_Inicio: escala ? escala.montagemInicio : '',
+      Minha_Montagem_Fim: escala ? escala.montagemFim : ''
+    };
+  });
 
-    function liberarFechamentoBoasVindas() {
-      _welcomeAguardandoApp = false;
-      if (_welcomeFecharAoLiberar) {
-        fecharBoasVindas(true);
-      }
-    }
+  if (ehOrg) {
+    eventos = eventos.filter(function (e) { return ehEventoConfirmado_(e.Status); });
+  } else if (!ehGestor || f.apenasMeusConfirmados === true) {
+    eventos = eventos.filter(function (e) {
+      return ehEventoConfirmado_(e.Status) && e.Participo;
+    });
+  }
 
-    function fecharBoasVindas(forcar = false) {
-      const overlay = document.getElementById('modal-boas-vindas');
-      if (!overlay || overlay.classList.contains('hidden')) return;
-
-      // Evita piscar a tela de login se validarToken ainda estiver em andamento
-      if (!forcar && _welcomeAguardandoApp) {
-        _welcomeFecharAoLiberar = true;
-        const dicaEl = document.getElementById('welcome-dica-txt');
-        if (dicaEl) dicaEl.textContent = 'Carregando seus dados...';
-        return;
-      }
-
-      clearTimeout(_welcomeTimerAuto);
-      clearTimeout(_welcomeTimerRemove);
-      _welcomeAguardandoApp = false;
-      _welcomeFecharAoLiberar = false;
-
-      overlay.classList.add('welcome-exit');
-      _welcomeTimerRemove = setTimeout(() => {
-        overlay.classList.add('hidden');
-        overlay.classList.remove('welcome-exit');
-        overlay.innerHTML = '';
-      }, 450);
-    }
-
-    document.getElementById('login-cpf')?.addEventListener('input', e => aplicarMascaraCPF(e.target));
-
-    document.getElementById('form-login')?.addEventListener('submit', async e => {
-      e.preventDefault();
-      const errBox = document.getElementById('login-erro');
-      const btnSubmit = e.currentTarget.querySelector('button[type="submit"]');
-      const senhaEl = document.getElementById('login-senha');
-      if (errBox) errBox.classList.add('hidden');
-
-      if (btnSubmit) btnSubmit.disabled = true;
-      try {
-        const res = await api('autenticar', {
-          cpf: document.getElementById('login-cpf')?.value || '',
-          senha: senhaEl ? senhaEl.value : ''
-        }, false, true, 'Entrando...');
-
-        if (!res || !res.ok || !res.token || !res.usuario) {
-          if (errBox) {
-            errBox.textContent = (res && res.erro) || 'Erro ao autenticar.';
-            errBox.classList.remove('hidden');
-          }
-          return;
-        }
-
-        if (typeof invalidarCacheFront === 'function') invalidarCacheFront();
-        STATE.token = res.token;
-        STATE.usuario = res.usuario;
-        STATE.config = res.config || {};
-        localStorage.setItem('banda_token', res.token);
-        sessionStorage.setItem('banda_token', res.token);
-        salvarCacheUsuarioLocal_(res.usuario);
-        if (senhaEl) senhaEl.value = '';
-
-        iniciarApp(res.bootstrap);
-        mostrarBoasVindas(res.usuario, false);
-        if (typeof vincularUsuarioPush === 'function') {
-          try { vincularUsuarioPush(res.usuario); } catch (err) {}
-        }
-        if (res.trocaObrigatoria || res.usuario.SenhaProvisoria) {
-          document.getElementById('modal-troca-senha')?.classList.remove('hidden');
-        }
-      } finally {
-        if (btnSubmit) btnSubmit.disabled = false;
-      }
+  const eventosUsuariosRaw = ehOrg ? [] : (lerRegistros(ABAS.EVENTOS_SUGERIDOS, true) || []);
+  const eventosUsuarios = eventosUsuariosRaw
+    .filter(function (s) {
+      const st = String(s.Status || '').trim().toLowerCase();
+      if (st === 'arquivado' || st === 'cancelado') return false;
+      return ehMaster || String(s.Autor_ID || '').trim() === uid;
+    })
+    .map(function (s) {
+      return {
+        ID_Evento: String(s.ID_Sugestao || ''),
+        ID_Sugestao: String(s.ID_Sugestao || ''),
+        Data: formatarDataISO_(s.Data),
+        Cidade: String(s.Cidade || ''),
+        Local: String(s.Local || ''),
+        Endereco: String(s.Endereco || ''),
+        CEP: String(s.CEP || ''),
+        Horario_Show_Acustico: '',
+        Horario_Show_Banda: '',
+        Horario_Inicio_Evento: formatarHora_(s.Horario_Inicio),
+        Cache_Total: 0,
+        Status: 'Confirmado',
+        Status_Origem: String(s.Status || 'Adicionado'),
+        Observacoes: String(s.Observacoes || ''),
+        ID_Google_Calendar: '',
+        Participantes_IDs: [],
+        Participo: true,
+        Eh_Evento_Usuario: true,
+        Autor_ID: String(s.Autor_ID || ''),
+        Autor_Nome: String(s.Autor_Nome || 'Usuário'),
+        Criado_Em: formatarDataHoraBR_(s.Criado_Em),
+        Minha_Equipe: '',
+        Minha_Saida: '',
+        Minha_Montagem_Inicio: '',
+        Minha_Montagem_Fim: ''
+      };
     });
 
-    document.getElementById('form-troca-senha')?.addEventListener('submit', async e => {
-      e.preventDefault();
-      const s1El = document.getElementById('nova-senha');
-      const s2El = document.getElementById('confirma-senha');
-      const btnSubmit = e.currentTarget.querySelector('button[type="submit"]');
-      const s1 = s1El ? s1El.value : '';
-      const s2 = s2El ? s2El.value : '';
-      if (s1.length < 6) return toast('A nova senha deve ter pelo menos 6 caracteres.');
-      if (s1 !== s2) return toast('As senhas digitadas não coincidem.');
+  eventos = eventos.concat(eventosUsuarios);
 
-      if (btnSubmit) btnSubmit.disabled = true;
-      try {
-        const res = await api('trocarSenha', { novaSenha: s1 }, false, true, 'Salvando nova senha...');
-        if (!res || !res.ok) return toast((res && res.erro) || 'Não foi possível atualizar a senha.');
+  if (f.mes) {
+    eventos = eventos.filter(function (e) { return e.Data.indexOf(f.mes) === 0; });
+  }
+  if (f.status && podeVerTodosShows && !ehOrg) {
+    eventos = eventos.filter(function (e) { return e.Status.toLowerCase() === String(f.status).toLowerCase(); });
+  }
+  if (f.cidade) {
+    const q = String(f.cidade).toLowerCase();
+    eventos = eventos.filter(function (e) { return e.Cidade.toLowerCase().indexOf(q) !== -1; });
+  }
 
-        if (res.token) {
-          STATE.token = res.token;
-          localStorage.setItem('banda_token', res.token);
-          sessionStorage.setItem('banda_token', res.token);
-        }
-        if (STATE.usuario) STATE.usuario.SenhaProvisoria = false;
+  eventos.sort(function (a, b) { return a.Data.localeCompare(b.Data); });
+  return { ok: true, eventos: eventos };
+}
 
-        document.getElementById('modal-troca-senha')?.classList.add('hidden');
-        if (s1El) s1El.value = '';
-        if (s2El) s2El.value = '';
-        toast(res.mensagem || 'Senha atualizada com sucesso!');
-      } finally {
-        if (btnSubmit) btnSubmit.disabled = false;
-      }
-    });
+function criarEvento(dados, usuario) {
+  if (!dados.Data || !dados.Cidade || !dados.Local) {
+    return { ok: false, erro: 'Preencha Data, Cidade e Local.' };
+  }
+  const participantes = parseParticipantesIDs_(dados.Participantes_IDs);
+  if (participantes.length === 0) {
+    return { ok: false, erro: 'Selecione pelo menos 1 usuário participante do evento.' };
+  }
 
-    async function fazerLogout(motivo) {
-      if (typeof pararSyncTempoReal === 'function') pararSyncTempoReal();
+  const id = gerarId('EVT');
+  const dataISO = formatarDataISO_(dados.Data);
+  const status = String(dados.Status || 'Confirmado');
+  const suprimirPush = Boolean(dados.Suprimir_Push) || status.toLowerCase() === 'orçamento' || status.toLowerCase() === 'orcamento';
 
-      if (STATE.token) {
+  comLock_(function () {
+    garantirColunaParticipantes_();
+    getAba(ABAS.AGENDA).appendRow([
+      id,
+      String(dados.Data),
+      String(dados.Cidade),
+      String(dados.Local),
+      String(dados.Endereco || ''),
+      String(dados.CEP || ''),
+      String(dados.Horario_Show_Acustico || ''),
+      String(dados.Horario_Show_Banda || ''),
+      String(dados.Horario_Inicio_Evento || ''),
+      parseNumeroBR_(dados.Cache_Total, 0),
+      status,
+      String(dados.Observacoes || ''),
+      '',
+      participantes.join(',')
+    ]);
+    if (usuario) logAcesso(usuario.CPF, 'CRIAR_EVENTO_' + id + '_' + status);
+  });
+
+  if (!suprimirPush) {
+    notificarUsuariosPush_(
+      'Novo show: ' + String(dados.Cidade),
+      String(dados.Local) + ' em ' + dataISO + ' (' + status + ').',
+      participantes,
+      null,
+      false
+    );
+  }
+
+  return { ok: true, idEvento: id, status: status, mensagem: 'Evento salvo na agenda como ' + status + '.' };
+}
+
+function atualizarEvento(dados, usuario) {
+  if (!dados.ID_Evento) return { ok: false, erro: 'ID do evento não informado.' };
+  const participantes = parseParticipantesIDs_(dados.Participantes_IDs);
+  if (participantes.length === 0) {
+    return { ok: false, erro: 'Selecione pelo menos 1 usuário participante do evento.' };
+  }
+
+  const status = String(dados.Status || 'Confirmado');
+
+  return comLock_(function () {
+    garantirColunaParticipantes_();
+    const sh = getAba(ABAS.AGENDA);
+    const alvo = lerRegistros(ABAS.AGENDA).find(function (e) { return e.ID_Evento === dados.ID_Evento; });
+    if (!alvo) return { ok: false, erro: 'Evento não encontrado.' };
+
+    sh.getRange(alvo._row, 2, 1, 11).setValues([[
+      String(dados.Data),
+      String(dados.Cidade),
+      String(dados.Local),
+      String(dados.Endereco || ''),
+      String(dados.CEP || ''),
+      String(dados.Horario_Show_Acustico || ''),
+      String(dados.Horario_Show_Banda || ''),
+      String(dados.Horario_Inicio_Evento || ''),
+      parseNumeroBR_(dados.Cache_Total, 0),
+      status,
+      String(dados.Observacoes || '')
+    ]]);
+    sh.getRange(alvo._row, 14).setValue(participantes.join(','));
+
+    if (usuario) logAcesso(usuario.CPF, 'ATUALIZAR_EVENTO_' + dados.ID_Evento + '_' + status);
+    return { ok: true, status: status, mensagem: 'Evento atualizado (' + status + ') sem envio individual aos músicos.' };
+  });
+}
+
+function deletarEvento(idEvento, usuario) {
+  return comLock_(function () {
+    const sh = getAba(ABAS.AGENDA);
+    const alvo = lerRegistros(ABAS.AGENDA).find(function (e) { return e.ID_Evento === idEvento; });
+    if (!alvo) return { ok: false, erro: 'Evento não encontrado.' };
+
+    if (alvo.ID_Google_Calendar) {
+      let removido = false;
+      const cfg = lerConfig();
+      const calDestinoId = String(cfg.GCAL_DESTINO_ID || 'primary').trim();
+      if (calDestinoId && calDestinoId !== 'primary') {
         try {
-          await api('logout', {}, true, true);
+          const calDest = CalendarApp.getCalendarById(calDestinoId);
+          const calEv = calDest ? calDest.getEventById(alvo.ID_Google_Calendar) : null;
+          if (calEv) { calEv.deleteEvent(); removido = true; }
         } catch (e) {}
       }
-
-      encerrarSessaoLocal(motivo || 'Você saiu do sistema.');
+      if (!removido) {
+        try {
+          const calEv = CalendarApp.getDefaultCalendar().getEventById(alvo.ID_Google_Calendar);
+          if (calEv) calEv.deleteEvent();
+        } catch (e) {}
+      }
     }
-
-    function encerrarSessaoLocal(msg) {
-      // 1) Para o motor de tempo real e timers locais antes de limpar o estado
-      if (typeof pararSyncTempoReal === 'function') pararSyncTempoReal();
-      _loaderAtivos = 0;
-      _welcomeAguardandoApp = false;
-      _welcomeFecharAoLiberar = false;
-      clearTimeout(_welcomeTimerAuto);
-      clearTimeout(_welcomeTimerRemove);
-
-      // 2) Limpa caches, requisições em andamento e dados persistidos da sessão
-      if (typeof invalidarCacheFront === 'function') invalidarCacheFront();
-      if (typeof IN_FLIGHT === 'object' && IN_FLIGHT) {
-        Object.keys(IN_FLIGHT).forEach(k => delete IN_FLIGHT[k]);
-      }
-      localStorage.removeItem('banda_token');
-      localStorage.removeItem('banda_ultima_acao');
-      limparCacheUsuarioLocal_();
-      sessionStorage.removeItem('banda_token');
-
-      if (typeof desvincularUsuarioPush === 'function') {
-        try { desvincularUsuarioPush(); } catch (e) {}
-      }
-
-      // 3) Zera todo o estado global (incluindo sync e submenus sob demanda)
-      Object.assign(STATE, {
-        token: '',
-        usuario: null,
-        config: {},
-        eventos: [],
-        usuarios: [],
-        pagamentos: [],
-        vistos: [],
-        eventosSugeridos: [],
-        pagEventosMusico: [],
-        pagIdAnexoPendente: '',
-        telaAtual: 'dashboard',
-        submenusAbertos: {},
-        subSecaoAtiva: '',
-        syncVersion: 0,
-        syncAbas: {},
-        syncEmAndamento: false,
-        syncUltimaVerificacao: 0,
-        reuniaoRascunho: null,
-        reuniaoBriefingDraft: null,
-        reuniaoRotaAtual: null,
-        reunioesLista: [],
-        calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-        calSemanaRef: new Date(),
-        editandoEventoId: '',
-        eqEventoId: '',
-        equipesCarregadasEventoId: '',
-        eqHorariosMap: { '1': {}, '2': {}, '3': {} },
-        equipesEstado: { '1': [], '2': [], '3': [] },
-        mesaSomAtual: 'PreSonus StudioLive 32R',
-        somMesaCarregadaNome: '',
-        somCacheKeyUsada: '',
-        mesasSomLista: [],
-        mesasSomInfo: [],
-        cenaSomAtual: null,
-        somMesaAnexoPendente: '',
-        canaisSom: [],
-        retornosSom: [],
-        luzItens: [],
-        luzSelecionadoId: null,
-        luzEventoId: 'GERAL',
-        luzMapaCarregadoEventoId: '',
-        luzDirty: false,
-        cenasLuzLista: [],
-        cenaLuzSelecionadaId: '',
-        luzCenaAnexoPendente: '',
-        luzFiltroEventoCenas: '',
-        notificacoes: [],
-        gcalUsuarioIdLoaded: '',
-        gcalAccessToken: '',
-        gcalTokenExp: 0,
-        gcalAgendas: [],
-        gcalBandaRepriseId: '',
-        gcalAgendasLeituraIds: null,
-        gcalAgendasExtrasIds: [],
-        gcalEventosExternos: []
-      });
-
-      if (typeof setSyncIndicator === 'function') setSyncIndicator('live', 'Ao vivo');
-      document.body.classList.remove('print-paisagem');
-
-      // 4) Limpa overlays, loader, sidebar, modais e conteúdo da sessão anterior
-      const welcome = document.getElementById('modal-boas-vindas');
-      if (welcome) {
-        welcome.classList.add('hidden');
-        welcome.classList.remove('welcome-exit');
-        welcome.innerHTML = '';
-      }
-
-      const loader = document.getElementById('loader');
-      if (loader) loader.classList.add('hidden');
-      const loaderTxt = document.getElementById('loader-text');
-      if (loaderTxt) loaderTxt.textContent = 'Carregando...';
-
-      [
-        'app-shell',
-        'modal-troca-senha',
-        'modal-detalhe-evento',
-        'modal-novo-evento-cal',
-        'sidebar-overlay',
-        'notif-dropdown',
-        'btn-master-gcal'
-      ].forEach(id => {
-        document.getElementById(id)?.classList.add('hidden');
-      });
-
-      document.getElementById('sidebar')?.classList.remove('open');
-
-      const mainEl = document.getElementById('main-content');
-      if (mainEl) {
-        mainEl.innerHTML = '';
-        delete mainEl.dataset.subMode;
-      }
-      const navEl = document.getElementById('nav-menu');
-      if (navEl) navEl.innerHTML = '';
-
-      // 5) Volta para a tela de login limpa
-      const senhaEl = document.getElementById('login-senha');
-      if (senhaEl) senhaEl.value = '';
-      const errBox = document.getElementById('login-erro');
-      if (errBox) {
-        errBox.textContent = '';
-        errBox.classList.add('hidden');
-      }
-      document.getElementById('view-login')?.classList.remove('hidden');
-
-      if (msg) toast(msg);
-    }
-
-    window.addEventListener('DOMContentLoaded', async () => {
-      if (!usandoGasNativo() && (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1)) {
-        document.getElementById('aviso-url-gas')?.classList.remove('hidden');
-      }
-      if (!STATE.token) return;
-
-      // Exibe a abertura imediatamente ao abrir o app (mesmo já logado) enquanto valida a sessão
-      const cachedUser = lerCacheUsuarioLocal_();
-      if (cachedUser) {
-        mostrarBoasVindas(cachedUser, true);
-      }
-
-      const res = await api('validarToken', {}, Boolean(cachedUser), true, 'Validando sessão...');
-      if (res && res.ok && res.usuario) {
-        STATE.usuario = res.usuario;
-        STATE.config = res.config || {};
-        salvarCacheUsuarioLocal_(res.usuario);
-        iniciarApp(res.bootstrap);
-
-        if (cachedUser) {
-          atualizarBoasVindasUsuario(res.usuario);
-          liberarFechamentoBoasVindas();
-        } else {
-          mostrarBoasVindas(res.usuario, false);
-        }
-
-        if (typeof vincularUsuarioPush === 'function') {
-          try { vincularUsuarioPush(res.usuario); } catch (err) {}
-        }
-        if (STATE.usuario.SenhaProvisoria || res.trocaObrigatoria) {
-          document.getElementById('modal-troca-senha')?.classList.remove('hidden');
-        }
-      } else if (!(res && res.sessaoExpirada)) {
-        encerrarSessaoLocal();
-      }
-    });
-
-    // Reexibe a abertura e verifica sync ao restaurar o app a partir do cache (bfcache)
-    window.addEventListener('pageshow', (event) => {
-      if (event.persisted && STATE.token && STATE.usuario) {
-        mostrarBoasVindas(STATE.usuario, false);
-        if (typeof verificarSyncTempoReal === 'function') verificarSyncTempoReal(true);
-      }
-    });
+    sh.deleteRow(alvo._row);
+    if (usuario) logAcesso(usuario.CPF, 'DELETAR_EVENTO_' + idEvento);
+    return { ok: true, mensagem: 'Evento excluído.' };
+  });
+}
 
     
     /* ========================================================================
@@ -5654,6 +5577,24 @@
      * [BLOCO 10] AGENDA — CALENDÁRIOS, MODAL, EDIÇÃO E EXCLUSÃO SOB DEMANDA
      * ======================================================================== */
 
+    function podeVerObservacoesInternasAgenda_() {
+      const perfil = STATE.usuario ? String(STATE.usuario.Perfil || '').trim() : '';
+      return ['master', 'produtor_evento', 'produtor_organizacional'].includes(perfil);
+    }
+
+    function sanitizarObservacoesAgendaFront_(obsRaw) {
+      const texto = String(obsRaw || '').trim();
+      if (!texto) return '';
+      if (podeVerObservacoesInternasAgenda_()) return texto;
+
+      return texto
+        .split(/\s*\|\s*/)
+        .map(parte => parte.trim())
+        .filter(parte => parte && !/^(alimenta[cç][aã]o|forma[cç][aã]o|pagamento|contrato)\s*:/i.test(parte))
+        .join(' | ')
+        .trim();
+    }
+
     function atualizarVisoesAgenda(eventos, podeEditar) {
       const eventosCal = typeof obterEventosCalendarioHtml_ === 'function'
         ? obterEventosCalendarioHtml_(eventos)
@@ -5843,6 +5784,7 @@
       if (ev.Eh_Google_Externo) {
         const bg = ev.Cor_Agenda || '#0F766E';
         const fg = typeof corTextoContraste_ === 'function' ? corTextoContraste_(bg) : '#FFFFFF';
+        const obsGcal = sanitizarObservacoesAgendaFront_(ev.Observacoes);
         corpo.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <div class="actions-row">
@@ -5854,7 +5796,7 @@
           <h3 style="margin-bottom:6px; color:var(--cor-primaria);">${esc(ev.Local)}</h3>
           ${ev.Endereco ? `<p style="margin-bottom:8px;">📍 ${esc(ev.Endereco)}</p>` : ''}
           <p><strong>Horário:</strong> ${ev.Dia_Inteiro ? 'Dia inteiro' : (esc(ev.Horario_Inicio_Evento || '-') + (ev.Horario_Fim_Evento ? ' às ' + esc(ev.Horario_Fim_Evento) : ''))}</p>
-          ${ev.Observacoes ? `<p style="margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere;"><strong>Detalhes:</strong> ${esc(ev.Observacoes)}</p>` : ''}
+          ${obsGcal ? `<p style="margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere;"><strong>Detalhes:</strong> ${esc(obsGcal)}</p>` : ''}
           <div class="actions-row" style="margin-top:16px;">
             ${podeEditar ? `<button type="button" class="btn btn-success btn-sm" onclick="preencherCadastroComEventoGcal('${esc(ev.ID_Evento)}')">Usar como Show da Banda</button>` : ''}
             ${ev.Html_Link ? `<a href="${esc(ev.Html_Link)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">📆 Abrir na Google Agenda</a>` : ''}
@@ -5866,6 +5808,7 @@
       }
 
       if (ev.Eh_Evento_Usuario) {
+        const obsUsr = sanitizarObservacoesAgendaFront_(ev.Observacoes);
         corpo.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <div class="actions-row">
@@ -5877,7 +5820,7 @@
           <h3 style="margin-bottom:6px; color:var(--cor-primaria);">${esc(ev.Local)}</h3>
           <p style="margin-bottom:8px;">📍 <strong>${esc(ev.Cidade)}</strong> ${ev.Endereco ? '— ' + esc(ev.Endereco) : ''} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</p>
           <p><strong>Início Previsto:</strong> ${esc(ev.Horario_Inicio_Evento || '-')}</p>
-          ${ev.Observacoes ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(ev.Observacoes)}</p>` : ''}
+          ${obsUsr ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(obsUsr)}</p>` : ''}
           ${ev.Criado_Em ? `<p style="margin-top:6px; font-size:0.82rem; color:var(--cor-texto-suave);">Registrado em ${esc(ev.Criado_Em)}.</p>` : ''}
           ${!ehAutor ? `<div class="alert alert-warn" style="margin-top:10px;">🔒 Somente <strong>${esc(ev.Autor_Nome)}</strong> pode excluir este evento.</div>` : ''}
           <div class="actions-row" style="margin-top:16px;">
@@ -5891,6 +5834,7 @@
         return;
       }
 
+      const obsEv = sanitizarObservacoesAgendaFront_(ev.Observacoes);
       corpo.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <div class="actions-row">
@@ -5910,7 +5854,7 @@
         <p><strong>Início Evento:</strong> ${esc(ev.Horario_Inicio_Evento || '-')}</p>
         <p><strong>Show Acústico:</strong> ${esc(ev.Horario_Show_Acustico || '-')}</p>
         <p><strong>Show Banda:</strong> ${esc(ev.Horario_Show_Banda || '-')}</p>
-        ${ev.Observacoes ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(ev.Observacoes)}</p>` : ''}
+        ${obsEv ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(obsEv)}</p>` : ''}
         <div class="actions-row" style="margin-top:16px;">
           ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'modal')}
           ${renderBotaoGoogleAgenda(ev)}
@@ -5947,6 +5891,7 @@
       c.innerHTML = eventosLista.map(ev => {
         if (ev.Eh_Evento_Usuario) {
           const ehAutor = STATE.usuario && String(ev.Autor_ID || '').trim() === String(STATE.usuario.ID || '').trim();
+          const obsUsr = sanitizarObservacoesAgendaFront_(ev.Observacoes);
           return `
             <div id="agenda-ev-${esc(ev.ID_Evento)}" class="card" style="background:#FAF5FC; border-left:4px solid var(--reprise-logo-ini);">
               <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
@@ -5958,7 +5903,7 @@
                   <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
                   <p><small>${esc(ev.Endereco || '')} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
                   <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')}</small></p>
-                  ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
+                  ${obsUsr ? `<p><small>Obs: ${esc(obsUsr)}</small></p>` : ''}
                 </div>
                 <div class="actions-row">
                   ${renderBotaoGoogleAgenda(ev)}
@@ -5971,6 +5916,7 @@
           `;
         }
 
+        const obsEv = sanitizarObservacoesAgendaFront_(ev.Observacoes);
         return `
           <div id="agenda-ev-${esc(ev.ID_Evento)}" class="card" style="background:#F8FAFC;">
             <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
@@ -5982,7 +5928,7 @@
                 <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
                 <p><small>${esc(ev.Endereco || '')} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
                 <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
-                ${ev.Observacoes ? `<p><small>Obs: ${esc(ev.Observacoes)}</small></p>` : ''}
+                ${obsEv ? `<p><small>Obs: ${esc(obsEv)}</small></p>` : ''}
               </div>
               <div class="actions-row">
                 ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'agenda')}
@@ -6057,7 +6003,7 @@
     }
 
     /* ========================================================================
-     * [BLOCO 11] EQUIPES / CRONOGRAMA E HORÁRIOS (SUBMENUS SOB DEMANDA + A4)
+     * [BLOCO 11] EQUIPES / CRONOGRAMA E HORÁRIOS (SUBMENUS SOB DEMANDA + A4 + WA)
      * ======================================================================== */
 
     function ehOrgCronograma_() {
@@ -6099,14 +6045,97 @@
       return cfgAlim || 'Não informada nas observações';
     }
 
+    function formatarDuracaoShowCronograma_(ev) {
+      const obs = String((ev && ev.Observacoes) || '');
+      const mDur = obs.match(/dura[cç][aã]o(?:\s+do\s+show)?\s*[:\-–]\s*([^\n|;]+)/i);
+      if (mDur && mDur[1]) return mDur[1].trim();
+
+      const hBanda = String((ev && ev.Horario_Show_Banda) || '').trim();
+      const hAcu = String((ev && ev.Horario_Show_Acustico) || '').trim();
+      const mB = hBanda.match(/^(\d{1,2}):(\d{2})$/);
+      const mA = hAcu.match(/^(\d{1,2}):(\d{2})$/);
+      if (mB && mA) {
+        let diff = (Number(mB[1]) * 60 + Number(mB[2])) - (Number(mA[1]) * 60 + Number(mA[2]));
+        if (diff <= 0) diff += 1440;
+        const h = Math.floor(diff / 60);
+        const min = diff % 60;
+        return min ? `${h}h ${min}min` : `${h}h`;
+      }
+      return 'A confirmar';
+    }
+
+    function extrairPassagemSomCronograma_(ev, h1) {
+      const obs = String((ev && ev.Observacoes) || '');
+      const mSom = obs.match(/passagem\s+de\s+som\s*[:\-–]\s*([^\n|;]+)/i);
+      if (mSom && mSom[1]) return mSom[1].trim();
+      if (h1 && h1.montagemFim) return h1.montagemFim;
+      const hBanda = String((ev && ev.Horario_Show_Banda) || '').trim();
+      return hBanda ? subtrairMinutosHora_(hBanda, 90) : 'A confirmar';
+    }
+
+    function limparObservacoesParaEdicao_(ev) {
+      const raw = String((ev && ev.Observacoes) || '').trim();
+      if (!raw) return '';
+      return raw
+        .split(/\s*\|\s*/)
+        .filter(parte => !/^(alimenta[cç][aã]o|forma[cç][aã]o|pagamento|contrato)\s*:/i.test(parte))
+        .join(' | ')
+        .trim();
+    }
+
+    async function obterDistanciaEventoCronograma_(ev) {
+      if (STATE.reuniaoRotaAtual && STATE.reuniaoRotaAtual.distanciaKmIda) {
+        return `${STATE.reuniaoRotaAtual.distanciaKmIda} km (ida) / ${STATE.reuniaoRotaAtual.distanciaKmIdaVolta || '-'} km (ida/volta)`;
+      }
+      const cidade = String((ev && ev.Cidade) || '').trim();
+      const cep = String((ev && ev.CEP) || '').trim();
+      if (!cidade && !cep) return 'Distância não informada';
+
+      try {
+        const res = await api('consultarRotaReuniao', {
+          cep,
+          rua: String((ev && ev.Endereco) || '').trim(),
+          cidade,
+          estado: 'SP',
+          pais: 'Brasil'
+        }, true, false);
+        if (res && res.ok && res.rota && res.rota.distanciaKmIda) {
+          STATE.reuniaoRotaAtual = res.rota;
+          return `${res.rota.distanciaKmIda} km (ida) • tempo estimado: ${res.rota.tempoViagemIda || '-'}`;
+        }
+      } catch (e) {}
+      return cidade ? `Origem estúdio → ${cidade} (confirmar no mapa)` : 'Distância não informada';
+    }
+
+    function montarTextoWhatsappCronograma_(meta, obsEditada) {
+      const linhas = [
+        `*CRONOGRAMA — ${meta.nomeEvento}*`,
+        `Data: ${meta.dataBR}${meta.cidade ? ` (${meta.cidade})` : ''}`,
+        `Equipe 1: ${meta.equipe1Txt}`,
+        `Horário de saída do estúdio: ${meta.saidaEstudio}`,
+        `Início da montagem: ${meta.inicioMontagem}`,
+        `Término da montagem: ${meta.terminoMontagem}`,
+        `Passagem de som: ${meta.passagemSom}`,
+        `Chegada das demais equipes: ${meta.chegadaDemaisTxt}`,
+        `Tempo de duração do show: ${meta.duracaoShow}`,
+        `Alimentação: ${meta.alimentacao}`
+      ];
+      if (String(obsEditada || '').trim()) {
+        linhas.push(`Observações: ${String(obsEditada).trim()}`);
+      }
+      return linhas.join('\n');
+    }
+
     function renderResumoEventoSelecaoEquipe_(idEvento) {
       const resumoEl = document.getElementById('eq-resumo-evento');
       const acoesEl = document.getElementById('eq-acoes-topo');
       const btnCompilar = document.getElementById('btn-compilar-cronograma');
+      const btnWa = document.getElementById('btn-whatsapp-cronograma');
       const ev = (STATE.eventos || []).find(e => !e.Eh_Evento_Usuario && String(e.ID_Evento) === String(idEvento));
 
       if (acoesEl) acoesEl.classList.toggle('hidden', !ev);
       if (btnCompilar) btnCompilar.classList.toggle('hidden', !ev);
+      if (btnWa) btnWa.classList.toggle('hidden', !ev);
       if (!resumoEl) return;
 
       if (!ev) {
@@ -6185,7 +6214,6 @@
       box.dataset.subMode = 'single';
       const barraSubmenus = renderBarraSubmenusHtml_(itemMenu, subsEq, subAtivo);
 
-      // 1) SELECIONAR EVENTO (carrega apenas a lista de eventos)
       if (subAtivo === 'sec-eq-selecao') {
         const eventos = await carregarEventosCache();
         const showsBanda = (Array.isArray(eventos) ? eventos : []).filter(e => !e.Eh_Evento_Usuario);
@@ -6208,7 +6236,8 @@
               </div>
               <div id="eq-acoes-topo" class="actions-row ${STATE.eqEventoId ? '' : 'hidden'}">
                 <button type="button" class="btn btn-primary" onclick="navegar('equipes', 'equipes-blocos')">👥 Abrir Equipes 1, 2 e 3</button>
-                <button type="button" id="btn-compilar-cronograma" class="btn btn-success ${STATE.eqEventoId ? '' : 'hidden'}" onclick="abrirResumoCronogramaEventoUI()">📋 Compilar Cronograma</button>
+                <button type="button" id="btn-compilar-cronograma" class="btn btn-outline ${STATE.eqEventoId ? '' : 'hidden'}" onclick="abrirResumoCronogramaEventoUI()">📋 Compilar Cronograma</button>
+                <button type="button" id="btn-whatsapp-cronograma" class="btn btn-success ${STATE.eqEventoId ? '' : 'hidden'}" onclick="abrirModalEnvioWhatsappCronogramaUI()">📲 Enviar WhatsApp</button>
                 <button type="button" class="btn btn-accent" onclick="imprimirEquipesA4()">🖨️ Imprimir A4</button>
               </div>
             </div>
@@ -6220,7 +6249,6 @@
         return;
       }
 
-      // 2) EQUIPES 1, 2 E 3 (carrega eventos + usuários ativos via cache e equipes só do show selecionado)
       const [eventos, uRes] = await Promise.all([
         carregarEventosCache(),
         api('listarUsuariosAtivos', {}, true)
@@ -6246,8 +6274,9 @@
               </select>
             </div>
             <div id="eq-acoes-topo" class="actions-row ${STATE.eqEventoId ? '' : 'hidden'}">
-              <button type="button" class="btn btn-success" onclick="salvarTodasEquipesUI()">💾 Salvar Todas</button>
-              <button type="button" id="btn-compilar-cronograma" class="btn btn-primary ${STATE.eqEventoId ? '' : 'hidden'}" onclick="abrirResumoCronogramaEventoUI()">📋 Compilar Cronograma</button>
+              <button type="button" class="btn btn-primary" onclick="salvarTodasEquipesUI()">💾 Salvar Todas</button>
+              <button type="button" id="btn-compilar-cronograma" class="btn btn-outline ${STATE.eqEventoId ? '' : 'hidden'}" onclick="abrirResumoCronogramaEventoUI()">📋 Compilar Cronograma</button>
+              <button type="button" id="btn-whatsapp-cronograma" class="btn btn-success ${STATE.eqEventoId ? '' : 'hidden'}" onclick="abrirModalEnvioWhatsappCronogramaUI()">📲 Enviar WhatsApp</button>
               <button type="button" class="btn btn-accent" onclick="imprimirEquipesA4()">🖨️ Imprimir A4</button>
             </div>
           </div>
@@ -6279,6 +6308,7 @@
       const container = document.getElementById('equipes-blocos');
       const acoesTopo = document.getElementById('eq-acoes-topo');
       const btnCompilar = document.getElementById('btn-compilar-cronograma');
+      const btnWa = document.getElementById('btn-whatsapp-cronograma');
       const idEv = String(idEvento || '').trim();
       STATE.eqEventoId = idEv;
 
@@ -6288,6 +6318,7 @@
         STATE.eqHorariosMap = { '1': {}, '2': {}, '3': {} };
         if (acoesTopo) acoesTopo.classList.add('hidden');
         if (btnCompilar) btnCompilar.classList.add('hidden');
+        if (btnWa) btnWa.classList.add('hidden');
         if (container) {
           container.innerHTML = `
             <div class="card" style="grid-column: 1 / -1;">
@@ -6334,6 +6365,7 @@
 
       if (acoesTopo) acoesTopo.classList.remove('hidden');
       if (btnCompilar) btnCompilar.classList.remove('hidden');
+      if (btnWa) btnWa.classList.remove('hidden');
       if (container) desenharBlocosEquipes(idEv, horariosMap);
     }
 
@@ -6579,6 +6611,7 @@
 
         <div class="actions-row" style="margin-top:16px; justify-content:flex-end;">
           <button type="button" class="btn btn-outline btn-sm" onclick="copiarCronogramaCompiladoUI()">📋 Copiar Resumo</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="fecharModalEvento(); abrirModalEnvioWhatsappCronogramaUI();">📲 Enviar WhatsApp</button>
           <button type="button" class="btn btn-accent btn-sm" onclick="fecharModalEvento(); imprimirEquipesA4();">🖨️ Imprimir A4</button>
         </div>
       `;
@@ -6594,6 +6627,115 @@
       } catch (e) {
         toast('Não foi possível copiar automaticamente neste navegador.');
       }
+    }
+
+    async function abrirModalEnvioWhatsappCronogramaUI() {
+      garantirEstadoEquipes_();
+      const idEvento = String(document.getElementById('eq-evento')?.value || STATE.eqEventoId || '').trim();
+      if (!idEvento) return toast('Selecione um evento primeiro.');
+
+      const eventos = await carregarEventosCache();
+      const ev = (Array.isArray(eventos) ? eventos : []).find(
+        e => !e.Eh_Evento_Usuario && String(e.ID_Evento) === idEvento
+      );
+      if (!ev) return toast('Evento não encontrado.');
+
+      if (STATE.equipesCarregadasEventoId !== idEvento) {
+        await carregarEquipesEvento(idEvento);
+      }
+
+      const hMap = lerHorariosEquipesDOM();
+      const h1 = hMap['1'] || {};
+      const usuariosLista = Array.isArray(STATE.usuarios) ? STATE.usuarios : [];
+
+      const eq1Nomes = (STATE.equipesEstado['1'] || [])
+        .map(uid => usuariosLista.find(u => u.ID === uid))
+        .filter(Boolean)
+        .map(u => u.Instrumento ? `${u.Nome} (${u.Instrumento})` : u.Nome);
+
+      const qtdDemais = (STATE.equipesEstado['2'] || []).length + (STATE.equipesEstado['3'] || []).length;
+      const horaInicioShow = String(ev.Horario_Show_Banda || ev.Horario_Inicio_Evento || '').trim();
+      const chegadaLimite = horaInicioShow ? subtrairMinutosHora_(horaInicioShow, 60) : '';
+      const distanciaTxt = await obterDistanciaEventoCronograma_(ev);
+
+      const chegadaDemaisTxt = chegadaLimite
+        ? `até ${chegadaLimite} (mín. 1h antes do início do show às ${horaInicioShow}) • ${qtdDemais ? qtdDemais + ' integrante(s) nas Equipes 2/3' : 'demais equipes'} • Distância: ${distanciaTxt}`
+        : `definir (mín. 1h antes do início do show) • Distância: ${distanciaTxt}`;
+
+      window._cronogramaWhatsappMeta = {
+        nomeEvento: String(ev.Local || 'Evento').trim(),
+        dataBR: formatarDataBR(ev.Data),
+        cidade: String(ev.Cidade || '').trim(),
+        equipe1Txt: eq1Nomes.length ? eq1Nomes.join(', ') : 'A confirmar',
+        saidaEstudio: h1.saida || 'A confirmar',
+        inicioMontagem: h1.montagemInicio || 'A confirmar',
+        terminoMontagem: h1.montagemFim || 'A confirmar',
+        passagemSom: extrairPassagemSomCronograma_(ev, h1),
+        chegadaDemaisTxt,
+        duracaoShow: formatarDuracaoShowCronograma_(ev),
+        alimentacao: extrairAlimentacaoEvento_(ev)
+      };
+
+      const obsInicial = limparObservacoesParaEdicao_(ev);
+      const textoPrevio = montarTextoWhatsappCronograma_(window._cronogramaWhatsappMeta, obsInicial);
+
+      const modal = document.getElementById('modal-detalhe-evento');
+      const corpo = document.getElementById('modal-detalhe-corpo');
+      if (!modal || !corpo) return;
+
+      corpo.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+          <div>
+            <span class="badge badge-ok">WhatsApp • Cronograma</span>
+            <h3 style="margin:4px 0 0; color:var(--cor-primaria);">${esc(ev.Local)} — ${esc(ev.Cidade)}</h3>
+          </div>
+          <button type="button" class="btn-icon" onclick="fecharModalEvento()">✕</button>
+        </div>
+
+        <div class="form-group">
+          <label for="wa-cronograma-obs">Observações (edite antes de enviar)</label>
+          <textarea id="wa-cronograma-obs" rows="3" oninput="atualizarPreviewWhatsappCronogramaUI()">${esc(obsInicial)}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="wa-cronograma-preview">Prévia da mensagem</label>
+          <textarea id="wa-cronograma-preview" rows="10" readonly style="background:#F8FAFC; font-size:0.86rem;">${esc(textoPrevio)}</textarea>
+        </div>
+
+        <div class="actions-row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="copiarWhatsappCronogramaUI()">📋 Copiar</button>
+          <button type="button" class="btn btn-success" onclick="dispararWhatsappCronogramaUI()">📲 Enviar no WhatsApp</button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function atualizarPreviewWhatsappCronogramaUI() {
+      const meta = window._cronogramaWhatsappMeta;
+      const obsEl = document.getElementById('wa-cronograma-obs');
+      const prevEl = document.getElementById('wa-cronograma-preview');
+      if (!meta || !obsEl || !prevEl) return;
+      prevEl.value = montarTextoWhatsappCronograma_(meta, obsEl.value);
+    }
+
+    async function copiarWhatsappCronogramaUI() {
+      atualizarPreviewWhatsappCronogramaUI();
+      const txt = document.getElementById('wa-cronograma-preview')?.value || '';
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        toast('Mensagem copiada!');
+      } catch (e) {
+        toast('Não foi possível copiar automaticamente.');
+      }
+    }
+
+    function dispararWhatsappCronogramaUI() {
+      atualizarPreviewWhatsappCronogramaUI();
+      const txt = String(document.getElementById('wa-cronograma-preview')?.value || '').trim();
+      if (!txt) return toast('Mensagem vazia.');
+      const url = 'https://wa.me/?text=' + encodeURIComponent(txt);
+      window.open(url, '_blank', 'noopener,noreferrer');
     }
 
     async function imprimirEquipesA4() {
