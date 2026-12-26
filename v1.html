@@ -3943,7 +3943,7 @@
     function sincronizarEventosFuturosGcalMaster(op) { return sincronizarEventosFuturosGcalUsuario(op); 
           }
     
-    /* ========================================================================
+        /* ========================================================================
      * [BLOCO 08] NAVEGAÇÃO, HUB SOB DEMANDA, SYNC TEMPO REAL E DASHBOARD COMPACTO
      * ======================================================================== */
 
@@ -4083,7 +4083,6 @@
       if (boot.config) STATE.config = boot.config;
       if (boot.sync) registrarSyncEstado_(boot.sync, 'full');
 
-      // Evita que um bootstrap restrito com [] apague ou bloqueie buscas sob demanda do Cronograma
       if (Array.isArray(boot.eventos) && (!ehOrgBoot || boot.eventos.length > 0)) {
         STATE.eventos = boot.eventos;
         if (boot.eventos.length > 0) cacheFrontSet('eventos', boot.eventos);
@@ -4130,7 +4129,6 @@
       const ehOrg = perfil === 'produtor_organizacional';
 
       if (!ehOrg) {
-        // 1) Meus pagamentos individuais e comprovantes
         (STATE.pagamentos || [])
           .filter(p => String(p.Musico_ID) === meuId)
           .slice(0, 10)
@@ -4148,7 +4146,6 @@
             });
           });
 
-        // 2) Próximos shows da banda e eventos particulares dos músicos
         (STATE.eventos || [])
           .filter(ev => ev.Data >= hoje && String(ev.Status || '').toLowerCase() !== 'cancelado')
           .slice(0, 12)
@@ -4183,7 +4180,6 @@
           });
       }
 
-      // 3) Comunicados (liberados para todos, inclusive Produtor(a) Organizacional)
       const comsCache = cacheFrontGet('comunicados');
       const coms = (comsCache && comsCache.comunicados) ? comsCache.comunicados : [];
       coms.slice(0, 10).forEach(c => {
@@ -4201,7 +4197,6 @@
       });
 
       if (!ehOrg) {
-        // 4) Arquivos enviados por produtores
         const arqsCache = cacheFrontGet('arquivos');
         const arqs = (arqsCache && arqsCache.arquivos) ? arqsCache.arquivos : [];
         arqs.slice(0, 10).forEach(a => {
@@ -4259,12 +4254,10 @@
         }
       };
 
-      // Hub de submenus não exibe dados externos (apenas atalhos leves)
       const itemMenu = ITENS_MENU.find(i => i.id === tela);
       const subs = obterSubmenusVisiveis_(itemMenu, STATE.usuario.Perfil);
       if (subs.length > 0 && !sub) return;
 
-      // Dashboard (já pré-aquecido por aplicarBootstrap)
       if (tela === 'dashboard') {
         if (setAbas.has('AGENDA') || setAbas.has('EQUIPES') || setAbas.has('VISTOS')) {
           await renderDashboard();
@@ -4273,7 +4266,6 @@
         return;
       }
 
-      // Meus Pagamentos (já pré-aquecido por aplicarBootstrap)
       if (tela === 'pagamentos') {
         if (setAbas.has('PAGAMENTOS') || setAbas.has('VISTOS')) {
           await renderMeusPagamentos();
@@ -4282,7 +4274,6 @@
         return;
       }
 
-      // Agenda: atualiza apenas visões de leitura sem mexer nos formulários
       if (tela === 'agenda') {
         const mudouAgenda = setAbas.has('AGENDA') || setAbas.has('EVENTOS_SUGERIDOS') || setAbas.has('EQUIPES') || setAbas.has('VISTOS');
         if (!mudouAgenda) return;
@@ -4309,7 +4300,6 @@
         return;
       }
 
-      // Arquivos & Comunicados: atualiza apenas listas (já pré-aquecidas por aplicarBootstrap)
       if (tela === 'arquivos') {
         if (sub === 'sec-arq-com-form' || sub === 'sec-arq-upload') return;
         const mudouArq = setAbas.has('COMUNICADOS') || setAbas.has('ARQUIVOS') || setAbas.has('VISTOS');
@@ -4320,7 +4310,6 @@
         return;
       }
 
-      // Reuniões: atualiza apenas Documentos Salvos sem tocar no briefing/editor
       if (tela === 'reunioes') {
         if (sub === 'sec-reu-salvos' && setAbas.has('REUNIOES')) {
           if (usuarioEstaEditandoFormulario_()) return avisaPendente();
@@ -4331,7 +4320,6 @@
         return;
       }
 
-      // Contatos & Subs
       if (tela === 'contatos') {
         if (setAbas.has('CONTATOS') || setAbas.has('SUBS') || setAbas.has('USUARIOS')) {
           if (usuarioEstaEditandoFormulario_()) return avisaPendente();
@@ -4342,7 +4330,6 @@
         return;
       }
 
-      // Cachês e Ganhos: atualiza histórico, ganhos e resumo sem apagar formulários
       if (tela === 'caches') {
         const ehLeituraCache = ['sec-cache-hist', 'sec-cache-ganhos', 'sec-cache-resumo'].includes(sub);
         if (!ehLeituraCache) return;
@@ -4358,7 +4345,6 @@
         return;
       }
 
-      // Usuários Cadastrados (lista)
       if (tela === 'usuarios' && sub === 'sec-usr-lista') {
         if (setAbas.has('USUARIOS') || setAbas.has('PERFIS')) {
           if (usuarioEstaEditandoFormulario_()) return avisaPendente();
@@ -4369,7 +4355,6 @@
         return;
       }
 
-      // Despesas (tabela consolidada)
       if (tela === 'despesas' && sub === 'sec-desp-tabela' && setAbas.has('DESPESAS')) {
         if (usuarioEstaEditandoFormulario_()) return avisaPendente();
         await api('listarDespesas', {}, true, true);
@@ -4378,7 +4363,6 @@
         return;
       }
 
-      // Outras telas com edição/canvas: apenas avisa discretamente
       const mudouOutra =
         (tela === 'equipes' && (setAbas.has('EQUIPES') || setAbas.has('AGENDA') || setAbas.has('USUARIOS'))) ||
         (tela === 'som' && (setAbas.has('MESAS_SOM') || setAbas.has('MESA_SOM_CANAL') || setAbas.has('MESA_SOM_RETORNO'))) ||
@@ -4392,6 +4376,7 @@
       const res = await api('bootstrap', {}, false, true, 'Atualizando dados...');
       if (res.ok && res.bootstrap) {
         aplicarBootstrap(res.bootstrap);
+        montarMenu();
         toast('Dados atualizados da planilha!');
       }
       await navegar(STATE.telaAtual, STATE.subSecaoAtiva);
@@ -4421,9 +4406,10 @@
       STATE.submenusAbertos = {};
       if (telaInicial === 'reunioes') STATE.submenusAbertos.reunioes = true;
 
-      montarMenu();
       if (bootstrapInicial) aplicarBootstrap(bootstrapInicial);
       else verificarNotificacoes(true);
+
+      montarMenu();
 
       if (typeof iniciarSyncTempoReal === 'function') iniciarSyncTempoReal();
       navegar(telaInicial, '');
@@ -4461,7 +4447,7 @@
       nav.innerHTML = '';
 
       ITENS_MENU.forEach(item => {
-        if (!item.perfis.includes('*') && !item.perfis.includes(perfil)) return;
+        if (!itemMenuPermitidoPorConfig_(item, perfil)) return;
 
         const subs = obterSubmenusVisiveis_(item, perfil);
         const labelItem = obterLabelMenuItem_(item, perfil);
@@ -4493,12 +4479,8 @@
         }
 
         btn.onclick = () => {
-          if (subs.length > 0) {
-            STATE.submenusAbertos[item.id] = true;
-            navegar(item.id, '');
-          } else {
-            navegar(item.id, '');
-          }
+          STATE.submenusAbertos[item.id] = true;
+          navegar(item.id, '');
           if (window.innerWidth <= 860) toggleMenu(false);
         };
 
@@ -4628,7 +4610,7 @@
     async function navegar(tela, subSecaoId = '', ehSyncSilencioso = false) {
       const perfil = STATE.usuario ? STATE.usuario.Perfil : '';
       let itemMenu = ITENS_MENU.find(i => i.id === tela);
-      if (itemMenu && !itemMenu.perfis.includes('*') && !itemMenu.perfis.includes(perfil)) {
+      if (itemMenu && !itemMenuPermitidoPorConfig_(itemMenu, perfil)) {
         toast('Acesso não permitido para o seu perfil.');
         tela = obterTelaInicialUsuario_();
         subSecaoId = '';
@@ -4651,7 +4633,6 @@
         ? `${labelMenu} • ${subObj.label}`
         : labelMenu;
 
-      // Submenus sob demanda: clicar no item pai abre apenas o Hub leve (ZERO chamadas à API)
       if (subs.length > 0 && !subValidoId) {
         renderHubSubmenus_(itemMenu, subs);
         if (!ehSyncSilencioso) window.scrollTo(0, 0);
