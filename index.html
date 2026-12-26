@@ -609,7 +609,7 @@
     }
 
     /* ========================================================================
-       [BLOCO 02] CSS ESPECÍFICO (CALENDÁRIO, EQUIPES, PALCO, BOAS-VINDAS E A4)
+       [BLOCO 02] CSS ESPECÍFICO (SUBMENUS, DASHBOARD COMPACTO, CALENDÁRIO, PALCO E A4)
        ======================================================================== */
 
     /* TELA DE BOAS-VINDAS (ABERTURA COM ZOOM-IN DO LOGO) */
@@ -706,17 +706,100 @@
       100% { opacity: 1; transform: translateY(0); }
     }
 
-    /* CARDS CLICÁVEIS DO DASHBOARD + DESTAQUE NA AGENDA */
+    /* SUBMENUS DO MENU LATERAL */
+    .nav-group {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+    .nav-item-main {
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .nav-item-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: left;
+    }
+    .nav-caret {
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      opacity: 0.85;
+      transition: transform 0.2s ease;
+      display: inline-block;
+    }
+    .nav-group.open .nav-caret {
+      transform: rotate(90deg);
+    }
+    .nav-submenu {
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      margin: 3px 0 4px 12px;
+      padding-left: 10px;
+      border-left: 2px solid rgba(255, 255, 255, 0.24);
+    }
+    .nav-group.open .nav-submenu {
+      display: flex;
+    }
+    .nav-subitem {
+      background: transparent;
+      color: #EFE4FA;
+      border: none;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 0.81rem;
+      line-height: 1.25;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      width: 100%;
+      min-height: 36px;
+      transition: background 0.15s, color 0.15s;
+      word-break: break-word;
+    }
+    .nav-subitem:hover,
+    .nav-subitem.active {
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFF;
+      font-weight: 600;
+    }
+    .sec-submenu-anchor {
+      scroll-margin-top: 86px;
+    }
+
+    /* CARDS COMPACTOS E CLICÁVEIS DO DASHBOARD + DESTAQUE DE SEÇÃO */
+    .dash-card-wrap {
+      padding: 16px;
+    }
+    .dash-card-wrap h3 {
+      margin-bottom: 10px;
+      font-size: 1.04rem;
+    }
+    .dash-grid-compact {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+      gap: 12px;
+      max-width: 100%;
+    }
     .dash-show-card {
       margin: 0;
-      border-left: 5px solid var(--reprise-logo-ini);
+      padding: 12px 14px;
+      border-left: 4px solid var(--reprise-logo-ini);
       background: #FAFCFF;
       cursor: pointer;
       transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
     .dash-show-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(82, 4, 136, 0.14);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(82, 4, 136, 0.13);
       border-color: var(--reprise-logo-ini);
     }
     .dash-show-card:active {
@@ -726,18 +809,83 @@
       outline: 2px solid var(--reprise-logo-ini);
       outline-offset: 2px;
     }
+    .dash-show-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .dash-show-top .badge {
+      padding: 2px 8px;
+      font-size: 0.71rem;
+    }
+    .dash-show-local {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--cor-primaria);
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .dash-show-cidade {
+      font-size: 0.79rem;
+      color: var(--cor-texto-suave);
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .dash-show-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      font-size: 0.75rem;
+      color: #334155;
+    }
+    .dash-chip {
+      background: #EEF2F7;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      padding: 2px 6px;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .dash-chip strong {
+      color: var(--cor-primaria);
+    }
     .dash-show-footer {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid #E2E8F0;
+      margin-top: auto;
+    }
+    .dash-show-footer .visto-btn,
+    .dash-show-footer .btn-sm {
+      min-height: 28px;
+      padding: 3px 9px;
+      font-size: 0.74rem;
+    }
+    .dash-show-footer .visto-badge-ok {
+      padding: 2px 8px;
+      font-size: 0.71rem;
     }
     .dash-show-link {
-      font-size: 0.82rem;
+      font-size: 0.76rem;
       font-weight: 700;
       color: var(--reprise-logo-ini);
       white-space: nowrap;
+    }
+    .dash-show-card .vistos-master-box {
+      margin-top: 2px;
+      padding: 5px 8px;
+      font-size: 0.72rem;
+      line-height: 1.3;
     }
     .evt-destaque-foco {
       animation: evtDestaquePulso 2.6s ease;
@@ -1032,6 +1180,8 @@
       .topbar-right { width: 100%; justify-content: flex-end; gap: 6px; }
       .content-container { padding: 14px 14px max(22px, env(safe-area-inset-bottom, 0px)); }
       .card { padding: 16px; }
+      .dash-card-wrap { padding: 12px; }
+      .sec-submenu-anchor { scroll-margin-top: 132px; }
       .folha-a4 { padding: 14px; }
       .palco-canvas-paisagem { min-height: 250px; }
       .pag-ev-row { grid-template-columns: auto minmax(0, 1fr); }
@@ -1218,8 +1368,8 @@
       }, { passive: false });
     })();
     
-        /* ========================================================================
-     * [BLOCO 04] CONFIGURAÇÃO DA API, CACHE INSTANTÂNEO E CABEÇALHO A4
+    /* ========================================================================
+     * [BLOCO 04] CONFIGURAÇÃO DA API, CACHE, SUBMENUS POR PERFIL E CABEÇALHO A4
      * ======================================================================== */
 
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
@@ -1283,6 +1433,8 @@
       pagEventosMusico: [],
       pagIdAnexoPendente: '',
       telaAtual: 'dashboard',
+      submenusAbertos: {},
+      subSecaoAtiva: '',
       calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
       calSemanaRef: new Date(),
       editandoEventoId: '',
@@ -1313,24 +1465,140 @@
       gcalEventosExternos: []
     };
 
-    const ITENS_MENU = [
-      { id: 'dashboard', label: '🏠 Dashboard', perfis: ['*'] },
-      { id: 'agenda', label: '📅 Agenda de Shows', perfis: ['*'] },
-      { id: 'equipes', label: '👥 Equipes e Horários', perfis: ['master', 'produtor_evento'] },
-      { id: 'despesas', label: '⛽ Despesas', perfis: ['master', 'produtor_evento'] },
-      { id: 'reunioes', label: '📄 Reuniões / Contratos', perfis: ['master', 'produtor_evento'] },
-      { id: 'contatos', label: '📞 Contatos & Subs', perfis: ['master', 'produtor_evento'] },
-      { id: 'caches', label: '💰 Cachês e Ganhos', perfis: ['master'] },
-      { id: 'pagamentos', label: '💳 Meus Pagamentos', perfis: ['*'] },
-      { id: 'arquivos', label: '📁 Arquivos & Comunicados', perfis: ['*'] },
-      { id: 'som', label: '🎛️ Mapa de Som (32R)', perfis: ['master', 'tecnico_som', 'roadie'] },
-      { id: 'luz', label: '💡 Mapa de Iluminação', perfis: ['master', 'tecnico_luz', 'roadie'] },
-      { id: 'usuarios', label: '👤 Cadastrar Usuários', perfis: ['master'] },
-      { id: 'config', label: '⚙️ Configurações', perfis: ['master'] }
+    const PERFIS_BANDA_GERAL = [
+      'master', 'produtor_evento', 'produtor_musical',
+      'tecnico_som', 'tecnico_luz', 'roadie', 'musico'
     ];
-
     const PERFIS_PRODUTORES = ['master', 'produtor_evento', 'produtor_musical'];
     const PERFIS_REUNIOES_CONTATOS = ['master', 'produtor_evento'];
+    const PERFIS_REUNIOES = ['master', 'produtor_evento', 'produtor_organizacional'];
+    const PERFIS_NAO_GESTORES = ['produtor_musical', 'tecnico_som', 'tecnico_luz', 'roadie', 'musico'];
+
+    const ITENS_MENU = [
+      {
+        id: 'dashboard',
+        label: '🏠 Dashboard',
+        perfis: PERFIS_BANDA_GERAL,
+        submenus: []
+      },
+      {
+        id: 'agenda',
+        label: '📅 Agenda de Shows',
+        perfis: PERFIS_BANDA_GERAL,
+        submenus: [
+          { id: 'sec-agenda-filtros', label: 'Filtros da Agenda', perfis: ['master', 'produtor_evento'], match: 'Filtros da Agenda' },
+          { id: 'sec-agenda-cadastro', label: 'Cadastrar Novo Show', perfis: ['master', 'produtor_evento'], match: 'Cadastrar Novo Show' },
+          { id: 'sec-agenda-gcal', label: '📆 Minha Google Agenda', perfis: PERFIS_BANDA_GERAL, match: 'Minha Google Agenda' },
+          { id: 'sec-agenda-calendario', label: '🗓️ Calendário', perfis: PERFIS_BANDA_GERAL, match: 'cal-mensal-container' },
+          { id: 'sec-agenda-novo-usr', label: '➕ Adicionar Novo Evento', perfis: PERFIS_NAO_GESTORES, match: 'Adicionar Novo Evento' },
+          { id: 'sec-agenda-particulares', label: '🔒 Eventos Particulares dos Músicos', perfis: ['master'], match: 'Eventos Particulares dos Músicos' },
+          { id: 'sec-agenda-lista', label: '📋 Lista Completa de Shows', perfis: ['master', 'produtor_evento'], match: 'Lista Completa de Shows' },
+          { id: 'sec-agenda-lista', label: '📋 Meus Shows e Eventos', perfis: PERFIS_NAO_GESTORES, match: 'Meus Shows e Eventos' }
+        ]
+      },
+      {
+        id: 'equipes',
+        label: '👥 Equipes e Horários',
+        perfis: ['master', 'produtor_evento'],
+        submenus: [
+          { id: 'sec-eq-selecao', label: 'Selecionar Evento', perfis: ['master', 'produtor_evento'], match: 'Selecionar Evento para Montar Equipes' },
+          { id: 'equipes-blocos', label: 'Equipes 1, 2 e 3', perfis: ['master', 'produtor_evento'], match: 'equipes-blocos' }
+        ]
+      },
+      {
+        id: 'despesas',
+        label: '⛽ Despesas',
+        perfis: ['master', 'produtor_evento'],
+        submenus: [
+          { id: 'sec-desp-calc', label: 'Calcular Despesas de Viagem', perfis: ['master', 'produtor_evento'], match: 'Calcular Despesas de Viagem' },
+          { id: 'sec-desp-tabela', label: 'Total Consolidado por Evento', perfis: ['master', 'produtor_evento'], match: 'Total Consolidado por Evento' }
+        ]
+      },
+      {
+        id: 'reunioes',
+        label: '📄 Reuniões / Contratos',
+        perfis: PERFIS_REUNIOES,
+        submenus: [
+          { id: 'sec-reu-briefing', label: '📋 Briefing / Pré-Contrato', perfis: PERFIS_REUNIOES, match: 'Detalhes Antecipados do Evento' },
+          { id: 'sec-reu-editor', label: '📄 Editor A4 / Imprimir', perfis: PERFIS_REUNIOES, match: 'Editor de Reuniões / Contratos' },
+          { id: 'sec-reu-salvos', label: '🗂️ Documentos Salvos', perfis: PERFIS_REUNIOES, match: 'Documentos Salvos' }
+        ]
+      },
+      {
+        id: 'contatos',
+        label: '📞 Contatos & Subs',
+        perfis: ['master', 'produtor_evento'],
+        submenus: [
+          { id: 'sec-cont-banda', label: 'Contatos da Banda', perfis: ['master', 'produtor_evento'], match: 'Contatos da Banda' },
+          { id: 'sec-cont-subs', label: 'Músicos Substitutos (SUBS)', perfis: ['master'], match: 'Músicos Substitutos' }
+        ]
+      },
+      {
+        id: 'caches',
+        label: '💰 Cachês e Ganhos',
+        perfis: ['master'],
+        submenus: [
+          { id: 'sec-cache-base', label: 'Cachê Base — Integrante Fixo', perfis: ['master'], match: 'Cachê Base — Integrante Fixo' },
+          { id: 'sec-cache-add', label: 'Lançar Cachê de Adicional por Evento', perfis: ['master'], match: 'Lançar Cachê de Adicional por Evento' },
+          { id: 'sec-cache-pag', label: '💳 Confirmar Pagamentos e Comprovante', perfis: ['master'], match: 'Confirmar Pagamentos e Enviar Comprovante' },
+          { id: 'sec-cache-hist', label: '📂 Histórico de Pagamentos e Comprovantes', perfis: ['master'], match: 'Histórico de Pagamentos e Comprovantes' },
+          { id: 'sec-cache-ganhos', label: 'Ganhos Automáticos por Integrante', perfis: ['master'], match: 'Ganhos Automáticos por Integrante' },
+          { id: 'sec-cache-resumo', label: 'Resumo Financeiro por Evento', perfis: ['master'], match: 'Resumo Financeiro por Evento' }
+        ]
+      },
+      {
+        id: 'pagamentos',
+        label: '💳 Meus Pagamentos',
+        perfis: PERFIS_BANDA_GERAL,
+        submenus: []
+      },
+      {
+        id: 'arquivos',
+        label: '📁 Arquivos & Comunicados',
+        perfis: PERFIS_BANDA_GERAL,
+        submenus: [
+          { id: 'sec-arq-com-form', label: '📝 Publicar Comunicado', perfis: PERFIS_PRODUTORES, match: 'Publicar Comunicado' },
+          { id: 'sec-arq-upload', label: '⬆️ Enviar Arquivo', perfis: PERFIS_PRODUTORES, match: 'Enviar Arquivo para o Google Drive' },
+          { id: 'sec-arq-com-lista', label: '📢 Comunicados da Produção', perfis: PERFIS_BANDA_GERAL, match: 'Comunicados da Produção' },
+          { id: 'sec-arq-lista', label: '📁 Arquivos no Google Drive', perfis: PERFIS_BANDA_GERAL, match: 'Arquivos no Google Drive' }
+        ]
+      },
+      {
+        id: 'som',
+        label: '🎛️ Mapa de Som (32R)',
+        perfis: ['master', 'tecnico_som', 'roadie'],
+        submenus: [
+          { id: 'sec-som-config', label: 'Configuração e Cenas', perfis: ['master', 'tecnico_som', 'roadie'], match: 'Configuração da Mesa de Som' },
+          { id: 'sec-som-mesas', label: 'Mesas Cadastradas', perfis: ['master', 'tecnico_som', 'roadie'], match: 'Mesas de Som Cadastradas' },
+          { id: 'sec-som-canais', label: '32 Canais de Entrada', perfis: ['master', 'tecnico_som', 'roadie'], match: '32 Canais de Entrada' },
+          { id: 'sec-som-retornos', label: 'Saídas de Retorno', perfis: ['master', 'tecnico_som', 'roadie'], match: 'Saídas de Retorno' }
+        ]
+      },
+      {
+        id: 'luz',
+        label: '💡 Mapa de Iluminação',
+        perfis: ['master', 'tecnico_luz', 'roadie'],
+        submenus: [
+          { id: 'sec-luz-mesas', label: 'Mesas de Luz e Cenas', perfis: ['master', 'tecnico_luz', 'roadie'], match: 'Mesas de Luz e Cenas' },
+          { id: 'sec-luz-palco', label: 'Mapa de Palco', perfis: ['master', 'tecnico_luz', 'roadie'], match: 'Mapa de Palco — Iluminação' }
+        ]
+      },
+      {
+        id: 'usuarios',
+        label: '👤 Cadastrar Usuários',
+        perfis: ['master'],
+        submenus: [
+          { id: 'sec-usr-novo', label: 'Cadastrar Novo Usuário', perfis: ['master'], match: 'Cadastrar Novo Usuário' },
+          { id: 'sec-usr-lista', label: 'Usuários Cadastrados', perfis: ['master'], match: 'Usuários Cadastrados' }
+        ]
+      },
+      {
+        id: 'config',
+        label: '⚙️ Configurações',
+        perfis: ['master'],
+        submenus: []
+      }
+    ];
 
     const ADICIONAIS_OPCOES = [
       'Saxofone', 'Trombone', 'Percussão', 'Sanfona', 'Teclado',
@@ -1523,21 +1791,6 @@
 
     const CHAVE_CACHE_USUARIO_WELCOME = 'banda_usuario_cache';
 
-    (function bloquearZoomGestual() {
-      document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
-      document.addEventListener('gesturechange', function (e) { e.preventDefault(); }, { passive: false });
-      document.addEventListener('gestureend', function (e) { e.preventDefault(); }, { passive: false });
-
-      let ultimoToque = 0;
-      document.addEventListener('touchend', function (e) {
-        const agora = Date.now();
-        if (agora - ultimoToque <= 300) {
-          e.preventDefault();
-        }
-        ultimoToque = agora;
-      }, { passive: false });
-    })();
-
     function salvarCacheUsuarioLocal_(usuario) {
       if (!usuario) return;
       try {
@@ -1571,6 +1824,7 @@
         master: 'Produtor Master',
         produtor_evento: 'Produtor de Evento',
         produtor_musical: 'Produtor Musical',
+        produtor_organizacional: 'Produtor(a) Organizacional',
         tecnico_som: 'Técnico de Som',
         tecnico_luz: 'Técnico de Iluminação',
         roadie: 'Roadie / Staff',
@@ -1705,6 +1959,9 @@
     function encerrarSessaoLocal(msg) {
       STATE.token = '';
       STATE.usuario = null;
+      STATE.submenusAbertos = {};
+      STATE.subSecaoAtiva = '';
+      STATE.gcalUsuarioIdLoaded = '';
       _loaderAtivos = 0;
       _welcomeAguardandoApp = false;
       _welcomeFecharAoLiberar = false;
@@ -3144,8 +3401,14 @@
           }
     
     /* ========================================================================
-     * [BLOCO 08] NAVEGAÇÃO, VISTOS, BOOTSTRAP INSTANTÂNEO E DASHBOARD CLICÁVEL
+     * [BLOCO 08] NAVEGAÇÃO COM SUBMENUS, VISTOS, BOOTSTRAP E DASHBOARD COMPACTO
      * ======================================================================== */
+
+    function obterTelaInicialUsuario_() {
+      return (STATE.usuario && STATE.usuario.Perfil === 'produtor_organizacional')
+        ? 'reunioes'
+        : 'dashboard';
+    }
 
     function obterVersaoApp() {
       const meta = document.querySelector('meta[name="app-version"]');
@@ -3247,7 +3510,7 @@
         } else if (STATE.telaAtual === 'arquivos') await renderArquivos();
         else if (STATE.telaAtual === 'pagamentos') await renderMeusPagamentos();
       } else {
-        await navegar(STATE.telaAtual);
+        await navegar(STATE.telaAtual, STATE.subSecaoAtiva);
       }
     }
 
@@ -3282,6 +3545,12 @@
     }
 
     function atualizarNotificacoesComCache() {
+      if (STATE.usuario && STATE.usuario.Perfil === 'produtor_organizacional') {
+        STATE.notificacoes = [];
+        atualizarSinoNotificacoes();
+        return;
+      }
+
       const lidas = obterIdsLidos();
       const lista = [];
       const hoje = toISODataLocal(new Date());
@@ -3306,7 +3575,7 @@
           });
         });
 
-      // 2) Próximos shows da banda e eventos adicionados por usuários
+      // 2) Próximos shows da banda e eventos particulares dos músicos
       (STATE.eventos || [])
         .filter(ev => ev.Data >= hoje && String(ev.Status || '').toLowerCase() !== 'cancelado')
         .slice(0, 12)
@@ -3319,7 +3588,7 @@
                 tipo: 'agenda',
                 vistoTipo: '',
                 vistoId: '',
-                titulo: `📝 Evento de ${ev.Autor_Nome}: ${ev.Local}`,
+                titulo: `📝 Evento particular de ${ev.Autor_Nome}: ${ev.Local}`,
                 detalhe: `${ev.Cidade} • ${formatarDataBR(ev.Data)} (na sua agenda)`,
                 lida: lidas.includes(nid)
               });
@@ -3386,7 +3655,7 @@
         aplicarBootstrap(res.bootstrap);
         toast('Dados atualizados da planilha!');
       }
-      await navegar(STATE.telaAtual);
+      await navegar(STATE.telaAtual, STATE.subSecaoAtiva);
     }
 
     function iniciarApp(bootstrapInicial) {
@@ -3403,30 +3672,125 @@
 
       aplicarVersaoApp();
       atualizarBotaoGcalMaster();
+
+      if (STATE.usuario.Perfil === 'produtor_organizacional') {
+        const btnGcal = document.getElementById('btn-master-gcal');
+        if (btnGcal) btnGcal.classList.add('hidden');
+      }
+
+      const telaInicial = obterTelaInicialUsuario_();
+      STATE.submenusAbertos = {};
+      if (telaInicial === 'reunioes') STATE.submenusAbertos.reunioes = true;
+
       montarMenu();
       if (bootstrapInicial) aplicarBootstrap(bootstrapInicial);
       else verificarNotificacoes(true);
-      navegar('dashboard');
+      navegar(telaInicial);
     }
 
     aplicarVersaoApp();
 
+    function toggleSubmenuMenu(idItem) {
+      STATE.submenusAbertos = STATE.submenusAbertos || {};
+      STATE.submenusAbertos[idItem] = !STATE.submenusAbertos[idItem];
+      atualizarEstadoVisualMenu_();
+    }
+
+    function atualizarEstadoVisualMenu_() {
+      const abertos = STATE.submenusAbertos || {};
+      document.querySelectorAll('.nav-group').forEach(g => {
+        g.classList.toggle('open', Boolean(abertos[g.dataset.id]));
+      });
+      document.querySelectorAll('.nav-item').forEach(b => {
+        b.classList.toggle('active', b.dataset.id === STATE.telaAtual);
+      });
+      document.querySelectorAll('.nav-subitem').forEach(sb => {
+        sb.classList.toggle(
+          'active',
+          sb.dataset.parent === STATE.telaAtual && sb.dataset.subid === STATE.subSecaoAtiva
+        );
+      });
+    }
+
     function montarMenu() {
       const nav = document.getElementById('nav-menu');
+      if (!nav || !STATE.usuario) return;
       const perfil = STATE.usuario.Perfil;
+      STATE.submenusAbertos = STATE.submenusAbertos || {};
       nav.innerHTML = '';
+
       ITENS_MENU.forEach(item => {
-        if (item.perfis.includes('*') || item.perfis.includes(perfil)) {
-          const btn = document.createElement('button');
-          btn.className = 'nav-item';
-          btn.dataset.id = item.id;
-          btn.textContent = item.label;
-          btn.onclick = () => {
-            navegar(item.id);
-            if (window.innerWidth <= 860) toggleMenu(false);
+        if (!item.perfis.includes('*') && !item.perfis.includes(perfil)) return;
+
+        const subs = (item.submenus || []).filter(
+          sub => sub.perfis.includes('*') || sub.perfis.includes(perfil)
+        );
+
+        const group = document.createElement('div');
+        group.className = 'nav-group' + (STATE.submenusAbertos[item.id] ? ' open' : '');
+        group.dataset.id = item.id;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'nav-item nav-item-main' + (STATE.telaAtual === item.id ? ' active' : '');
+        btn.dataset.id = item.id;
+
+        const lbl = document.createElement('span');
+        lbl.className = 'nav-item-label';
+        lbl.textContent = item.label;
+        btn.appendChild(lbl);
+
+        if (subs.length > 0) {
+          const caret = document.createElement('span');
+          caret.className = 'nav-caret';
+          caret.title = 'Expandir ou recolher submenus';
+          caret.textContent = '▶';
+          caret.onclick = (e) => {
+            e.stopPropagation();
+            toggleSubmenuMenu(item.id);
           };
-          nav.appendChild(btn);
+          btn.appendChild(caret);
         }
+
+        btn.onclick = () => {
+          if (subs.length > 0) {
+            if (STATE.telaAtual === item.id) {
+              toggleSubmenuMenu(item.id);
+              return;
+            }
+            STATE.submenusAbertos[item.id] = true;
+          }
+          navegar(item.id, '');
+          if (window.innerWidth <= 860) toggleMenu(false);
+        };
+
+        group.appendChild(btn);
+
+        if (subs.length > 0) {
+          const subBox = document.createElement('div');
+          subBox.className = 'nav-submenu';
+
+          subs.forEach(sub => {
+            const sBtn = document.createElement('button');
+            sBtn.type = 'button';
+            sBtn.className = 'nav-subitem' + (
+              STATE.telaAtual === item.id && STATE.subSecaoAtiva === sub.id ? ' active' : ''
+            );
+            sBtn.dataset.parent = item.id;
+            sBtn.dataset.subid = sub.id;
+            sBtn.textContent = sub.label;
+            sBtn.onclick = () => {
+              STATE.submenusAbertos[item.id] = true;
+              navegar(item.id, sub.id);
+              if (window.innerWidth <= 860) toggleMenu(false);
+            };
+            subBox.appendChild(sBtn);
+          });
+
+          group.appendChild(subBox);
+        }
+
+        nav.appendChild(group);
       });
     }
 
@@ -3438,18 +3802,65 @@
       ov.classList.toggle('hidden', !abrir);
     }
 
-    async function navegar(tela) {
-      const itemMenu = ITENS_MENU.find(i => i.id === tela);
-      if (itemMenu && !itemMenu.perfis.includes('*') && !itemMenu.perfis.includes(STATE.usuario.Perfil)) {
+    function rolarParaSubsecao_(subId, matchTerm) {
+      if (!subId) return;
+      const tentar = () => {
+        let alvo = document.getElementById(subId);
+        if (!alvo && matchTerm) {
+          const porIdMatch = document.getElementById(matchTerm);
+          if (porIdMatch) alvo = porIdMatch.closest('.card') || porIdMatch;
+        }
+        if (!alvo && matchTerm) {
+          const termo = String(matchTerm).toLowerCase();
+          const titulos = document.querySelectorAll('#main-content h3, #main-content h4');
+          for (const h of titulos) {
+            if (String(h.textContent || '').toLowerCase().includes(termo)) {
+              alvo = h.closest('.card') || h;
+              break;
+            }
+          }
+        }
+        if (!alvo) return;
+        if (alvo.offsetParent === null) {
+          const cardVisivel = alvo.closest('.card');
+          if (cardVisivel && cardVisivel.offsetParent !== null) alvo = cardVisivel;
+        }
+        alvo.classList.add('sec-submenu-anchor');
+        alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        alvo.classList.remove('evt-destaque-foco');
+        void alvo.offsetWidth;
+        alvo.classList.add('evt-destaque-foco');
+        setTimeout(() => alvo.classList.remove('evt-destaque-foco'), 2600);
+      };
+      setTimeout(tentar, 70);
+    }
+
+    async function navegar(tela, subSecaoId = '') {
+      const perfil = STATE.usuario ? STATE.usuario.Perfil : '';
+      let itemMenu = ITENS_MENU.find(i => i.id === tela);
+      if (itemMenu && !itemMenu.perfis.includes('*') && !itemMenu.perfis.includes(perfil)) {
         toast('Acesso não permitido para o seu perfil.');
-        tela = 'dashboard';
+        tela = obterTelaInicialUsuario_();
+        subSecaoId = '';
+        itemMenu = ITENS_MENU.find(i => i.id === tela);
       }
 
+      const subObj = (itemMenu && subSecaoId)
+        ? (itemMenu.submenus || []).find(s =>
+            s.id === subSecaoId && (s.perfis.includes('*') || s.perfis.includes(perfil))
+          )
+        : null;
+
       STATE.telaAtual = tela;
+      STATE.subSecaoAtiva = subSecaoId || '';
+      if (itemMenu) {
+        const temSubs = (itemMenu.submenus || []).some(s => s.perfis.includes('*') || s.perfis.includes(perfil));
+        if (temSubs && subSecaoId) STATE.submenusAbertos[tela] = true;
+      }
+
       document.body.classList.remove('print-paisagem');
-      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.id === tela));
-      const item = ITENS_MENU.find(i => i.id === tela);
-      document.getElementById('page-title').textContent = item ? item.label : tela;
+      atualizarEstadoVisualMenu_();
+      document.getElementById('page-title').textContent = itemMenu ? itemMenu.label : tela;
 
       const rotas = {
         dashboard: renderDashboard,
@@ -3467,6 +3878,7 @@
         config: renderConfig
       };
       if (rotas[tela]) await rotas[tela]();
+      if (subSecaoId) rolarParaSubsecao_(subSecaoId, subObj ? subObj.match : '');
     }
 
     async function carregarEventosCache(filtros = {}, forcar = false) {
@@ -3492,52 +3904,57 @@
 
       const shows = res.proximosShows || [];
       if (!shows.length) {
-        box.innerHTML = `<div class="card"><h3>Próximos 4 Shows</h3><p>Nenhum show futuro agendado até o momento.</p></div>`;
+        box.innerHTML = `<div class="card dash-card-wrap"><h3>Próximos 4 Shows</h3><p style="font-size:0.88rem; color:var(--cor-texto-suave);">Nenhum show futuro agendado até o momento.</p></div>`;
         return;
       }
 
       box.innerHTML = `
-        <div class="card">
-          <h3>Próximos 4 Shows — Programação da Sua Função</h3>
-          <div class="grid-dashboard-2">
-            ${shows.map(s => `
-              <div
-                class="card dash-show-card"
-                role="button"
-                tabindex="0"
-                data-id="${esc(s.ID_Evento)}"
-                data-data="${esc(s.Data)}"
-                onclick="abrirEventoDoDashboardEl(this)"
-                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEventoDoDashboardEl(this);}"
-                title="Toque para ir direto a este evento na agenda"
-              >
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-                  <span class="badge">${esc(formatarDataBR(s.Data))} • ${esc(s.Status)}</span>
-                  <span class="badge badge-ok">${esc(s.Minha_Equipe)}</span>
-                </div>
-                <h4 style="font-size:1.08rem; margin-bottom:4px;">${esc(s.Local)}</h4>
-                <p style="color:var(--cor-texto-suave); margin-bottom:10px;">📍 ${esc(s.Cidade)}</p>
-                <div class="grid-2" style="gap:8px; font-size:0.9rem;">
-                  <div><strong>Saída:</strong> ${esc(s.Minha_Saida)}</div>
-                  <div><strong>Montagem:</strong> ${esc(s.Minha_Montagem_Inicio)} às ${esc(s.Minha_Montagem_Fim)}</div>
-                </div>
-                <hr style="margin:10px 0; border:0; border-top:1px solid #E2E8F0;" />
-                <p style="font-size:0.85rem; color:#475569; margin-bottom:10px;">
-                  Início: <strong>${esc(s.Horario_Inicio_Evento || '-')}</strong> |
-                  Acústico: <strong>${esc(s.Horario_Show_Acustico || '-')}</strong> |
-                  Banda: <strong>${esc(s.Horario_Show_Banda || '-')}</strong>
-                </p>
-                <div class="dash-show-footer">
-                  <div class="actions-row" onclick="event.stopPropagation()">
-                    ${renderBotaoVisto('EVENTO', s.ID_Evento, 'dashboard')}
+        <div class="card dash-card-wrap">
+          <h3>Próximos 4 Shows</h3>
+          <div class="dash-grid-compact">
+            ${shows.map(s => {
+              const montagemTxt = (s.Minha_Montagem_Inicio && s.Minha_Montagem_Inicio !== '-')
+                ? `${s.Minha_Montagem_Inicio}${(s.Minha_Montagem_Fim && s.Minha_Montagem_Fim !== '-') ? '–' + s.Minha_Montagem_Fim : ''}`
+                : '-';
+              const temAcustico = Boolean(s.Horario_Show_Acustico && s.Horario_Show_Acustico !== '-');
+              return `
+                <div
+                  class="card dash-show-card"
+                  role="button"
+                  tabindex="0"
+                  data-id="${esc(s.ID_Evento)}"
+                  data-data="${esc(s.Data)}"
+                  onclick="abrirEventoDoDashboardEl(this)"
+                  onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();abrirEventoDoDashboardEl(this);}"
+                  title="Toque para ir direto a este evento na agenda"
+                >
+                  <div class="dash-show-top">
+                    <span class="badge">${esc(formatarDataBR(s.Data))} • ${esc(s.Status)}</span>
+                    <span class="badge badge-ok">${esc(s.Minha_Equipe)}</span>
                   </div>
-                  <span class="dash-show-link">Ver evento →</span>
+                  <div>
+                    <div class="dash-show-local" title="${esc(s.Local)}">${esc(s.Local)}</div>
+                    <div class="dash-show-cidade" title="${esc(s.Cidade)}">📍 ${esc(s.Cidade)}</div>
+                  </div>
+                  <div class="dash-show-meta">
+                    <span class="dash-chip"><strong>Saída:</strong> ${esc(s.Minha_Saida || '-')}</span>
+                    <span class="dash-chip"><strong>Mont.:</strong> ${esc(montagemTxt)}</span>
+                    <span class="dash-chip"><strong>Início:</strong> ${esc(s.Horario_Inicio_Evento || '-')}</span>
+                    ${temAcustico ? `<span class="dash-chip"><strong>Acúst.:</strong> ${esc(s.Horario_Show_Acustico)}</span>` : ''}
+                    <span class="dash-chip"><strong>Banda:</strong> ${esc(s.Horario_Show_Banda || '-')}</span>
+                  </div>
+                  <div class="dash-show-footer">
+                    <div class="actions-row" onclick="event.stopPropagation()">
+                      ${renderBotaoVisto('EVENTO', s.ID_Evento, 'dashboard')}
+                    </div>
+                    <span class="dash-show-link">Abrir →</span>
+                  </div>
+                  <div onclick="event.stopPropagation()">
+                    ${renderResumoVistosMaster('EVENTO', s.ID_Evento)}
+                  </div>
                 </div>
-                <div onclick="event.stopPropagation()">
-                  ${renderResumoVistosMaster('EVENTO', s.ID_Evento)}
-                </div>
-              </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
         </div>
       `;
@@ -3557,7 +3974,7 @@
         STATE.calSemanaRef = new Date(y, m - 1, d);
       }
 
-      await navegar('agenda');
+      await navegar('agenda', '');
 
       let ev = (STATE.eventos || []).find(e => e.ID_Evento === idEvento);
       if (!ev) {
@@ -3583,9 +4000,9 @@
 
       abrirModalEvento(idEvento);
     }
-    
-         /* ========================================================================
-     * [BLOCO 09] AGENDA — TODOS NO GOOGLE CALENDAR, CHECKBOX TRAVADA E SEM EXCLUSÃO MASTER
+
+    /* ========================================================================
+     * [BLOCO 09] AGENDA — TODOS NO GOOGLE CALENDAR, EVENTOS PARTICULARES E SUBMENUS
      * ======================================================================== */
 
     function renderizarCheckboxesParticipantesEvento(selecionados = [], containerId = 'ev-participantes-grid', chkClass = 'chk-ev-participante') {
@@ -3630,8 +4047,8 @@
       const meuId = STATE.usuario ? String(STATE.usuario.ID || '').trim() : '';
 
       return `
-        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
-          <h3>🔒 Eventos Adicionados pelos Usuários (Exclusivo Produtor Master) — ${lista.length}</h3>
+        <div id="sec-agenda-particulares" class="card sec-submenu-anchor" style="border-left:5px solid var(--reprise-logo-ini);">
+          <h3>🔒 Eventos Particulares dos Músicos — ${lista.length}</h3>
           <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:12px;">
             Esses eventos aparecem <strong>apenas</strong> para o autor e para o Produtor Master. Somente o próprio usuário que criou o evento pode excluí-lo.
           </p>
@@ -3658,14 +4075,14 @@
                 </div>
               </div>
             `;
-          }).join('') : '<p style="color:#64748B;">Nenhum evento adicionado pelos usuários até o momento.</p>'}
+          }).join('') : '<p style="color:#64748B;">Nenhum evento particular dos músicos até o momento.</p>'}
         </div>
       `;
     }
 
     function renderBlocoAdicionarEventoUsuario() {
       return `
-        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
+        <div id="sec-agenda-novo-usr" class="card sec-submenu-anchor" style="border-left:5px solid var(--reprise-logo-ini);">
           <h3>➕ Adicionar Novo Evento</h3>
           <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
             O evento fica salvo na sua agenda, aparece <strong>automaticamente apenas para o Produtor Master</strong> e, com o Google Calendar conectado, é gravado em <strong>BANDA REPRISE</strong> (obrigatória) + nas agendas extras que você marcar.
@@ -3711,7 +4128,7 @@
 
       document.getElementById('main-content').innerHTML = `
         ${podeEditar ? `
-        <div class="card">
+        <div id="sec-agenda-filtros" class="card sec-submenu-anchor">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
             <h3 style="margin:0;">Filtros da Agenda</h3>
             <button type="button" class="btn ${gcalAtivo ? 'btn-success' : 'btn-outline'} btn-sm" onclick="gerenciarBotaoGcalUsuario()">${gcalAtivo ? '🔄 Sincronizar Google Agenda' : '📆 Conectar Google Calendar'}</button>
@@ -3737,7 +4154,7 @@
           </div>
         </div>
 
-        <div class="card">
+        <div id="sec-agenda-cadastro" class="card sec-submenu-anchor">
           <h3 id="titulo-form-evento">Cadastrar Novo Show</h3>
           <form id="form-evento" class="grid-4">
             <div class="form-group"><label>Data *</label><input type="date" id="ev-data" required /></div>
@@ -3784,10 +4201,12 @@
           📅 Toque em qualquer dia no calendário para adicionar um evento, ou use o formulário logo abaixo do calendário.
         </div>`}
 
-        ${renderCardGoogleAgendasUsuario()}
+        <div id="sec-agenda-gcal" class="sec-submenu-anchor">
+          ${renderCardGoogleAgendasUsuario()}
+        </div>
 
         <!-- CALENDÁRIO MENSAL (DESKTOP) + AGENDA SEMANAL (MOBILE) -->
-        <div class="card">
+        <div id="sec-agenda-calendario" class="card sec-submenu-anchor">
           <div class="cal-desktop-wrap">
             <div class="cal-toolbar">
               <div class="actions-row">
@@ -3822,7 +4241,7 @@
         ${!podeEditar ? renderBlocoAdicionarEventoUsuario() : ''}
         ${isMaster ? renderCardEventosUsuariosMaster() : ''}
 
-        <div class="card">
+        <div id="sec-agenda-lista" class="card sec-submenu-anchor">
           <h3>${podeEditar ? 'Lista Completa de Shows e Eventos' : 'Meus Shows e Eventos'}</h3>
           <div id="lista-agenda-container"></div>
         </div>
