@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v3.2.0" />
+  <meta name="app-version" content="v3.2.1" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -9159,6 +9159,155 @@
       });
     }
 
+    function alternarBotaoPuxarEventoComunicado_() {
+      const sel = document.getElementById('txt-ev');
+      const btn = document.getElementById('btn-puxar-evento-comunicado');
+      if (!sel || !btn) return;
+      const idEv = String(sel.value || '').trim();
+      btn.classList.toggle('hidden', !idEv || idEv === 'GERAL');
+    }
+
+    function parseTempoMinutosRota_(tempoTxt) {
+      const s = String(tempoTxt || '').toLowerCase();
+      if (!s) return 0;
+      const hMatch = s.match(/(\d+)\s*h/);
+      const mMatch = s.match(/(\d+)\s*min/);
+      const horas = hMatch ? Number(hMatch[1]) : 0;
+      const mins = mMatch ? Number(mMatch[1]) : 0;
+      return horas * 60 + mins;
+    }
+
+    function formatarMinutosDuracao_(totalMin) {
+      const n = Math.max(0, Math.round(Number(totalMin || 0)));
+      const h = Math.floor(n / 60);
+      const m = n % 60;
+      if (h && m) return `${h}h ${m}min`;
+      if (h) return `${h}h`;
+      return `${m}min`;
+    }
+
+    async function obterTempoDeslocamentoComunicado_(ev) {
+      const cidade = String((ev && ev.Cidade) || '').trim();
+      const ehForaBebedouro = cidade && cidade.toLowerCase().indexOf('bebedouro') === -1;
+      const extraTransito = ehForaBebedouro ? 30 : 0;
+
+      let rota = (STATE.reuniaoRotaAtual && STATE.reuniaoRotaAtual.tempoViagemIda)
+        ? STATE.reuniaoRotaAtual
+        : null;
+
+      if (!rota && (cidade || (ev && ev.CEP))) {
+        try {
+          const rRes = await api('consultarRotaReuniao', {
+            cep: String((ev && ev.CEP) || '').trim(),
+            rua: String((ev && ev.Endereco) || '').trim(),
+            cidade,
+            estado: 'SP',
+            pais: 'Brasil'
+          }, true, false);
+          if (rRes && rRes.ok && rRes.rota) {
+            rota = rRes.rota;
+            STATE.reuniaoRotaAtual = rRes.rota;
+          }
+        } catch (e) {}
+      }
+
+      const baseMin = rota ? parseTempoMinutosRota_(rota.tempoViagemIda) : 0;
+      if (baseMin > 0) {
+        const totalMin = baseMin + extraTransito;
+        return ehForaBebedouro
+          ? `${formatarMinutosDuracao_(totalMin)} (base ${formatarMinutosDuracao_(baseMin)} + 30min trânsito fora de Bebedouro)`
+          : `${formatarMinutosDuracao_(totalMin)} (Bebedouro/região)`;
+      }
+
+      if (!cidade) return 'A confirmar';
+      return ehForaBebedouro
+        ? 'A confirmar + 30min de trânsito (fora de Bebedouro)'
+        : 'Bebedouro/região (a confirmar)';
+    }
+
+    async function obterHorariosMontagemComunicado_(idEvento) {
+      if (STATE.equipesCarregadasEventoId === String(idEvento) && STATE.eqHorariosMap && STATE.eqHorariosMap['1']) {
+        return STATE.eqHorariosMap['1'];
+      }
+      try {
+        const eqRes = await api('listarEquipes', { idEvento }, true, false);
+        if (eqRes && eqRes.ok && Array.isArray(eqRes.equipes)) {
+          const eq1 = eqRes.equipes.find(r => String(r.Equipe) === '1');
+          if (eq1) {
+            return {
+              saida: eq1['Horário_Saída'] || '',
+              montagemInicio: eq1['Horário_Montagem_Início'] || '',
+              montagemFim: eq1['Horário_Montagem_Fim'] || ''
+            };
+          }
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    async function puxarDadosEventoParaComunicadoUI() {
+      const idEvento = String(document.getElementById('txt-ev')?.value || '').trim();
+      if (!idEvento || idEvento === 'GERAL') return toast('Selecione um evento primeiro.');
+
+      const eventos = await carregarEventosCache();
+      const ev = (Array.isArray(eventos) ? eventos : []).find(
+        e => !e.Eh_Evento_Usuario && String(e.ID_Evento) === idEvento
+      );
+      if (!ev) return toast('Evento não encontrado.');
+
+      const [deslocamentoTxt, h1] = await Promise.all([
+        obterTempoDeslocamentoComunicado_(ev),
+        obterHorariosMontagemComunicado_(idEvento)
+      ]);
+
+      const tituloEvento = `${ev.Local || 'Evento'}${ev.Cidade ? ' — ' + ev.Cidade : ''} (${formatarDataBR(ev.Data)})`;
+      const localizacao = [ev.Local, ev.Endereco, ev.CEP ? 'CEP ' + ev.CEP : '', ev.Cidade].filter(Boolean).join(' • ');
+      const inicioMontagem = h1.montagemInicio || 'A confirmar';
+      const terminoMontagem = h1.montagemFim || 'A confirmar';
+      const passagemSom = (typeof extrairPassagemSomCronograma_ === 'function')
+        ? extrairPassagemSomCronograma_(ev, h1)
+        : (h1.montagemFim || 'A confirmar');
+      const inicioEvento = ev.Horario_Inicio_Evento || 'A confirmar';
+      const showAcustico = String(ev.Horario_Show_Acustico || '').trim();
+      const inicioBanda = ev.Horario_Show_Banda || 'A confirmar';
+      const duracaoShow = (typeof formatarDuracaoShowCronograma_ === 'function')
+        ? formatarDuracaoShowCronograma_(ev)
+        : 'A confirmar';
+      const obsLimpa = (typeof limparObservacoesParaEdicao_ === 'function')
+        ? limparObservacoesParaEdicao_(ev)
+        : String(ev.Observacoes || '').trim();
+
+      const linhas = [
+        `Título do evento: ${tituloEvento}`,
+        `Localização: ${localizacao || '-'}`,
+        `Tempo de deslocamento: ${deslocamentoTxt}`,
+        `Início previsto da montagem de som: ${inicioMontagem}`,
+        `Término da montagem de som: ${terminoMontagem}`,
+        `Passagem de som: ${passagemSom}`,
+        `Início do evento: ${inicioEvento}`
+      ];
+      if (showAcustico) {
+        linhas.push(`Horário do show acústico: ${showAcustico}`);
+      }
+      linhas.push(`Início do show com a banda: ${inicioBanda}`);
+      linhas.push(`Duração do show: ${duracaoShow}`);
+      linhas.push('Alimentação: [preencher manualmente]');
+      linhas.push(`Observações: ${obsLimpa || 'Sem observações.'}`);
+
+      const inpTitulo = document.getElementById('txt-titulo');
+      if (inpTitulo && !inpTitulo.value.trim()) {
+        inpTitulo.value = `Cronograma / Orientações — ${ev.Local || ev.Cidade}`;
+      }
+
+      const txtConteudo = document.getElementById('txt-conteudo');
+      if (txtConteudo) {
+        txtConteudo.value = linhas.join('\n');
+        txtConteudo.focus();
+      }
+
+      toast('Dados do evento carregados! Preencha Alimentação e revise antes de publicar.');
+    }
+
     async function renderArquivos(subSecaoId = '') {
       const box = document.getElementById('main-content');
       if (!box || !STATE.usuario) return;
@@ -9206,10 +9355,13 @@
             <div class="grid-2">
               <div class="form-group">
                 <label for="txt-ev">Evento</label>
-                <select id="txt-ev">
-                  <option value="GERAL">Geral da Banda</option>
-                  ${showsBanda.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
-                </select>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <select id="txt-ev" style="flex:1; min-width:210px;" onchange="alternarBotaoPuxarEventoComunicado_()">
+                    <option value="GERAL">Geral da Banda</option>
+                    ${showsBanda.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
+                  </select>
+                  <button type="button" id="btn-puxar-evento-comunicado" class="btn btn-outline btn-sm hidden" onclick="puxarDadosEventoParaComunicadoUI()">📥 Puxar Dados do Evento</button>
+                </div>
               </div>
               <div class="form-group">
                 <label for="txt-titulo">Título do Comunicado *</label>
@@ -9218,7 +9370,7 @@
             </div>
             <div class="form-group">
               <label for="txt-conteudo">Mensagem *</label>
-              <textarea id="txt-conteudo" rows="5" placeholder="Escreva aqui o comunicado para a equipe..."></textarea>
+              <textarea id="txt-conteudo" rows="10" placeholder="Escreva aqui o comunicado para a equipe ou use 'Puxar Dados do Evento'..."></textarea>
             </div>
             <div class="actions-row">
               <button type="button" class="btn btn-success" onclick="enviarComunicadoUI()">📢 Publicar Comunicado</button>
@@ -9227,6 +9379,7 @@
             <div id="arq-com-status" class="alert alert-info hidden" style="margin-top:12px;"></div>
           </div>
         `;
+        alternarBotaoPuxarEventoComunicado_();
         return;
       }
 
@@ -9432,6 +9585,7 @@
         if (tituloEl) tituloEl.value = '';
         if (msgEl) msgEl.value = '';
         if (evEl) evEl.value = 'GERAL';
+        alternarBotaoPuxarEventoComunicado_();
 
         const statusEl = document.getElementById('arq-com-status');
         if (statusEl) {
