@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v3.0.5" />
+  <meta name="app-version" content="v3.0.6" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -4591,7 +4591,7 @@
       atualizarVisoesAgenda(eventos, podeEditar);
     }
     
-        /* ========================================================================
+    /* ========================================================================
      * [BLOCO 10] AGENDA — CALENDÁRIOS CLICÁVEIS, MODAL E LISTA (EXCLUSÃO SÓ AUTOR)
      * ======================================================================== */
 
@@ -4803,7 +4803,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <div class="actions-row">
               <span class="badge">${formatarDataBR(ev.Data)}</span>
-              <span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? 'Adicionado por ' + esc(ev.Autor_Nome) : '🔒 Meu Evento (Visível só para você e Master)'}</span>
+              <span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? 'Evento particular de ' + esc(ev.Autor_Nome) : '🔒 Meu Evento (Visível só para você e Master)'}</span>
             </div>
             <button class="btn-icon" onclick="fecharModalEvento()">✕</button>
           </div>
@@ -4885,7 +4885,7 @@
                 <div style="min-width:0; flex:1;">
                   <div class="actions-row" style="margin-bottom:4px;">
                     <span class="badge">${formatarDataBR(ev.Data)}</span>
-                    <span class="badge" style="background:#EFE4FA; color:#520488;">📝 ${isMaster ? 'Adicionado por ' + esc(ev.Autor_Nome) : 'Meu Evento (só você e Master)'}</span>
+                    <span class="badge" style="background:#EFE4FA; color:#520488;">📝 ${isMaster ? 'Evento particular de ' + esc(ev.Autor_Nome) : 'Meu Evento (só você e Master)'}</span>
                   </div>
                   <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
                   <p><small>${esc(ev.Endereco || '')} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
@@ -4960,7 +4960,7 @@
         invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
         await renderAgenda();
       } else toast(res.erro);
-    }j
+    }
 
 /* ========================================================================
      * [BLOCO 11] EQUIPES E HORÁRIOS (BLOQUEIO AUTOMÁTICO + IMPRESSÃO A4)
@@ -5388,7 +5388,7 @@
     }
 
     /* ========================================================================
-     * [BLOCO 13] REUNIÕES / CONTRATOS (BRIEFING COMPLETO + EDITOR A4)
+     * [BLOCO 13] REUNIÕES / CONTRATOS (BRIEFING COMPLETO, EDITOR A4 E SUBMENUS)
      * ======================================================================== */
 
     const PLUS_EXTRAS_OPCOES = [
@@ -5397,342 +5397,365 @@
     ];
 
     async function renderReunioes() {
-      const [eventos, rRes] = await Promise.all([carregarEventosCache(), api('listarReunioes', {})]);
-      STATE.reunioesLista = rRes.reunioes || [];
-      STATE.reuniaoRotaAtual = null;
+      const box = document.getElementById('main-content');
+      if (!box) return;
 
-      const banner = STATE.config.BANNER_URL
-        ? `<img src="${esc(STATE.config.BANNER_URL)}" alt="Banner da Banda" />`
-        : '<span>[ Espaço reservado para Banner de Cabeçalho da Banda — configure em Configurações ]</span>';
+      try {
+        const [eventosRes, rRes] = await Promise.all([
+          carregarEventosCache(),
+          api('listarReunioes', {})
+        ]);
 
-      document.getElementById('main-content').innerHTML = `
-        <div class="card no-print">
-          <h3>📋 Detalhes Antecipados do Evento (Briefing / Pré-Contrato)</h3>
+        const eventos = Array.isArray(eventosRes) ? eventosRes : [];
+        const okReu = Boolean(rRes && rRes.ok);
+        STATE.reunioesLista = (okReu && Array.isArray(rRes.reunioes)) ? rRes.reunioes : [];
+        STATE.reuniaoRotaAtual = null;
 
-          <!-- 1. DADOS DO CONTRATANTE E ENDEREÇO -->
-          <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
-            <h4 style="color:var(--cor-primaria); margin-bottom:10px;">1. Dados do Contratante e Localização</h4>
+        const bannerUrl = (STATE.config && STATE.config.BANNER_URL) ? String(STATE.config.BANNER_URL).trim() : '';
+        const banner = bannerUrl
+          ? `<img src="${esc(bannerUrl)}" alt="Banner da Banda" />`
+          : '<span>[ Espaço reservado para Banner de Cabeçalho da Banda — configure em Configurações ]</span>';
 
-            <div class="grid-3">
-              <div class="form-group">
-                <label for="reu-cli-nome">Nome do Contratante</label>
-                <input type="text" id="reu-cli-nome" placeholder="Nome completo ou Razão Social" />
-              </div>
+        const avisoReu = !okReu
+          ? `<div class="alert alert-danger" style="margin-top:0; margin-bottom:12px;">Não foi possível carregar os documentos salvos: ${esc((rRes && rRes.erro) || 'verifique a conexão com o servidor.')}</div>`
+          : '';
 
-              <div class="form-group">
-                <label for="reu-cli-doc-tipo">Tipo de Documento</label>
-                <select id="reu-cli-doc-tipo" onchange="alterarTipoDocReuniao()">
-                  <option value="CPF" selected>CPF</option>
-                  <option value="CNPJ">CNPJ</option>
-                </select>
-              </div>
+        box.innerHTML = `
+          <div id="sec-reu-briefing" class="card no-print sec-submenu-anchor">
+            <h3>📋 Detalhes Antecipados do Evento (Briefing / Pré-Contrato)</h3>
 
-              <div class="form-group">
-                <label for="reu-cli-doc-num" id="reu-cli-doc-label">Número do CPF</label>
-                <input type="text" id="reu-cli-doc-num" maxlength="14" inputmode="numeric" placeholder="000.000.000-00" oninput="aplicarMascaraDocReuniao(this)" />
-              </div>
-            </div>
+            <!-- 1. DADOS DO CONTRATANTE E ENDEREÇO -->
+            <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
+              <h4 style="color:var(--cor-primaria); margin-bottom:10px;">1. Dados do Contratante e Localização</h4>
 
-            <div class="grid-4">
-              <div class="form-group">
-                <label for="reu-cli-cep">CEP</label>
-                <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px; align-items:stretch; width:100%; max-width:100%; min-width:0;">
-                  <input type="text" id="reu-cli-cep" maxlength="9" inputmode="numeric" placeholder="00000-000" oninput="aplicarMascaraCepReuniao(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();pesquisarCepReuniaoUI();}" />
-                  <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="pesquisarCepReuniaoUI()" title="Buscar endereço pelo CEP e calcular rota">🔍 Buscar</button>
+              <div class="grid-3">
+                <div class="form-group">
+                  <label for="reu-cli-nome">Nome do Contratante</label>
+                  <input type="text" id="reu-cli-nome" placeholder="Nome completo ou Razão Social" />
+                </div>
+
+                <div class="form-group">
+                  <label for="reu-cli-doc-tipo">Tipo de Documento</label>
+                  <select id="reu-cli-doc-tipo" onchange="alterarTipoDocReuniao()">
+                    <option value="CPF" selected>CPF</option>
+                    <option value="CNPJ">CNPJ</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="reu-cli-doc-num" id="reu-cli-doc-label">Número do CPF</label>
+                  <input type="text" id="reu-cli-doc-num" maxlength="14" inputmode="numeric" placeholder="000.000.000-00" oninput="aplicarMascaraDocReuniao(this)" />
                 </div>
               </div>
 
-              <div class="form-group">
-                <label for="reu-cli-rua">Rua / Logradouro</label>
-                <input type="text" id="reu-cli-rua" placeholder="Preenchido pelo CEP" />
-              </div>
+              <div class="grid-4">
+                <div class="form-group">
+                  <label for="reu-cli-cep">CEP</label>
+                  <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px; align-items:stretch; width:100%; max-width:100%; min-width:0;">
+                    <input type="text" id="reu-cli-cep" maxlength="9" inputmode="numeric" placeholder="00000-000" oninput="aplicarMascaraCepReuniao(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();pesquisarCepReuniaoUI();}" />
+                    <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="pesquisarCepReuniaoUI()" title="Buscar endereço pelo CEP e calcular rota">🔍 Buscar</button>
+                  </div>
+                </div>
 
-              <div class="form-group">
-                <label for="reu-cli-numero">Número do Imóvel</label>
-                <input type="text" id="reu-cli-numero" placeholder="Ex.: 123 ou S/N" />
-              </div>
+                <div class="form-group">
+                  <label for="reu-cli-rua">Rua / Logradouro</label>
+                  <input type="text" id="reu-cli-rua" placeholder="Preenchido pelo CEP" />
+                </div>
 
-              <div class="form-group">
-                <label for="reu-cli-bairro">Bairro</label>
-                <input type="text" id="reu-cli-bairro" placeholder="Preenchido pelo CEP" />
-              </div>
-            </div>
+                <div class="form-group">
+                  <label for="reu-cli-numero">Número do Imóvel</label>
+                  <input type="text" id="reu-cli-numero" placeholder="Ex.: 123 ou S/N" />
+                </div>
 
-            <div class="grid-3">
-              <div class="form-group">
-                <label for="reu-cli-cidade">Cidade</label>
-                <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px; align-items:stretch; width:100%; max-width:100%; min-width:0;">
-                  <input type="text" id="reu-cli-cidade" placeholder="Digite ou busque pelo CEP" onkeydown="if(event.key==='Enter'){event.preventDefault();calcularRotaReuniaoUI();}" />
-                  <button type="button" class="btn btn-accent btn-sm" style="white-space:nowrap;" onclick="calcularRotaReuniaoUI()" title="Calcular distância, pedágios e tempo de viagem partindo de 14701-420">🗺️ Rota</button>
+                <div class="form-group">
+                  <label for="reu-cli-bairro">Bairro</label>
+                  <input type="text" id="reu-cli-bairro" placeholder="Preenchido pelo CEP" />
                 </div>
               </div>
 
-              <div class="form-group">
-                <label for="reu-cli-estado">Estado (UF)</label>
-                <input type="text" id="reu-cli-estado" placeholder="Ex.: SP" />
-              </div>
-
-              <div class="form-group">
-                <label for="reu-cli-pais">País</label>
-                <input type="text" id="reu-cli-pais" value="Brasil" />
-              </div>
-            </div>
-
-            <!-- RESULTADO DA LOGÍSTICA (SEMPRE PARTINDO DE 14701-420) -->
-            <div id="reu-rota-resultado" class="alert alert-info hidden" style="margin-top:8px;"></div>
-          </div>
-
-          <!-- 2. TIPO DE EVENTO E HORÁRIOS -->
-          <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
-            <h4 style="color:var(--cor-primaria); margin-bottom:10px;">2. Tipo de Evento e Horários Previstos</h4>
-
-            <div class="grid-3">
-              <div class="form-group">
-                <label for="reu-tipo-evento">Tipo de Evento</label>
-                <select id="reu-tipo-evento">
-                  <option value="">-- Selecione --</option>
-                  <option value="Casamento">Casamento</option>
-                  <option value="Aniversário">Aniversário</option>
-                  <option value="Evento corporativo">Evento corporativo</option>
-                  <option value="Formatura">Formatura</option>
-                  <option value="Eventos culturais (prefeitura)">Eventos culturais (prefeitura)</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label for="reu-hora-inicio">Previsão de Início do Evento</label>
-                <input type="time" id="reu-hora-inicio" />
-              </div>
-
-              <div class="form-group">
-                <label for="reu-hora-acustico">Início do Acústico (1h, se houver)</label>
-                <input type="time" id="reu-hora-acustico" onchange="atualizarInfoAcusticoReuniao()" />
-                <small id="reu-acustico-info" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Opcional — duração padrão de 1h quando informado.</small>
-              </div>
-            </div>
-
-            <div class="grid-2">
-              <div class="form-group">
-                <label for="reu-hora-banda">Previsão de Início da Banda</label>
-                <input type="time" id="reu-hora-banda" onchange="atualizarInfoBandaReuniao()" />
-              </div>
-
-              <div class="form-group">
-                <label for="reu-horas-banda">Quantidade de Horas de Show da Banda</label>
-                <input type="number" step="0.5" min="0.5" id="reu-horas-banda" placeholder="Ex.: 2 ou 2.5" oninput="atualizarInfoBandaReuniao()" />
-                <small id="reu-banda-info" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Informe o início e a duração para ver a previsão de término.</small>
-              </div>
-            </div>
-          </div>
-
-          <!-- 3. FINANCEIRO E PAGAMENTOS -->
-          <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
-            <h4 style="color:var(--cor-primaria); margin-bottom:10px;">3. Valor do Contrato e Pagamento</h4>
-
-            <div class="grid-2">
-              <div class="form-group">
-                <label for="reu-valor-contrato">Valor do Contrato (R$)</label>
-                <input type="number" step="0.01" min="0" id="reu-valor-contrato" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
-              </div>
-
-              <div class="form-group">
-                <label for="reu-forma-pag">Forma de Pagamento</label>
-                <input type="text" id="reu-forma-pag" list="reu-formas-pag-list" placeholder="Ex.: Pix, Transferência, Cartão, Boleto..." />
-                <datalist id="reu-formas-pag-list">
-                  <option value="Pix"></option>
-                  <option value="Transferência Bancária / TED"></option>
-                  <option value="Cartão de Crédito"></option>
-                  <option value="Boleto Bancário"></option>
-                  <option value="Dinheiro"></option>
-                  <option value="Pix + Dinheiro"></option>
-                </datalist>
-              </div>
-            </div>
-
-            <div class="grid-2">
-              <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
-                <strong style="font-size:0.86rem; color:var(--cor-primaria); display:block; margin-bottom:8px;">📅 Pagamento 1 (Previsto)</strong>
-                <div class="grid-2" style="gap:10px;">
-                  <div class="form-group" style="margin-bottom:0;">
-                    <label for="reu-pag1-data">Data Prevista 1</label>
-                    <input type="date" id="reu-pag1-data" />
+              <div class="grid-3">
+                <div class="form-group">
+                  <label for="reu-cli-cidade">Cidade</label>
+                  <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px; align-items:stretch; width:100%; max-width:100%; min-width:0;">
+                    <input type="text" id="reu-cli-cidade" placeholder="Digite ou busque pelo CEP" onkeydown="if(event.key==='Enter'){event.preventDefault();calcularRotaReuniaoUI();}" />
+                    <button type="button" class="btn btn-accent btn-sm" style="white-space:nowrap;" onclick="calcularRotaReuniaoUI()" title="Calcular distância, pedágios e tempo de viagem partindo de 14701-420">🗺️ Rota</button>
                   </div>
-                  <div class="form-group" style="margin-bottom:0;">
-                    <label for="reu-pag1-valor">Valor 1 (R$)</label>
-                    <input type="number" step="0.01" min="0" id="reu-pag1-valor" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
-                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="reu-cli-estado">Estado (UF)</label>
+                  <input type="text" id="reu-cli-estado" placeholder="Ex.: SP" />
+                </div>
+
+                <div class="form-group">
+                  <label for="reu-cli-pais">País</label>
+                  <input type="text" id="reu-cli-pais" value="Brasil" />
                 </div>
               </div>
 
-              <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
-                <strong style="font-size:0.86rem; color:var(--cor-primaria); display:block; margin-bottom:8px;">📅 Pagamento 2 (Previsto)</strong>
-                <div class="grid-2" style="gap:10px;">
-                  <div class="form-group" style="margin-bottom:0;">
-                    <label for="reu-pag2-data">Data Prevista 2</label>
-                    <input type="date" id="reu-pag2-data" />
-                  </div>
-                  <div class="form-group" style="margin-bottom:0;">
-                    <label for="reu-pag2-valor">Valor 2 (R$)</label>
-                    <input type="number" step="0.01" min="0" id="reu-pag2-valor" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
-                  </div>
+              <!-- RESULTADO DA LOGÍSTICA (SEMPRE PARTINDO DE 14701-420) -->
+              <div id="reu-rota-resultado" class="alert alert-info hidden" style="margin-top:8px;"></div>
+            </div>
+
+            <!-- 2. TIPO DE EVENTO E HORÁRIOS -->
+            <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
+              <h4 style="color:var(--cor-primaria); margin-bottom:10px;">2. Tipo de Evento e Horários Previstos</h4>
+
+              <div class="grid-3">
+                <div class="form-group">
+                  <label for="reu-tipo-evento">Tipo de Evento</label>
+                  <select id="reu-tipo-evento">
+                    <option value="">-- Selecione --</option>
+                    <option value="Casamento">Casamento</option>
+                    <option value="Aniversário">Aniversário</option>
+                    <option value="Evento corporativo">Evento corporativo</option>
+                    <option value="Formatura">Formatura</option>
+                    <option value="Eventos culturais (prefeitura)">Eventos culturais (prefeitura)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="reu-hora-inicio">Previsão de Início do Evento</label>
+                  <input type="time" id="reu-hora-inicio" />
+                </div>
+
+                <div class="form-group">
+                  <label for="reu-hora-acustico">Início do Acústico (1h, se houver)</label>
+                  <input type="time" id="reu-hora-acustico" onchange="atualizarInfoAcusticoReuniao()" />
+                  <small id="reu-acustico-info" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Opcional — duração padrão de 1h quando informado.</small>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="form-group">
+                  <label for="reu-hora-banda">Previsão de Início da Banda</label>
+                  <input type="time" id="reu-hora-banda" onchange="atualizarInfoBandaReuniao()" />
+                </div>
+
+                <div class="form-group">
+                  <label for="reu-horas-banda">Quantidade de Horas de Show da Banda</label>
+                  <input type="number" step="0.5" min="0.5" id="reu-horas-banda" placeholder="Ex.: 2 ou 2.5" oninput="atualizarInfoBandaReuniao()" />
+                  <small id="reu-banda-info" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Informe o início e a duração para ver a previsão de término.</small>
                 </div>
               </div>
             </div>
 
-            <div id="reu-pag-resumo" class="alert alert-info hidden" style="margin-top:10px;"></div>
-          </div>
+            <!-- 3. FINANCEIRO E PAGAMENTOS -->
+            <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
+              <h4 style="color:var(--cor-primaria); margin-bottom:10px;">3. Valor do Contrato e Pagamento</h4>
 
-          <!-- 4. FORMAÇÃO DA BANDA -->
-          <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
-            <h4 style="color:var(--cor-primaria); margin-bottom:10px;">4. Formação da Banda</h4>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label for="reu-valor-contrato">Valor do Contrato (R$)</label>
+                  <input type="number" step="0.01" min="0" id="reu-valor-contrato" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
+                </div>
 
-            <div class="grid-2" style="align-items:start;">
-              <div class="form-group">
-                <label for="reu-formacao">Formação</label>
-                <select id="reu-formacao" onchange="atualizarFormacaoReuniaoUI()">
-                  <option value="Pocket">Pocket</option>
-                  <option value="Completa" selected>Completa</option>
-                  <option value="Plus">Plus</option>
-                </select>
+                <div class="form-group">
+                  <label for="reu-forma-pag">Forma de Pagamento</label>
+                  <input type="text" id="reu-forma-pag" list="reu-formas-pag-list" placeholder="Ex.: Pix, Transferência, Cartão, Boleto..." />
+                  <datalist id="reu-formas-pag-list">
+                    <option value="Pix"></option>
+                    <option value="Transferência Bancária / TED"></option>
+                    <option value="Cartão de Crédito"></option>
+                    <option value="Boleto Bancário"></option>
+                    <option value="Dinheiro"></option>
+                    <option value="Pix + Dinheiro"></option>
+                  </datalist>
+                </div>
               </div>
 
-              <div class="form-group">
-                <label>Integrantes Inclusos na Formação</label>
-                <div id="reu-formacao-base-info" class="alert alert-info" style="margin-top:0; padding:10px 12px;"></div>
+              <div class="grid-2">
+                <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
+                  <strong style="font-size:0.86rem; color:var(--cor-primaria); display:block; margin-bottom:8px;">📅 Pagamento 1 (Previsto)</strong>
+                  <div class="grid-2" style="gap:10px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="reu-pag1-data">Data Prevista 1</label>
+                      <input type="date" id="reu-pag1-data" />
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="reu-pag1-valor">Valor 1 (R$)</label>
+                      <input type="number" step="0.01" min="0" id="reu-pag1-valor" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
+                    </div>
+                  </div>
+                </div>
+
+                <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
+                  <strong style="font-size:0.86rem; color:var(--cor-primaria); display:block; margin-bottom:8px;">📅 Pagamento 2 (Previsto)</strong>
+                  <div class="grid-2" style="gap:10px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="reu-pag2-data">Data Prevista 2</label>
+                      <input type="date" id="reu-pag2-data" />
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="reu-pag2-valor">Valor 2 (R$)</label>
+                      <input type="number" step="0.01" min="0" id="reu-pag2-valor" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
+                    </div>
+                  </div>
+                </div>
               </div>
+
+              <div id="reu-pag-resumo" class="alert alert-info hidden" style="margin-top:10px;"></div>
             </div>
 
-            <!-- CHECKBOXES OPCIONAIS DA FORMAÇÃO POCKET -->
-            <div id="box-reu-pocket-extras" class="hidden" style="margin-top:8px; padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; max-width:100%;">
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:8px;">Opcionais para Formação Pocket:</label>
-              <div class="evt-part-grid">
-                <label class="evt-part-item">
-                  <input type="checkbox" class="chk-reu-pocket-extra" value="Roadie" />
-                  <span>Roadie</span>
-                </label>
-                <label class="evt-part-item">
-                  <input type="checkbox" class="chk-reu-pocket-extra" value="Técnico de som" />
-                  <span>Técnico de som</span>
-                </label>
-              </div>
-            </div>
+            <!-- 4. FORMAÇÃO DA BANDA -->
+            <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
+              <h4 style="color:var(--cor-primaria); margin-bottom:10px;">4. Formação da Banda</h4>
 
-            <!-- CHECKBOXES EXTRAS DA FORMAÇÃO PLUS -->
-            <div id="box-reu-plus-extras" class="hidden" style="margin-top:8px; padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; max-width:100%;">
-              <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:8px;">Selecionar Integrantes Extras da Banda Plus:</label>
-              <div class="evt-part-grid">
-                ${PLUS_EXTRAS_OPCOES.map(item => `
+              <div class="grid-2" style="align-items:start;">
+                <div class="form-group">
+                  <label for="reu-formacao">Formação</label>
+                  <select id="reu-formacao" onchange="atualizarFormacaoReuniaoUI()">
+                    <option value="Pocket">Pocket</option>
+                    <option value="Completa" selected>Completa</option>
+                    <option value="Plus">Plus</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label>Integrantes Inclusos na Formação</label>
+                  <div id="reu-formacao-base-info" class="alert alert-info" style="margin-top:0; padding:10px 12px;"></div>
+                </div>
+              </div>
+
+              <!-- CHECKBOXES OPCIONAIS DA FORMAÇÃO POCKET -->
+              <div id="box-reu-pocket-extras" class="hidden" style="margin-top:8px; padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; max-width:100%;">
+                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:8px;">Opcionais para Formação Pocket:</label>
+                <div class="evt-part-grid">
                   <label class="evt-part-item">
-                    <input type="checkbox" class="chk-reu-plus-extra" value="${esc(item)}" />
-                    <span>${esc(item)}</span>
+                    <input type="checkbox" class="chk-reu-pocket-extra" value="Roadie" />
+                    <span>Roadie</span>
                   </label>
-                `).join('')}
+                  <label class="evt-part-item">
+                    <input type="checkbox" class="chk-reu-pocket-extra" value="Técnico de som" />
+                    <span>Técnico de som</span>
+                  </label>
+                </div>
               </div>
+
+              <!-- CHECKBOXES EXTRAS DA FORMAÇÃO PLUS -->
+              <div id="box-reu-plus-extras" class="hidden" style="margin-top:8px; padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; max-width:100%;">
+                <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:8px;">Selecionar Integrantes Extras da Banda Plus:</label>
+                <div class="evt-part-grid">
+                  ${PLUS_EXTRAS_OPCOES.map(item => `
+                    <label class="evt-part-item">
+                      <input type="checkbox" class="chk-reu-plus-extra" value="${esc(item)}" />
+                      <span>${esc(item)}</span>
+                    </label>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. ESTRUTURA (SOM, ILUMINAÇÃO E ALIMENTAÇÃO) -->
+            <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
+              <h4 style="color:var(--cor-primaria); margin-bottom:10px;">5. Estrutura Técnica e Alimentação</h4>
+
+              <div class="grid-3">
+                <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
+                  <div class="form-group">
+                    <label for="reu-som-tipo">Estrutura do Som</label>
+                    <select id="reu-som-tipo" onchange="atualizarEstruturasReuniaoUI()">
+                      <option value="Própria">Própria</option>
+                      <option value="Locado pela banda">Locado pela banda</option>
+                      <option value="Locado pelo contratante" selected>Locado pelo contratante</option>
+                    </select>
+                  </div>
+                  <div class="form-group hidden" id="box-reu-som-valor" style="margin-bottom:0;">
+                    <label for="reu-som-valor">Valor Estrutura de Som (R$)</label>
+                    <input type="number" step="0.01" min="0" id="reu-som-valor" placeholder="0,00" />
+                  </div>
+                </div>
+
+                <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
+                  <div class="form-group">
+                    <label for="reu-luz-tipo">Estrutura de Iluminação</label>
+                    <select id="reu-luz-tipo" onchange="atualizarEstruturasReuniaoUI()">
+                      <option value="Própria">Própria</option>
+                      <option value="Locado pela banda">Locado pela banda</option>
+                      <option value="Locado pelo contratante" selected>Locado pelo contratante</option>
+                    </select>
+                  </div>
+                  <div class="form-group hidden" id="box-reu-luz-valor" style="margin-bottom:0;">
+                    <label for="reu-luz-valor">Valor Iluminação (R$)</label>
+                    <input type="number" step="0.01" min="0" id="reu-luz-valor" placeholder="0,00" />
+                  </div>
+                </div>
+
+                <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
+                  <div class="form-group">
+                    <label for="reu-alim-tipo">Alimentação</label>
+                    <select id="reu-alim-tipo" onchange="atualizarEstruturasReuniaoUI()">
+                      <option value="Fornecida pela banda">Fornecida pela banda</option>
+                      <option value="Fornecida pelo contratante" selected>Fornecida pelo contratante</option>
+                    </select>
+                  </div>
+                  <div class="form-group hidden" id="box-reu-alim-valor" style="margin-bottom:0;">
+                    <label for="reu-alim-valor">Valor Alimentação (R$)</label>
+                    <input type="number" step="0.01" min="0" id="reu-alim-valor" placeholder="0,00" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="actions-row">
+              <button type="button" class="btn btn-success" onclick="inserirResumoBriefingNoEditor()">📄 Inserir / Atualizar Detalhes na Folha A4</button>
             </div>
           </div>
 
-          <!-- 5. ESTRUTURA (SOM, ILUMINAÇÃO E ALIMENTAÇÃO) -->
-          <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
-            <h4 style="color:var(--cor-primaria); margin-bottom:10px;">5. Estrutura Técnica e Alimentação</h4>
-
-            <div class="grid-3">
-              <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
-                <div class="form-group">
-                  <label for="reu-som-tipo">Estrutura do Som</label>
-                  <select id="reu-som-tipo" onchange="atualizarEstruturasReuniaoUI()">
-                    <option value="Própria">Própria</option>
-                    <option value="Locado pela banda">Locado pela banda</option>
-                    <option value="Locado pelo contratante" selected>Locado pelo contratante</option>
+          <!-- EDITOR DE REUNIÕES / CONTRATOS (IMPRESSÃO A4) -->
+          <div id="sec-reu-editor" class="card sec-submenu-anchor">
+            <div class="no-print">
+              <h3>Editor de Reuniões / Contratos (Impressão A4)</h3>
+              <div class="grid-2">
+                <div class="form-group"><label for="reu-ev">Evento Vinculado</label>
+                  <select id="reu-ev">
+                    <option value="GERAL">Geral / Sem evento específico</option>
+                    ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
                   </select>
                 </div>
-                <div class="form-group hidden" id="box-reu-som-valor" style="margin-bottom:0;">
-                  <label for="reu-som-valor">Valor Estrutura de Som (R$)</label>
-                  <input type="number" step="0.01" min="0" id="reu-som-valor" placeholder="0,00" />
-                </div>
+                <div class="form-group"><label for="reu-titulo">Título do Documento</label><input id="reu-titulo" placeholder="Ex.: Contrato Show / Ata de Reunião" /></div>
               </div>
-
-              <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
-                <div class="form-group">
-                  <label for="reu-luz-tipo">Estrutura de Iluminação</label>
-                  <select id="reu-luz-tipo" onchange="atualizarEstruturasReuniaoUI()">
-                    <option value="Própria">Própria</option>
-                    <option value="Locado pela banda">Locado pela banda</option>
-                    <option value="Locado pelo contratante" selected>Locado pelo contratante</option>
-                  </select>
-                </div>
-                <div class="form-group hidden" id="box-reu-luz-valor" style="margin-bottom:0;">
-                  <label for="reu-luz-valor">Valor Iluminação (R$)</label>
-                  <input type="number" step="0.01" min="0" id="reu-luz-valor" placeholder="0,00" />
-                </div>
+              <div class="editor-toolbar">
+                <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('bold')"><b>Negrito</b></button>
+                <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('italic')"><i>Itálico</i></button>
+                <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('formatBlock', false, 'H2')">Título</button>
+                <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('insertUnorderedList')">• Lista</button>
+                <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('insertOrderedList')">1. Lista</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="salvarReuniaoUI()">💾 Salvar</button>
+                <button type="button" class="btn btn-accent btn-sm" onclick="document.body.classList.remove('print-paisagem'); window.print();">🖨️ Imprimir A4</button>
               </div>
+            </div>
 
-              <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
-                <div class="form-group">
-                  <label for="reu-alim-tipo">Alimentação</label>
-                  <select id="reu-alim-tipo" onchange="atualizarEstruturasReuniaoUI()">
-                    <option value="Fornecida pela banda">Fornecida pela banda</option>
-                    <option value="Fornecida pelo contratante" selected>Fornecida pelo contratante</option>
-                  </select>
-                </div>
-                <div class="form-group hidden" id="box-reu-alim-valor" style="margin-bottom:0;">
-                  <label for="reu-alim-valor">Valor Alimentação (R$)</label>
-                  <input type="number" step="0.01" min="0" id="reu-alim-valor" placeholder="0,00" />
-                </div>
+            <div class="folha-a4">
+              <div class="banner-placeholder">${banner}</div>
+              <div id="editor-reuniao" class="editor-area" contenteditable="true">
+                <h2>Pauta / Contrato</h2>
+                <p>Preencha os detalhes acima e clique em <strong>"Inserir / Atualizar Detalhes na Folha A4"</strong> ou escreva livremente abaixo...</p>
               </div>
             </div>
           </div>
 
-          <div class="actions-row">
-            <button type="button" class="btn btn-success" onclick="inserirResumoBriefingNoEditor()">📄 Inserir / Atualizar Detalhes na Folha A4</button>
-          </div>
-        </div>
-
-        <!-- EDITOR DE REUNIÕES / CONTRATOS (IMPRESSÃO A4) -->
-        <div class="card">
-          <div class="no-print">
-            <h3>Editor de Reuniões / Contratos (Impressão A4)</h3>
-            <div class="grid-2">
-              <div class="form-group"><label>Evento Vinculado</label>
-                <select id="reu-ev">
-                  <option value="GERAL">Geral / Sem evento específico</option>
-                  ${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}
-                </select>
+          <div id="sec-reu-salvos" class="card no-print sec-submenu-anchor">
+            <h3>Documentos Salvos (${STATE.reunioesLista.length})</h3>
+            ${avisoReu}
+            ${STATE.reunioesLista.map((r, i) => `
+              <div style="padding:10px 0; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div style="min-width:0; flex:1;">
+                  <strong>${esc(r.Titulo || 'Sem título')}</strong>
+                  <small style="color:var(--cor-texto-suave);"> (${formatarDataBR(r.Data)} — ${esc(r.Autor || '-')})</small>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" onclick="carregarReuniaoNoEditor(${i})">Abrir</button>
               </div>
-              <div class="form-group"><label>Título do Documento</label><input id="reu-titulo" placeholder="Ex.: Contrato Show / Ata de Reunião" /></div>
-            </div>
-            <div class="editor-toolbar">
-              <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('bold')"><b>Negrito</b></button>
-              <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('italic')"><i>Itálico</i></button>
-              <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('formatBlock', false, 'H2')">Título</button>
-              <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('insertUnorderedList')">• Lista</button>
-              <button type="button" class="btn btn-outline btn-sm" onmousedown="event.preventDefault()" onclick="document.execCommand('insertOrderedList')">1. Lista</button>
-              <button type="button" class="btn btn-primary btn-sm" onclick="salvarReuniaoUI()">💾 Salvar</button>
-              <button type="button" class="btn btn-accent btn-sm" onclick="document.body.classList.remove('print-paisagem'); window.print();">🖨️ Imprimir A4</button>
-            </div>
+            `).join('') || '<p style="color:#64748B;">Nenhum documento salvo ainda.</p>'}
           </div>
+        `;
 
-          <div class="folha-a4">
-            <div class="banner-placeholder">${banner}</div>
-            <div id="editor-reuniao" class="editor-area" contenteditable="true">
-              <h2>Pauta / Contrato</h2>
-              <p>Preencha os detalhes acima e clique em <strong>"Inserir / Atualizar Detalhes na Folha A4"</strong> ou escreva livremente abaixo...</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="card no-print">
-          <h3>Documentos Salvos</h3>
-          ${STATE.reunioesLista.map((r, i) => `
-            <div style="padding:10px 0; border-bottom:1px solid #E2E8F0; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <div><strong>${esc(r.Titulo)}</strong> <small>(${formatarDataBR(r.Data)} — ${esc(r.Autor)})</small></div>
-              <button class="btn btn-outline btn-sm" onclick="carregarReuniaoNoEditor(${i})">Abrir</button>
-            </div>
-          `).join('') || '<p>Nenhum documento salvo ainda.</p>'}
-        </div>
-      `;
-
-      atualizarFormacaoReuniaoUI();
-      atualizarEstruturasReuniaoUI();
+        atualizarFormacaoReuniaoUI();
+        atualizarEstruturasReuniaoUI();
+      } catch (err) {
+        console.error('Erro ao renderizar Reuniões / Contratos:', err);
+        box.innerHTML = `<div class="card"><div class="alert alert-danger" style="margin-top:0;">Erro ao carregar Reuniões / Contratos: ${esc((err && err.message) || err)}</div></div>`;
+      }
     }
 
     function aplicarMascaraCepReuniao(el) {
@@ -5742,9 +5765,11 @@
     }
 
     function alterarTipoDocReuniao() {
-      const tipo = document.getElementById('reu-cli-doc-tipo').value;
+      const tipo = document.getElementById('reu-cli-doc-tipo')?.value || 'CPF';
       const inp = document.getElementById('reu-cli-doc-num');
       const lbl = document.getElementById('reu-cli-doc-label');
+      if (!inp || !lbl) return;
+
       if (tipo === 'CNPJ') {
         lbl.textContent = 'Número do CNPJ';
         inp.maxLength = 18;
@@ -5776,7 +5801,7 @@
     }
 
     async function pesquisarCepReuniaoUI() {
-      const cepLimpo = String(document.getElementById('reu-cli-cep').value || '').replace(/\D/g, '');
+      const cepLimpo = String(document.getElementById('reu-cli-cep')?.value || '').replace(/\D/g, '');
       if (cepLimpo.length !== 8) {
         return toast('Informe um CEP válido com 8 dígitos.');
       }
@@ -5807,13 +5832,13 @@
 
     async function calcularRotaReuniaoUI() {
       const payload = {
-        cep: document.getElementById('reu-cli-cep').value.trim(),
-        rua: document.getElementById('reu-cli-rua').value.trim(),
-        numero: document.getElementById('reu-cli-numero').value.trim(),
-        bairro: document.getElementById('reu-cli-bairro').value.trim(),
-        cidade: document.getElementById('reu-cli-cidade').value.trim(),
-        estado: document.getElementById('reu-cli-estado').value.trim(),
-        pais: document.getElementById('reu-cli-pais').value.trim() || 'Brasil'
+        cep: document.getElementById('reu-cli-cep')?.value.trim() || '',
+        rua: document.getElementById('reu-cli-rua')?.value.trim() || '',
+        numero: document.getElementById('reu-cli-numero')?.value.trim() || '',
+        bairro: document.getElementById('reu-cli-bairro')?.value.trim() || '',
+        cidade: document.getElementById('reu-cli-cidade')?.value.trim() || '',
+        estado: document.getElementById('reu-cli-estado')?.value.trim() || '',
+        pais: document.getElementById('reu-cli-pais')?.value.trim() || 'Brasil'
       };
 
       if (!payload.cidade && !payload.cep) {
@@ -5822,9 +5847,11 @@
 
       const res = await api('consultarRotaReuniao', payload);
       const box = document.getElementById('reu-rota-resultado');
-      if (!res.ok || !res.rota) {
+      if (!box) return;
+
+      if (!res || !res.ok || !res.rota) {
         box.classList.add('hidden');
-        return toast(res.erro || 'Não foi possível calcular a rota.');
+        return toast((res && res.erro) || 'Não foi possível calcular a rota.');
       }
 
       const r = res.rota;
@@ -5900,6 +5927,7 @@
       const info = document.getElementById('reu-formacao-base-info');
       const boxPocket = document.getElementById('box-reu-pocket-extras');
       const boxPlus = document.getElementById('box-reu-plus-extras');
+      if (!info || !boxPocket || !boxPlus) return;
 
       if (formacao === 'Pocket') {
         info.innerHTML = '<strong>Base Pocket:</strong> Bateria, Baixo, Guitarra, Voz 1.';
@@ -5925,42 +5953,48 @@
       const luzComValor = luz === 'Própria' || luz === 'Locado pela banda';
       const alimComValor = alim === 'Fornecida pela banda';
 
-      document.getElementById('box-reu-som-valor').classList.toggle('hidden', !somComValor);
-      if (!somComValor) document.getElementById('reu-som-valor').value = '';
+      const boxSom = document.getElementById('box-reu-som-valor');
+      const inpSom = document.getElementById('reu-som-valor');
+      if (boxSom) boxSom.classList.toggle('hidden', !somComValor);
+      if (!somComValor && inpSom) inpSom.value = '';
 
-      document.getElementById('box-reu-luz-valor').classList.toggle('hidden', !luzComValor);
-      if (!luzComValor) document.getElementById('reu-luz-valor').value = '';
+      const boxLuz = document.getElementById('box-reu-luz-valor');
+      const inpLuz = document.getElementById('reu-luz-valor');
+      if (boxLuz) boxLuz.classList.toggle('hidden', !luzComValor);
+      if (!luzComValor && inpLuz) inpLuz.value = '';
 
-      document.getElementById('box-reu-alim-valor').classList.toggle('hidden', !alimComValor);
-      if (!alimComValor) document.getElementById('reu-alim-valor').value = '';
+      const boxAlim = document.getElementById('box-reu-alim-valor');
+      const inpAlim = document.getElementById('reu-alim-valor');
+      if (boxAlim) boxAlim.classList.toggle('hidden', !alimComValor);
+      if (!alimComValor && inpAlim) inpAlim.value = '';
     }
 
     function inserirResumoBriefingNoEditor() {
-      const nome = document.getElementById('reu-cli-nome').value.trim();
-      const docTipo = document.getElementById('reu-cli-doc-tipo').value;
-      const docNum = document.getElementById('reu-cli-doc-num').value.trim();
-      const cep = document.getElementById('reu-cli-cep').value.trim();
-      const rua = document.getElementById('reu-cli-rua').value.trim();
-      const numero = document.getElementById('reu-cli-numero').value.trim();
-      const bairro = document.getElementById('reu-cli-bairro').value.trim();
-      const cidade = document.getElementById('reu-cli-cidade').value.trim();
-      const estado = document.getElementById('reu-cli-estado').value.trim();
-      const pais = document.getElementById('reu-cli-pais').value.trim();
+      const nome = document.getElementById('reu-cli-nome')?.value.trim() || '';
+      const docTipo = document.getElementById('reu-cli-doc-tipo')?.value || 'CPF';
+      const docNum = document.getElementById('reu-cli-doc-num')?.value.trim() || '';
+      const cep = document.getElementById('reu-cli-cep')?.value.trim() || '';
+      const rua = document.getElementById('reu-cli-rua')?.value.trim() || '';
+      const numero = document.getElementById('reu-cli-numero')?.value.trim() || '';
+      const bairro = document.getElementById('reu-cli-bairro')?.value.trim() || '';
+      const cidade = document.getElementById('reu-cli-cidade')?.value.trim() || '';
+      const estado = document.getElementById('reu-cli-estado')?.value.trim() || '';
+      const pais = document.getElementById('reu-cli-pais')?.value.trim() || '';
 
-      const tipoEvento = document.getElementById('reu-tipo-evento').value;
-      const hInicio = document.getElementById('reu-hora-inicio').value;
-      const hAcustico = document.getElementById('reu-hora-acustico').value;
-      const hBanda = document.getElementById('reu-hora-banda').value;
-      const horasBanda = document.getElementById('reu-horas-banda').value;
+      const tipoEvento = document.getElementById('reu-tipo-evento')?.value || '';
+      const hInicio = document.getElementById('reu-hora-inicio')?.value || '';
+      const hAcustico = document.getElementById('reu-hora-acustico')?.value || '';
+      const hBanda = document.getElementById('reu-hora-banda')?.value || '';
+      const horasBanda = document.getElementById('reu-horas-banda')?.value || '';
 
-      const valorContrato = document.getElementById('reu-valor-contrato').value;
-      const formaPag = document.getElementById('reu-forma-pag').value.trim();
-      const pag1Data = document.getElementById('reu-pag1-data').value;
-      const pag1Valor = document.getElementById('reu-pag1-valor').value;
-      const pag2Data = document.getElementById('reu-pag2-data').value;
-      const pag2Valor = document.getElementById('reu-pag2-valor').value;
+      const valorContrato = document.getElementById('reu-valor-contrato')?.value || '';
+      const formaPag = document.getElementById('reu-forma-pag')?.value.trim() || '';
+      const pag1Data = document.getElementById('reu-pag1-data')?.value || '';
+      const pag1Valor = document.getElementById('reu-pag1-valor')?.value || '';
+      const pag2Data = document.getElementById('reu-pag2-data')?.value || '';
+      const pag2Valor = document.getElementById('reu-pag2-valor')?.value || '';
 
-      const formacao = document.getElementById('reu-formacao').value;
+      const formacao = document.getElementById('reu-formacao')?.value || 'Completa';
       const pocketExtras = Array.from(document.querySelectorAll('.chk-reu-pocket-extra:checked')).map(c => c.value);
       const plusExtras = Array.from(document.querySelectorAll('.chk-reu-plus-extra:checked')).map(c => c.value);
 
@@ -5975,12 +6009,12 @@
         descricaoFormacao = 'Completa (Bateria, Baixo, Guitarra, Trompete, Voz 1, Voz 2, Roadie e Técnico de som)';
       }
 
-      const somTipo = document.getElementById('reu-som-tipo').value;
-      const somValor = document.getElementById('reu-som-valor').value;
-      const luzTipo = document.getElementById('reu-luz-tipo').value;
-      const luzValor = document.getElementById('reu-luz-valor').value;
-      const alimTipo = document.getElementById('reu-alim-tipo').value;
-      const alimValor = document.getElementById('reu-alim-valor').value;
+      const somTipo = document.getElementById('reu-som-tipo')?.value || '';
+      const somValor = document.getElementById('reu-som-valor')?.value || '';
+      const luzTipo = document.getElementById('reu-luz-tipo')?.value || '';
+      const luzValor = document.getElementById('reu-luz-valor')?.value || '';
+      const alimTipo = document.getElementById('reu-alim-tipo')?.value || '';
+      const alimValor = document.getElementById('reu-alim-valor')?.value || '';
 
       const endLinha = [
         rua ? (rua + (numero ? ', nº ' + numero : '')) : '',
@@ -6024,6 +6058,8 @@
       `;
 
       const editor = document.getElementById('editor-reuniao');
+      if (!editor) return;
+
       const blocoAntigo = editor.querySelector('#bloco-resumo-briefing');
       if (blocoAntigo) {
         blocoAntigo.outerHTML = htmlResumo;
@@ -6036,23 +6072,53 @@
         inpTitulo.value = [tipoEvento || 'Contrato / Reunião', nome].filter(Boolean).join(' — ');
       }
       toast('Detalhes inseridos na folha A4! Você já pode revisar, salvar ou imprimir.');
+      document.getElementById('sec-reu-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function carregarReuniaoNoEditor(idx) {
-      const r = STATE.reunioesLista[idx];
+      const r = (STATE.reunioesLista || [])[idx];
       if (!r) return;
-      document.getElementById('reu-titulo').value = r.Titulo;
-      document.getElementById('editor-reuniao').innerHTML = r.Conteudo_HTML;
+
+      const selEv = document.getElementById('reu-ev');
+      if (selEv) {
+        const alvoEv = String(r.ID_Evento || 'GERAL');
+        const temOpcao = Array.from(selEv.options).some(opt => opt.value === alvoEv);
+        selEv.value = temOpcao ? alvoEv : 'GERAL';
+      }
+
+      const inpTitulo = document.getElementById('reu-titulo');
+      if (inpTitulo) inpTitulo.value = r.Titulo || '';
+
+      const editor = document.getElementById('editor-reuniao');
+      if (editor) editor.innerHTML = r.Conteudo_HTML || '';
+
+      document.getElementById('sec-reu-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toast('Documento carregado no editor A4.');
     }
 
     async function salvarReuniaoUI() {
+      const editor = document.getElementById('editor-reuniao');
+      if (!editor) return;
+
+      const html = String(editor.innerHTML || '').trim();
+      const textoPuro = String(editor.textContent || '').trim();
+      if (!textoPuro && !/<img/i.test(html)) {
+        return toast('O documento está vazio. Preencha o editor antes de salvar.');
+      }
+
       const res = await api('salvarReuniao', {
-        idEvento: document.getElementById('reu-ev').value,
-        titulo: document.getElementById('reu-titulo').value,
-        html: document.getElementById('editor-reuniao').innerHTML
+        idEvento: document.getElementById('reu-ev')?.value || 'GERAL',
+        titulo: document.getElementById('reu-titulo')?.value.trim() || 'Contrato / Reunião',
+        html
       });
-      if (res.ok) { toast(res.mensagem); renderReunioes(); }
-      else toast(res.erro);
+
+      if (res && res.ok) {
+        toast(res.mensagem || 'Documento salvo com sucesso.');
+        invalidarCacheFront(['reunioes']);
+        await renderReunioes();
+      } else {
+        toast((res && res.erro) || 'Não foi possível salvar o documento.');
+      }
     }
 
     /* ========================================================================
@@ -6119,7 +6185,7 @@
     }
 
     /* ========================================================================
-     * [BLOCO 15] CACHÊS, CONFIRMAÇÃO DE PAGAMENTOS E COMPROVANTES (MASTER)
+     * [BLOCO 15] CACHÊS, CONFIRMAÇÃO DE PAGAMENTOS, COMPROVANTES E SUBMENUS
      * ======================================================================== */
 
     async function renderCaches() {
@@ -6129,23 +6195,30 @@
         api('calcularGanhos', {}),
         api('listarPagamentos', {})
       ]);
-      const usuarios = uRes.ok ? (uRes.usuarios || []) : [];
-      const pagamentos = pRes.ok ? (pRes.pagamentos || []) : [];
+      const usuarios = (uRes && uRes.ok) ? (uRes.usuarios || []) : [];
+      const pagamentos = (pRes && pRes.ok) ? (pRes.pagamentos || []) : [];
+      const porMusico = (gRes && gRes.ok) ? (gRes.porMusico || []) : [];
+      const porEvento = (gRes && gRes.ok) ? (gRes.porEvento || []) : [];
       STATE.pagamentos = pagamentos;
       STATE.pagEventosMusico = [];
 
+      const rotuloUsuarioCache = (u) => {
+        const inst = String(u.Instrumento || '').trim();
+        return inst ? `${u.Nome} (${inst})` : u.Nome;
+      };
+
       document.getElementById('main-content').innerHTML = `
         <div class="grid-2">
-          <div class="card">
+          <div id="sec-cache-base" class="card sec-submenu-anchor">
             <h3>Cachê Base — Integrante Fixo</h3>
             <div class="form-group"><label>Integrante</label>
-              <select id="cache-user">${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(u.Nome)} (Atual: ${moeda(u.Cache)})</option>`).join('')}</select>
+              <select id="cache-user">${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(rotuloUsuarioCache(u))} (Atual: ${moeda(u.Cache)})</option>`).join('')}</select>
             </div>
             <div class="form-group"><label>Novo Valor (R$)</label><input type="number" step="0.01" id="cache-val" /></div>
             <button class="btn btn-primary btn-block" onclick="salvarCacheBaseUI()">Atualizar Cachê Base</button>
           </div>
 
-          <div class="card">
+          <div id="sec-cache-add" class="card sec-submenu-anchor">
             <h3>Lançar Cachê de Adicional por Evento</h3>
             <div class="form-group"><label>Evento</label>
               <select id="add-ev">${eventos.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}</select>
@@ -6160,7 +6233,7 @@
         </div>
 
         <!-- CONFIRMAÇÃO DE PAGAMENTOS + UPLOAD DE COMPROVANTE INDIVIDUAL -->
-        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
+        <div id="sec-cache-pag" class="card sec-submenu-anchor" style="border-left:5px solid var(--reprise-logo-ini);">
           <h3>💳 Confirmar Pagamentos e Enviar Comprovante Individual</h3>
           <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
             Selecione o usuário para carregar os eventos em que ele participou, marque os shows pagos (cálculo automático), anexe o comprovante e notifique <strong>somente esse usuário</strong>.
@@ -6170,7 +6243,7 @@
             <label for="pag-musico">Selecionar Músico / Integrante *</label>
             <select id="pag-musico" onchange="carregarEventosPagamentoMusicoUI(this.value)">
               <option value="">-- Escolha um integrante --</option>
-              ${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(u.Nome)} (Base: ${moeda(u.Cache)})</option>`).join('')}
+              ${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(rotuloUsuarioCache(u))} (Base: ${moeda(u.Cache)})</option>`).join('')}
             </select>
           </div>
 
@@ -6202,7 +6275,7 @@
         </div>
 
         <!-- HISTÓRICO DE PAGAMENTOS ENVIADOS -->
-        <div class="card">
+        <div id="sec-cache-hist" class="card sec-submenu-anchor">
           <h3>📂 Histórico de Pagamentos e Comprovantes (${pagamentos.length})</h3>
           <input type="file" id="pag-anexo-existente-input" accept="application/pdf,image/*" class="hidden" onchange="processarAnexoExistentePagamento(this)" />
           ${pagamentos.length ? pagamentos.map(p => `
@@ -6234,13 +6307,13 @@
           `).join('') : '<p style="color:#64748B;">Nenhum pagamento registrado ainda.</p>'}
         </div>
 
-        <div class="card">
+        <div id="sec-cache-ganhos" class="card sec-submenu-anchor">
           <h3>Ganhos Automáticos por Integrante</h3>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Nome</th><th>Perfil</th><th>Shows Escalados</th><th>Cachê Base</th><th>Total Acumulado</th></tr></thead>
               <tbody>
-                ${(gRes.porMusico || []).map(m => `
+                ${porMusico.map(m => `
                   <tr><td>${esc(m.Nome)}</td><td>${esc(m.Perfil)}</td><td>${m.Shows}</td><td>${moeda(m.CacheBase)}</td><td><strong>${moeda(m.Total)}</strong></td></tr>
                 `).join('') || '<tr><td colspan="5">Escale os integrantes em Equipes para calcular os ganhos.</td></tr>'}
               </tbody>
@@ -6248,13 +6321,13 @@
           </div>
         </div>
 
-        <div class="card">
+        <div id="sec-cache-resumo" class="card sec-submenu-anchor">
           <h3>Resumo Financeiro por Evento</h3>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Data / Local</th><th>Cachê Bruto</th><th>Fixos</th><th>Adicionais</th><th>Despesas</th><th>Saldo Líquido</th></tr></thead>
               <tbody>
-                ${(gRes.porEvento || []).map(ev => `
+                ${porEvento.map(ev => `
                   <tr>
                     <td>${formatarDataBR(ev.Data)} — ${esc(ev.Local)}</td>
                     <td>${moeda(ev.Cache_Bruto)}</td>
@@ -6490,22 +6563,23 @@
     }
 
     /* ========================================================================
-     * [BLOCO 16] ARQUIVOS & COMUNICADOS (UPLOAD P/ PRODUTORES + VISTOS)
+     * [BLOCO 16] ARQUIVOS & COMUNICADOS (UPLOAD, VISTOS E SUBMENUS)
      * ======================================================================== */
 
     function rotuloEventoComunicado(idEvento) {
       if (!idEvento || idEvento === 'GERAL') return 'Geral da Banda';
-      const ev = STATE.eventos.find(e => e.ID_Evento === idEvento);
+      const ev = (STATE.eventos || []).find(e => e.ID_Evento === idEvento);
       return ev ? `${formatarDataBR(ev.Data)} — ${ev.Local} (${ev.Cidade})` : idEvento;
     }
 
     async function renderArquivos() {
-      const [eventos, aRes, cRes, vRes] = await Promise.all([
+      const [eventosRes, aRes, cRes, vRes] = await Promise.all([
         carregarEventosCache(),
         cacheFrontGet('arquivos') || api('listarArquivos', {}),
         cacheFrontGet('comunicados') || api('listarComunicados', {}),
         api('listarVistos', {}, true)
       ]);
+      const eventos = Array.isArray(eventosRes) ? eventosRes : [];
       if (aRes && aRes.ok) cacheFrontSet('arquivos', aRes);
       if (cRes && cRes.ok) cacheFrontSet('comunicados', cRes);
       if (vRes && vRes.ok) {
@@ -6514,13 +6588,13 @@
       }
 
       const ehProdutor = PERFIS_PRODUTORES.includes(STATE.usuario.Perfil);
-      const comunicados = (cRes && cRes.comunicados) ? cRes.comunicados : [];
-      const arquivos = (aRes && aRes.arquivos) ? aRes.arquivos : [];
+      const comunicados = (cRes && Array.isArray(cRes.comunicados)) ? cRes.comunicados : [];
+      const arquivos = (aRes && Array.isArray(aRes.arquivos)) ? aRes.arquivos : [];
 
       document.getElementById('main-content').innerHTML = `
         ${ehProdutor ? `
         <div class="grid-2">
-          <div class="card">
+          <div id="sec-arq-com-form" class="card sec-submenu-anchor">
             <h3>📝 Publicar Comunicado (Texto na Página)</h3>
             <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:10px;">
               O texto aparece diretamente nesta página para toda a banda, com confirmação de leitura ("Visto").
@@ -6536,7 +6610,7 @@
             <button class="btn btn-success btn-block" onclick="enviarComunicadoUI()">📢 Publicar Comunicado</button>
           </div>
 
-          <div class="card">
+          <div id="sec-arq-upload" class="card sec-submenu-anchor">
             <h3>⬆️ Enviar Arquivo para o Google Drive</h3>
             <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:10px;">
               Exclusivo para Produtores. Envie PDFs, áudios, mapas ou partituras compartilhados com a banda.
@@ -6555,7 +6629,7 @@
           📢 Leia os comunicados e acesse os arquivos publicados pelos produtores. Clique em <strong>Marcar como Visto</strong> para confirmar recebimento ao Produtor Master.
         </div>`}
 
-        <div class="card">
+        <div id="sec-arq-com-lista" class="card sec-submenu-anchor">
           <h3>📢 Comunicados da Produção (${comunicados.length})</h3>
           ${comunicados.length ? comunicados.map(c => `
             <div class="comunicado-card">
@@ -6576,7 +6650,7 @@
           `).join('') : '<p style="color:#64748B;">Nenhum comunicado publicado até o momento.</p>'}
         </div>
 
-        <div class="card">
+        <div id="sec-arq-lista" class="card sec-submenu-anchor">
           <h3>📁 Arquivos no Google Drive (${arquivos.length})</h3>
           <div class="table-wrap">
             <table>
@@ -6611,34 +6685,34 @@
 
     async function enviarComunicadoUI() {
       if (!PERFIS_PRODUTORES.includes(STATE.usuario.Perfil)) return toast('Apenas produtores podem publicar comunicados.');
-      const titulo = document.getElementById('txt-titulo').value.trim();
-      const mensagem = document.getElementById('txt-conteudo').value.trim();
-      const idEvento = document.getElementById('txt-ev').value;
+      const titulo = document.getElementById('txt-titulo')?.value.trim() || '';
+      const mensagem = document.getElementById('txt-conteudo')?.value.trim() || '';
+      const idEvento = document.getElementById('txt-ev')?.value || 'GERAL';
       if (!titulo || !mensagem) return toast('Preencha o título e a mensagem do comunicado.');
 
       const res = await api('enviarComunicado', { idEvento, titulo, mensagem });
-      if (res.ok) {
+      if (res && res.ok) {
         toast(res.mensagem);
         invalidarCacheFront(['comunicados', 'vistos']);
         await renderArquivos();
         atualizarNotificacoesComCache();
-      } else toast(res.erro);
+      } else toast((res && res.erro) || 'Não foi possível publicar o comunicado.');
     }
 
     async function excluirComunicadoUI(idComunicado) {
       if (!confirm('Deseja excluir este comunicado?')) return;
       const res = await api('deletarComunicado', { idComunicado });
-      if (res.ok) {
+      if (res && res.ok) {
         toast(res.mensagem);
         invalidarCacheFront(['comunicados', 'vistos']);
         await renderArquivos();
         atualizarNotificacoesComCache();
-      } else toast(res.erro);
+      } else toast((res && res.erro) || 'Não foi possível excluir o comunicado.');
     }
 
     function enviarArquivoUI() {
       if (!PERFIS_PRODUTORES.includes(STATE.usuario.Perfil)) return toast('Apenas produtores podem fazer upload.');
-      const file = document.getElementById('arq-input').files[0];
+      const file = document.getElementById('arq-input')?.files?.[0] || null;
       if (!file) return toast('Selecione um arquivo primeiro.');
       if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado: arquivos de até 15 MB.');
 
@@ -6648,14 +6722,14 @@
           base64: reader.result,
           nome: file.name,
           mimeType: file.type,
-          idEvento: document.getElementById('arq-ev').value
+          idEvento: document.getElementById('arq-ev')?.value || 'GERAL'
         });
-        if (res.ok) {
+        if (res && res.ok) {
           toast(res.mensagem);
           invalidarCacheFront(['arquivos', 'vistos']);
           await renderArquivos();
           atualizarNotificacoesComCache();
-        } else toast(res.erro);
+        } else toast((res && res.erro) || 'Não foi possível enviar o arquivo.');
       };
       reader.readAsDataURL(file);
     }
@@ -7412,106 +7486,143 @@
     }
 
     /* ========================================================================
-     * [BLOCO 19] CADASTRAR USUÁRIOS — MASTER (COM BOX DE INSTRUMENTO P/ MÚSICO)
+     * [BLOCO 19] CADASTRAR USUÁRIOS — MASTER (NOME PURO, NOVO PERFIL E SUBMENUS)
      * ======================================================================== */
 
     async function renderUsuariosMaster() {
       const res = await api('listarTodosUsuarios', {});
-      if (!res.ok) return toast(res.erro);
+      if (!res || !res.ok) {
+        return toast((res && res.erro) || 'Erro ao carregar usuários.');
+      }
 
-      const usuarios = res.usuarios || [];
-      const perfis = (res.perfis && res.perfis.length) ? res.perfis : [
+      const usuarios = Array.isArray(res.usuarios) ? res.usuarios : [];
+      const perfisPadrao = [
         { Código: 'musico', Descrição: 'Músico' },
         { Código: 'produtor_evento', Descrição: 'Produtor de Evento' },
         { Código: 'produtor_musical', Descrição: 'Produtor Musical' },
+        { Código: 'produtor_organizacional', Descrição: 'Produtor(a) Organizacional' },
         { Código: 'tecnico_som', Descrição: 'Técnico de Som' },
         { Código: 'tecnico_luz', Descrição: 'Técnico de Iluminação' },
         { Código: 'roadie', Descrição: 'Roadie (staff)' },
         { Código: 'master', Descrição: 'Produtor Master (admin)' }
       ];
 
+      const perfis = (Array.isArray(res.perfis) && res.perfis.length)
+        ? res.perfis.slice()
+        : perfisPadrao.slice();
+
+      const temOrg = perfis.some(p =>
+        String(p['Código'] || p.Codigo || '').trim() === 'produtor_organizacional'
+      );
+      if (!temOrg) {
+        perfis.push({ Código: 'produtor_organizacional', Descrição: 'Produtor(a) Organizacional' });
+      }
+
+      const mapaDescPerfil = {};
+      perfis.forEach(p => {
+        const cod = String(p['Código'] || p.Codigo || '').trim();
+        const desc = String(p['Descrição'] || p.Descricao || cod).trim();
+        if (cod) mapaDescPerfil[cod] = desc;
+      });
+
       document.getElementById('main-content').innerHTML = `
-        <div class="card">
+        <div id="sec-usr-novo" class="card sec-submenu-anchor">
           <h3>Cadastrar Novo Usuário</h3>
           <p style="font-size:0.88rem; color:var(--cor-texto-suave); margin-bottom:12px;">
             Todos os novos usuários são criados com senha padrão (<strong>${esc(STATE.config.SENHA_PADRAO || 'reprise123')}</strong>) e troca obrigatória no 1º acesso.
           </p>
           <form id="form-novo-usuario" class="grid-3">
-            <div class="form-group"><label>Nome Completo *</label><input id="usr-nome" required placeholder="Ex.: João da Silva" /></div>
-            <div class="form-group"><label>CPF *</label><input id="usr-cpf" required maxlength="14" placeholder="000.000.000-00" oninput="aplicarMascaraCPF(this)" /></div>
-            <div class="form-group"><label>Perfil *</label>
+            <div class="form-group"><label for="usr-nome">Nome Completo *</label><input id="usr-nome" required placeholder="Ex.: João da Silva" /></div>
+            <div class="form-group"><label for="usr-cpf">CPF *</label><input id="usr-cpf" required maxlength="14" placeholder="000.000.000-00" oninput="aplicarMascaraCPF(this)" /></div>
+            <div class="form-group"><label for="usr-perfil">Perfil *</label>
               <select id="usr-perfil" required onchange="alternarCampoInstrumento(this.value)">
-                ${perfis.map(p => `<option value="${esc(p['Código'])}" ${p['Código'] === 'musico' ? 'selected' : ''}>${esc(p['Descrição'])} (${esc(p['Código'])})</option>`).join('')}
+                ${perfis.map(p => {
+                  const cod = String(p['Código'] || p.Codigo || '').trim();
+                  const desc = String(p['Descrição'] || p.Descricao || cod).trim();
+                  return `<option value="${esc(cod)}" ${cod === 'musico' ? 'selected' : ''}>${esc(desc)} (${esc(cod)})</option>`;
+                }).join('')}
               </select>
             </div>
 
             <!-- BOX DE INSTRUMENTO (EXIBIDA AUTOMATICAMENTE QUANDO PERFIL = MUSICO) -->
             <div class="form-group" id="box-usr-instrumento">
-              <label>Instrumento do Músico *</label>
+              <label for="usr-instrumento">Instrumento do Músico *</label>
               <input id="usr-instrumento" placeholder="Ex.: Bateria, Guitarra, Baixo, Trompete, Vocal..." required />
             </div>
 
-            <div class="form-group"><label>Email</label><input type="email" id="usr-email" placeholder="email@banda.com" /></div>
-            <div class="form-group"><label>Telefone</label><input id="usr-tel" placeholder="(17) 99999-9999" /></div>
-            <div class="form-group"><label>Contato de Emergência</label><input id="usr-emerg" placeholder="Nome e telefone" /></div>
-            <div class="form-group"><label>Cachê Base (R$)</label><input type="number" step="0.01" id="usr-cache" value="0" /></div>
+            <div class="form-group"><label for="usr-email">Email</label><input type="email" id="usr-email" placeholder="email@banda.com" /></div>
+            <div class="form-group"><label for="usr-tel">Telefone</label><input id="usr-tel" placeholder="(17) 99999-9999" /></div>
+            <div class="form-group"><label for="usr-emerg">Contato de Emergência</label><input id="usr-emerg" placeholder="Nome e telefone" /></div>
+            <div class="form-group"><label for="usr-cache">Cachê Base (R$)</label><input type="number" step="0.01" id="usr-cache" value="0" /></div>
             <div class="form-group" style="display:flex; align-items:flex-end;">
               <button type="submit" class="btn btn-success btn-block">+ Cadastrar Usuário</button>
             </div>
           </form>
         </div>
 
-        <div class="card">
+        <div id="sec-usr-lista" class="card sec-submenu-anchor">
           <h3>Usuários Cadastrados (${usuarios.length})</h3>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Nome / Instrumento</th><th>CPF</th><th>Perfil</th><th>Contato</th><th>Cachê Base</th><th>Status</th><th>Ações</th></tr></thead>
               <tbody>
-                ${usuarios.map(u => `
-                  <tr>
-                    <td><strong>${esc(u.Nome)}</strong></td>
-                    <td>${esc(u.CPF)}</td>
-                    <td>${esc(u.Perfil)}</td>
-                    <td><small>${esc(u.Telefone)}<br/>${esc(u.Email)}</small></td>
-                    <td>${moeda(u.Cache)}</td>
-                    <td><span class="badge ${u.Ativo ? 'badge-ok' : 'badge-off'}">${u.Ativo ? 'Ativo' : 'Inativo'}</span></td>
-                    <td>
-                      <div class="actions-row">
-                        <button class="btn btn-outline btn-sm" onclick="alternarStatusUsuarioUI('${esc(u.ID)}', ${!u.Ativo})">${u.Ativo ? 'Inativar' : 'Ativar'}</button>
-                        <button class="btn btn-danger btn-sm" onclick="resetarSenhaDiretoUI('${esc(u.ID)}')">Resetar Senha</button>
-                      </div>
-                    </td>
-                  </tr>
-                `).join('')}
+                ${usuarios.map(u => {
+                  const codP = String(u.Perfil || '').trim();
+                  const descP = mapaDescPerfil[codP] || codP;
+                  return `
+                    <tr>
+                      <td>
+                        <strong>${esc(u.Nome)}</strong>
+                        ${u.Instrumento ? `<br/><small style="color:var(--cor-texto-suave);">${esc(u.Instrumento)}</small>` : ''}
+                      </td>
+                      <td>${esc(u.CPF)}</td>
+                      <td>
+                        ${esc(descP)}
+                        ${descP !== codP ? `<br/><small style="color:var(--cor-texto-suave);">${esc(codP)}</small>` : ''}
+                      </td>
+                      <td><small>${esc(u.Telefone)}<br/>${esc(u.Email)}</small></td>
+                      <td>${moeda(u.Cache)}</td>
+                      <td><span class="badge ${u.Ativo ? 'badge-ok' : 'badge-off'}">${u.Ativo ? 'Ativo' : 'Inativo'}</span></td>
+                      <td>
+                        <div class="actions-row">
+                          <button type="button" class="btn btn-outline btn-sm" onclick="alternarStatusUsuarioUI('${esc(u.ID)}', ${!u.Ativo})">${u.Ativo ? 'Inativar' : 'Ativar'}</button>
+                          <button type="button" class="btn btn-danger btn-sm" onclick="resetarSenhaDiretoUI('${esc(u.ID)}')">Resetar Senha</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
               </tbody>
             </table>
           </div>
         </div>
       `;
 
-      alternarCampoInstrumento(document.getElementById('usr-perfil').value);
+      const selPerfil = document.getElementById('usr-perfil');
+      if (selPerfil) alternarCampoInstrumento(selPerfil.value);
 
       document.getElementById('form-novo-usuario').addEventListener('submit', async e => {
         e.preventDefault();
         const perfil = document.getElementById('usr-perfil').value;
         const nomeBase = document.getElementById('usr-nome').value.trim();
         const instrumento = document.getElementById('usr-instrumento').value.trim();
-        const nomeFinal = (perfil === 'musico' && instrumento && nomeBase.toLowerCase().indexOf(instrumento.toLowerCase()) === -1)
-          ? `${nomeBase} (${instrumento})`
-          : nomeBase;
 
         const r = await api('cadastrarUsuario', {
-          Nome: nomeFinal,
+          Nome: nomeBase,
           Instrumento: perfil === 'musico' ? instrumento : '',
           CPF: document.getElementById('usr-cpf').value,
           Perfil: perfil,
-          Email: document.getElementById('usr-email').value,
-          Telefone: document.getElementById('usr-tel').value,
-          Emergencia: document.getElementById('usr-emerg').value,
+          Email: document.getElementById('usr-email').value.trim(),
+          Telefone: document.getElementById('usr-tel').value.trim(),
+          Emergencia: document.getElementById('usr-emerg').value.trim(),
           Cache: document.getElementById('usr-cache').value
         });
-        if (r.ok) { toast(r.mensagem); renderUsuariosMaster(); }
-        else toast(r.erro);
+        if (r && r.ok) {
+          toast(r.mensagem);
+          await renderUsuariosMaster();
+        } else {
+          toast((r && r.erro) || 'Não foi possível cadastrar o usuário.');
+        }
       });
     }
 
@@ -7527,14 +7638,19 @@
 
     async function alternarStatusUsuarioUI(musicoID, ativo) {
       const r = await api('alternarStatusUsuario', { musicoID, ativo });
-      if (r.ok) { toast(r.mensagem); renderUsuariosMaster(); }
-      else toast(r.erro);
+      if (r && r.ok) {
+        toast(r.mensagem);
+        await renderUsuariosMaster();
+      } else {
+        toast((r && r.erro) || 'Não foi possível alterar o status.');
+      }
     }
 
     async function resetarSenhaDiretoUI(musicoID) {
       if (!confirm('Redefinir a senha deste usuário para a senha padrão?')) return;
       const r = await api('resetarSenhaUsuario', { musicoID });
-      toast(r.ok ? r.mensagem : r.erro);
+      if (r && r.ok) toast(r.mensagem);
+      else toast((r && r.erro) || 'Não foi possível redefinir a senha.');
     }
 
     /* ========================================================================
