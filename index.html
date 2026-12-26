@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v3.1.6" />
+  <meta name="app-version" content="v3.2.0" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -2120,320 +2120,401 @@
     }
 
     
-    /* ============================================================================
- * [BLOCO 05] DASHBOARD, AGENDA, GOOGLE CALENDAR NATIVO (SEM RELOGIN) E .ICS
- * ============================================================================ */
+    /* ========================================================================
+     * [BLOCO 05] AUTENTICAÇÃO, BOAS-VINDAS EM TODA ABERTURA E SESSÃO PERSISTENTE
+     * ======================================================================== */
 
-function ehEventoConfirmado_(status) {
-  return String(status || '').trim().toLowerCase() === 'confirmado';
-}
+    let _welcomeTimerAuto = null;
+    let _welcomeTimerRemove = null;
+    let _welcomeAguardandoApp = false;
+    let _welcomeFecharAoLiberar = false;
 
-function parseParticipantesIDs_(val) {
-  if (Array.isArray(val)) {
-    return val.map(function (id) { return String(id || '').trim(); }).filter(Boolean);
-  }
-  const s = String(val || '').trim();
-  if (!s) return [];
-  return s.split(',').map(function (id) { return String(id || '').trim(); }).filter(Boolean);
-}
+    const CHAVE_CACHE_USUARIO_WELCOME = 'banda_usuario_cache';
 
-function sanitizarObservacoesParaUsuario_(obsRaw, podeVerDetalhesInternos) {
-  const texto = String(obsRaw || '').trim();
-  if (!texto) return '';
-  if (podeVerDetalhesInternos) return texto;
-
-  const partesFiltradas = texto
-    .split(/\s*\|\s*/)
-    .map(function (parte) { return parte.trim(); })
-    .filter(function (parte) {
-      if (!parte) return false;
-      return !/^(alimenta[cç][aã]o|forma[cç][aã]o|pagamento|contrato)\s*:/i.test(parte);
-    });
-
-  return partesFiltradas.join(' | ').trim();
-}
-
-function mapearEscalasUsuario_(usuarioID) {
-  const mapa = {};
-  if (!usuarioID) return mapa;
-  (lerRegistros(ABAS.EQUIPES) || []).forEach(function (eq) {
-    if (String(eq['Músico_ID']) === String(usuarioID)) {
-      mapa[eq.ID_Evento] = {
-        equipe: 'Equipe ' + eq.Equipe,
-        saida: formatarHora_(eq['Horário_Saída']) || '-',
-        montagemInicio: formatarHora_(eq['Horário_Montagem_Início']) || '-',
-        montagemFim: formatarHora_(eq['Horário_Montagem_Fim']) || '-'
-      };
+    function salvarCacheUsuarioLocal_(usuario) {
+      if (!usuario) return;
+      try {
+        localStorage.setItem(CHAVE_CACHE_USUARIO_WELCOME, JSON.stringify({
+          ID: String(usuario.ID || ''),
+          Nome: String(usuario.Nome || ''),
+          Perfil: String(usuario.Perfil || ''),
+          Instrumento: String(usuario.Instrumento || '')
+        }));
+      } catch (e) {}
     }
-  });
-  return mapa;
-}
 
-function dashboard(usuarioID) {
-  const hoje = Utilities.formatDate(new Date(), TIMEZONE_PADRAO, 'yyyy-MM-dd');
-  const escalas = mapearEscalasUsuario_(usuarioID);
-  const uid = String(usuarioID || '').trim();
-
-  const eventos = (lerRegistros(ABAS.AGENDA) || [])
-    .map(function (ev) {
-      const partIds = parseParticipantesIDs_(ev.Participantes_IDs);
-      const escala = escalas[ev.ID_Evento] || null;
-      const participo = partIds.length > 0 ? partIds.indexOf(uid) !== -1 : Boolean(escala);
-      return {
-        raw: ev,
-        DataISO: formatarDataISO_(ev.Data),
-        participo: participo,
-        escala: escala
-      };
-    })
-    .filter(function (item) {
-      return (
-        item.DataISO &&
-        item.DataISO >= hoje &&
-        ehEventoConfirmado_(item.raw.Status) &&
-        item.participo
-      );
-    })
-    .sort(function (a, b) { return a.DataISO.localeCompare(b.DataISO); })
-    .slice(0, 4);
-
-  const proximosShows = eventos.map(function (item) {
-    const ev = item.raw;
-    const escala = item.escala;
-    return {
-      ID_Evento: ev.ID_Evento,
-      Data: item.DataISO,
-      Cidade: ev.Cidade || '',
-      Local: ev.Local || '',
-      Status: ev.Status || 'Confirmado',
-      Horario_Inicio_Evento: formatarHora_(ev['Horário_Início_Evento']),
-      Horario_Show_Acustico: formatarHora_(ev['Horário_Show_Acústico']),
-      Horario_Show_Banda: formatarHora_(ev['Horário_Show_Banda']),
-      Minha_Equipe: escala ? escala.equipe : 'Escalado no evento',
-      Minha_Saida: escala ? escala.saida : '-',
-      Minha_Montagem_Inicio: escala ? escala.montagemInicio : '-',
-      Minha_Montagem_Fim: escala ? escala.montagemFim : '-'
-    };
-  });
-
-  return { ok: true, proximosShows: proximosShows };
-}
-
-function listarEventos(filtros, usuario, escalasPrecalculadas) {
-  const f = filtros || {};
-  const ehOrg = Boolean(usuario && usuario.Perfil === 'produtor_organizacional');
-  const ehGestor = Boolean(usuario && ['master', 'produtor_evento'].indexOf(usuario.Perfil) !== -1);
-  const podeVerTodosShows = ehGestor || ehOrg;
-  const podeVerDetalhesInternos = ehGestor || ehOrg;
-  const ehMaster = Boolean(usuario && usuario.Perfil === 'master');
-  const uid = usuario ? String(usuario.ID || '').trim() : '';
-  const escalas = escalasPrecalculadas || mapearEscalasUsuario_(uid);
-
-  let eventos = (lerRegistros(ABAS.AGENDA) || []).map(function (ev) {
-    const escala = escalas[ev.ID_Evento] || null;
-    const partIds = parseParticipantesIDs_(ev.Participantes_IDs);
-    const participo = partIds.length > 0 ? partIds.indexOf(uid) !== -1 : Boolean(escala);
-
-    return {
-      ID_Evento: ev.ID_Evento,
-      Data: formatarDataISO_(ev.Data),
-      Cidade: String(ev.Cidade || ''),
-      Local: String(ev.Local || ''),
-      Endereco: String(ev['Endereço'] || ''),
-      CEP: String(ev.CEP || ''),
-      Horario_Show_Acustico: formatarHora_(ev['Horário_Show_Acústico']),
-      Horario_Show_Banda: formatarHora_(ev['Horário_Show_Banda']),
-      Horario_Inicio_Evento: formatarHora_(ev['Horário_Início_Evento']),
-      Cache_Total: ehGestor ? parseNumeroBR_(ev['Cachê_Total'], 0) : 0,
-      Status: String(ev.Status || 'Confirmado'),
-      Observacoes: sanitizarObservacoesParaUsuario_(ev['Observações'], podeVerDetalhesInternos),
-      ID_Google_Calendar: String(ev.ID_Google_Calendar || ''),
-      Participantes_IDs: partIds,
-      Participo: participo,
-      Eh_Evento_Usuario: false,
-      Autor_ID: '',
-      Autor_Nome: '',
-      Minha_Equipe: escala ? escala.equipe : '',
-      Minha_Saida: escala ? escala.saida : '',
-      Minha_Montagem_Inicio: escala ? escala.montagemInicio : '',
-      Minha_Montagem_Fim: escala ? escala.montagemFim : ''
-    };
-  });
-
-  if (ehOrg) {
-    eventos = eventos.filter(function (e) { return ehEventoConfirmado_(e.Status); });
-  } else if (!ehGestor || f.apenasMeusConfirmados === true) {
-    eventos = eventos.filter(function (e) {
-      return ehEventoConfirmado_(e.Status) && e.Participo;
-    });
-  }
-
-  const eventosUsuariosRaw = ehOrg ? [] : (lerRegistros(ABAS.EVENTOS_SUGERIDOS, true) || []);
-  const eventosUsuarios = eventosUsuariosRaw
-    .filter(function (s) {
-      const st = String(s.Status || '').trim().toLowerCase();
-      if (st === 'arquivado' || st === 'cancelado') return false;
-      return ehMaster || String(s.Autor_ID || '').trim() === uid;
-    })
-    .map(function (s) {
-      return {
-        ID_Evento: String(s.ID_Sugestao || ''),
-        ID_Sugestao: String(s.ID_Sugestao || ''),
-        Data: formatarDataISO_(s.Data),
-        Cidade: String(s.Cidade || ''),
-        Local: String(s.Local || ''),
-        Endereco: String(s.Endereco || ''),
-        CEP: String(s.CEP || ''),
-        Horario_Show_Acustico: '',
-        Horario_Show_Banda: '',
-        Horario_Inicio_Evento: formatarHora_(s.Horario_Inicio),
-        Cache_Total: 0,
-        Status: 'Confirmado',
-        Status_Origem: String(s.Status || 'Adicionado'),
-        Observacoes: String(s.Observacoes || ''),
-        ID_Google_Calendar: '',
-        Participantes_IDs: [],
-        Participo: true,
-        Eh_Evento_Usuario: true,
-        Autor_ID: String(s.Autor_ID || ''),
-        Autor_Nome: String(s.Autor_Nome || 'Usuário'),
-        Criado_Em: formatarDataHoraBR_(s.Criado_Em),
-        Minha_Equipe: '',
-        Minha_Saida: '',
-        Minha_Montagem_Inicio: '',
-        Minha_Montagem_Fim: ''
-      };
-    });
-
-  eventos = eventos.concat(eventosUsuarios);
-
-  if (f.mes) {
-    eventos = eventos.filter(function (e) { return e.Data.indexOf(f.mes) === 0; });
-  }
-  if (f.status && podeVerTodosShows && !ehOrg) {
-    eventos = eventos.filter(function (e) { return e.Status.toLowerCase() === String(f.status).toLowerCase(); });
-  }
-  if (f.cidade) {
-    const q = String(f.cidade).toLowerCase();
-    eventos = eventos.filter(function (e) { return e.Cidade.toLowerCase().indexOf(q) !== -1; });
-  }
-
-  eventos.sort(function (a, b) { return a.Data.localeCompare(b.Data); });
-  return { ok: true, eventos: eventos };
-}
-
-function criarEvento(dados, usuario) {
-  if (!dados.Data || !dados.Cidade || !dados.Local) {
-    return { ok: false, erro: 'Preencha Data, Cidade e Local.' };
-  }
-  const participantes = parseParticipantesIDs_(dados.Participantes_IDs);
-  if (participantes.length === 0) {
-    return { ok: false, erro: 'Selecione pelo menos 1 usuário participante do evento.' };
-  }
-
-  const id = gerarId('EVT');
-  const dataISO = formatarDataISO_(dados.Data);
-  const status = String(dados.Status || 'Confirmado');
-  const suprimirPush = Boolean(dados.Suprimir_Push) || status.toLowerCase() === 'orçamento' || status.toLowerCase() === 'orcamento';
-
-  comLock_(function () {
-    garantirColunaParticipantes_();
-    getAba(ABAS.AGENDA).appendRow([
-      id,
-      String(dados.Data),
-      String(dados.Cidade),
-      String(dados.Local),
-      String(dados.Endereco || ''),
-      String(dados.CEP || ''),
-      String(dados.Horario_Show_Acustico || ''),
-      String(dados.Horario_Show_Banda || ''),
-      String(dados.Horario_Inicio_Evento || ''),
-      parseNumeroBR_(dados.Cache_Total, 0),
-      status,
-      String(dados.Observacoes || ''),
-      '',
-      participantes.join(',')
-    ]);
-    if (usuario) logAcesso(usuario.CPF, 'CRIAR_EVENTO_' + id + '_' + status);
-  });
-
-  if (!suprimirPush) {
-    notificarUsuariosPush_(
-      'Novo show: ' + String(dados.Cidade),
-      String(dados.Local) + ' em ' + dataISO + ' (' + status + ').',
-      participantes,
-      null,
-      false
-    );
-  }
-
-  return { ok: true, idEvento: id, status: status, mensagem: 'Evento salvo na agenda como ' + status + '.' };
-}
-
-function atualizarEvento(dados, usuario) {
-  if (!dados.ID_Evento) return { ok: false, erro: 'ID do evento não informado.' };
-  const participantes = parseParticipantesIDs_(dados.Participantes_IDs);
-  if (participantes.length === 0) {
-    return { ok: false, erro: 'Selecione pelo menos 1 usuário participante do evento.' };
-  }
-
-  const status = String(dados.Status || 'Confirmado');
-
-  return comLock_(function () {
-    garantirColunaParticipantes_();
-    const sh = getAba(ABAS.AGENDA);
-    const alvo = lerRegistros(ABAS.AGENDA).find(function (e) { return e.ID_Evento === dados.ID_Evento; });
-    if (!alvo) return { ok: false, erro: 'Evento não encontrado.' };
-
-    sh.getRange(alvo._row, 2, 1, 11).setValues([[
-      String(dados.Data),
-      String(dados.Cidade),
-      String(dados.Local),
-      String(dados.Endereco || ''),
-      String(dados.CEP || ''),
-      String(dados.Horario_Show_Acustico || ''),
-      String(dados.Horario_Show_Banda || ''),
-      String(dados.Horario_Inicio_Evento || ''),
-      parseNumeroBR_(dados.Cache_Total, 0),
-      status,
-      String(dados.Observacoes || '')
-    ]]);
-    sh.getRange(alvo._row, 14).setValue(participantes.join(','));
-
-    if (usuario) logAcesso(usuario.CPF, 'ATUALIZAR_EVENTO_' + dados.ID_Evento + '_' + status);
-    return { ok: true, status: status, mensagem: 'Evento atualizado (' + status + ') sem envio individual aos músicos.' };
-  });
-}
-
-function deletarEvento(idEvento, usuario) {
-  return comLock_(function () {
-    const sh = getAba(ABAS.AGENDA);
-    const alvo = lerRegistros(ABAS.AGENDA).find(function (e) { return e.ID_Evento === idEvento; });
-    if (!alvo) return { ok: false, erro: 'Evento não encontrado.' };
-
-    if (alvo.ID_Google_Calendar) {
-      let removido = false;
-      const cfg = lerConfig();
-      const calDestinoId = String(cfg.GCAL_DESTINO_ID || 'primary').trim();
-      if (calDestinoId && calDestinoId !== 'primary') {
-        try {
-          const calDest = CalendarApp.getCalendarById(calDestinoId);
-          const calEv = calDest ? calDest.getEventById(alvo.ID_Google_Calendar) : null;
-          if (calEv) { calEv.deleteEvent(); removido = true; }
-        } catch (e) {}
-      }
-      if (!removido) {
-        try {
-          const calEv = CalendarApp.getDefaultCalendar().getEventById(alvo.ID_Google_Calendar);
-          if (calEv) calEv.deleteEvent();
-        } catch (e) {}
+    function lerCacheUsuarioLocal_() {
+      try {
+        const raw = localStorage.getItem(CHAVE_CACHE_USUARIO_WELCOME);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && parsed.Nome) ? parsed : null;
+      } catch (e) {
+        return null;
       }
     }
-    sh.deleteRow(alvo._row);
-    if (usuario) logAcesso(usuario.CPF, 'DELETAR_EVENTO_' + idEvento);
-    return { ok: true, mensagem: 'Evento excluído.' };
-  });
-}
+
+    function limparCacheUsuarioLocal_() {
+      try { localStorage.removeItem(CHAVE_CACHE_USUARIO_WELCOME); } catch (e) {}
+    }
+
+    function formatarFuncaoUsuarioBoasVindas(usuario) {
+      if (!usuario) return '';
+      const mapaPerfis = {
+        master: 'Produtor Master',
+        produtor_evento: 'Produtor de Evento',
+        produtor_musical: 'Produtor Musical',
+        produtor_organizacional: 'Produtor(a) Organizacional',
+        tecnico_som: 'Técnico de Som',
+        tecnico_luz: 'Técnico de Iluminação',
+        roadie: 'Roadie / Staff',
+        musico: 'Músico'
+      };
+      const perfil = String(usuario.Perfil || '').trim();
+      const base = mapaPerfis[perfil] || perfil.replace(/_/g, ' ');
+      const inst = String(usuario.Instrumento || '').trim();
+      if (perfil === 'musico' && inst) {
+        return `${base} • ${inst}`;
+      }
+      return base;
+    }
+
+    function mostrarBoasVindas(usuario, aguardarApp = false) {
+      const overlay = document.getElementById('modal-boas-vindas');
+      if (!overlay || !usuario) return;
+
+      clearTimeout(_welcomeTimerAuto);
+      clearTimeout(_welcomeTimerRemove);
+
+      _welcomeAguardandoApp = Boolean(aguardarApp);
+      _welcomeFecharAoLiberar = false;
+
+      const nome = String(usuario.Nome || 'Integrante').trim();
+      const funcao = formatarFuncaoUsuarioBoasVindas(usuario);
+
+      overlay.classList.remove('hidden', 'welcome-exit');
+      overlay.innerHTML = `
+        <div class="welcome-logo-box">
+          <img src="${LOGO_BANDA_URL}" alt="${esc((STATE.config && STATE.config.NOME_BANDA) || 'Banda Reprise')}" />
+        </div>
+        <div class="welcome-saudacao">Bem-vindo(a)</div>
+        <div class="welcome-nome" id="welcome-nome-txt">${esc(nome)}</div>
+        <div class="welcome-funcao" id="welcome-funcao-txt">${esc(funcao)}</div>
+        <div class="welcome-dica" id="welcome-dica-txt">Toque na tela para entrar agora</div>
+      `;
+
+      _welcomeTimerAuto = setTimeout(() => fecharBoasVindas(false), 2800);
+    }
+
+    function atualizarBoasVindasUsuario(usuario) {
+      if (!usuario) return;
+      const nomeEl = document.getElementById('welcome-nome-txt');
+      const funcaoEl = document.getElementById('welcome-funcao-txt');
+      if (nomeEl) nomeEl.textContent = String(usuario.Nome || 'Integrante').trim();
+      if (funcaoEl) funcaoEl.textContent = formatarFuncaoUsuarioBoasVindas(usuario);
+    }
+
+    function liberarFechamentoBoasVindas() {
+      _welcomeAguardandoApp = false;
+      if (_welcomeFecharAoLiberar) {
+        fecharBoasVindas(true);
+      }
+    }
+
+    function fecharBoasVindas(forcar = false) {
+      const overlay = document.getElementById('modal-boas-vindas');
+      if (!overlay || overlay.classList.contains('hidden')) return;
+
+      // Evita piscar a tela de login se validarToken ainda estiver em andamento
+      if (!forcar && _welcomeAguardandoApp) {
+        _welcomeFecharAoLiberar = true;
+        const dicaEl = document.getElementById('welcome-dica-txt');
+        if (dicaEl) dicaEl.textContent = 'Carregando seus dados...';
+        return;
+      }
+
+      clearTimeout(_welcomeTimerAuto);
+      clearTimeout(_welcomeTimerRemove);
+      _welcomeAguardandoApp = false;
+      _welcomeFecharAoLiberar = false;
+
+      overlay.classList.add('welcome-exit');
+      _welcomeTimerRemove = setTimeout(() => {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('welcome-exit');
+        overlay.innerHTML = '';
+      }, 450);
+    }
+
+    document.getElementById('login-cpf')?.addEventListener('input', e => aplicarMascaraCPF(e.target));
+
+    document.getElementById('form-login')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const errBox = document.getElementById('login-erro');
+      const btnSubmit = e.currentTarget.querySelector('button[type="submit"]');
+      const senhaEl = document.getElementById('login-senha');
+      if (errBox) errBox.classList.add('hidden');
+
+      if (btnSubmit) btnSubmit.disabled = true;
+      try {
+        const res = await api('autenticar', {
+          cpf: document.getElementById('login-cpf')?.value || '',
+          senha: senhaEl ? senhaEl.value : ''
+        }, false, true, 'Entrando...');
+
+        if (!res || !res.ok || !res.token || !res.usuario) {
+          if (errBox) {
+            errBox.textContent = (res && res.erro) || 'Erro ao autenticar.';
+            errBox.classList.remove('hidden');
+          }
+          return;
+        }
+
+        if (typeof invalidarCacheFront === 'function') invalidarCacheFront();
+        STATE.token = res.token;
+        STATE.usuario = res.usuario;
+        STATE.config = res.config || {};
+        localStorage.setItem('banda_token', res.token);
+        sessionStorage.setItem('banda_token', res.token);
+        salvarCacheUsuarioLocal_(res.usuario);
+        if (senhaEl) senhaEl.value = '';
+
+        iniciarApp(res.bootstrap);
+        mostrarBoasVindas(res.usuario, false);
+        if (typeof vincularUsuarioPush === 'function') {
+          try { vincularUsuarioPush(res.usuario); } catch (err) {}
+        }
+        if (res.trocaObrigatoria || res.usuario.SenhaProvisoria) {
+          document.getElementById('modal-troca-senha')?.classList.remove('hidden');
+        }
+      } finally {
+        if (btnSubmit) btnSubmit.disabled = false;
+      }
+    });
+
+    document.getElementById('form-troca-senha')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const s1El = document.getElementById('nova-senha');
+      const s2El = document.getElementById('confirma-senha');
+      const btnSubmit = e.currentTarget.querySelector('button[type="submit"]');
+      const s1 = s1El ? s1El.value : '';
+      const s2 = s2El ? s2El.value : '';
+      if (s1.length < 6) return toast('A nova senha deve ter pelo menos 6 caracteres.');
+      if (s1 !== s2) return toast('As senhas digitadas não coincidem.');
+
+      if (btnSubmit) btnSubmit.disabled = true;
+      try {
+        const res = await api('trocarSenha', { novaSenha: s1 }, false, true, 'Salvando nova senha...');
+        if (!res || !res.ok) return toast((res && res.erro) || 'Não foi possível atualizar a senha.');
+
+        if (res.token) {
+          STATE.token = res.token;
+          localStorage.setItem('banda_token', res.token);
+          sessionStorage.setItem('banda_token', res.token);
+        }
+        if (STATE.usuario) STATE.usuario.SenhaProvisoria = false;
+
+        document.getElementById('modal-troca-senha')?.classList.add('hidden');
+        if (s1El) s1El.value = '';
+        if (s2El) s2El.value = '';
+        toast(res.mensagem || 'Senha atualizada com sucesso!');
+      } finally {
+        if (btnSubmit) btnSubmit.disabled = false;
+      }
+    });
+
+    async function fazerLogout(motivo) {
+      if (typeof pararSyncTempoReal === 'function') pararSyncTempoReal();
+
+      if (STATE.token) {
+        try {
+          await api('logout', {}, true, true);
+        } catch (e) {}
+      }
+
+      encerrarSessaoLocal(motivo || 'Você saiu do sistema.');
+    }
+
+    function encerrarSessaoLocal(msg) {
+      // 1) Para o motor de tempo real, travas e timers locais antes de limpar o estado
+      if (typeof pararSyncTempoReal === 'function') pararSyncTempoReal();
+      _loaderAtivos = 0;
+      _welcomeAguardandoApp = false;
+      _welcomeFecharAoLiberar = false;
+      if (typeof _criandoOrcamentoReuniao !== 'undefined') _criandoOrcamentoReuniao = false;
+      window._ultimoCronogramaCompilado = '';
+      window._cronogramaWhatsappMeta = null;
+      clearTimeout(_welcomeTimerAuto);
+      clearTimeout(_welcomeTimerRemove);
+
+      // 2) Limpa caches, requisições em andamento e dados persistidos da sessão
+      if (typeof invalidarCacheFront === 'function') invalidarCacheFront();
+      if (typeof IN_FLIGHT === 'object' && IN_FLIGHT) {
+        Object.keys(IN_FLIGHT).forEach(k => delete IN_FLIGHT[k]);
+      }
+      localStorage.removeItem('banda_token');
+      localStorage.removeItem('banda_ultima_acao');
+      limparCacheUsuarioLocal_();
+      sessionStorage.removeItem('banda_token');
+
+      if (typeof desvincularUsuarioPush === 'function') {
+        try { desvincularUsuarioPush(); } catch (e) {}
+      }
+
+      // 3) Zera todo o estado global (incluindo sync, briefing/orçamento, cronograma e submenus)
+      Object.assign(STATE, {
+        token: '',
+        usuario: null,
+        config: {},
+        eventos: [],
+        usuarios: [],
+        pagamentos: [],
+        vistos: [],
+        eventosSugeridos: [],
+        pagEventosMusico: [],
+        pagIdAnexoPendente: '',
+        telaAtual: 'dashboard',
+        submenusAbertos: {},
+        subSecaoAtiva: '',
+        syncVersion: 0,
+        syncAbas: {},
+        syncEmAndamento: false,
+        syncUltimaVerificacao: 0,
+        reuniaoRascunho: null,
+        reuniaoBriefingDraft: null,
+        reuniaoRotaAtual: null,
+        reunioesLista: [],
+        calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+        calSemanaRef: new Date(),
+        editandoEventoId: '',
+        eqEventoId: '',
+        equipesCarregadasEventoId: '',
+        eqHorariosMap: { '1': {}, '2': {}, '3': {} },
+        equipesEstado: { '1': [], '2': [], '3': [] },
+        mesaSomAtual: 'PreSonus StudioLive 32R',
+        somMesaCarregadaNome: '',
+        somCacheKeyUsada: '',
+        mesasSomLista: [],
+        mesasSomInfo: [],
+        cenaSomAtual: null,
+        somMesaAnexoPendente: '',
+        canaisSom: [],
+        retornosSom: [],
+        luzItens: [],
+        luzSelecionadoId: null,
+        luzEventoId: 'GERAL',
+        luzMapaCarregadoEventoId: '',
+        luzDirty: false,
+        cenasLuzLista: [],
+        cenaLuzSelecionadaId: '',
+        luzCenaAnexoPendente: '',
+        luzFiltroEventoCenas: '',
+        notificacoes: [],
+        gcalUsuarioIdLoaded: '',
+        gcalAccessToken: '',
+        gcalTokenExp: 0,
+        gcalAgendas: [],
+        gcalBandaRepriseId: '',
+        gcalAgendasLeituraIds: null,
+        gcalAgendasExtrasIds: [],
+        gcalEventosExternos: []
+      });
+
+      if (typeof setSyncIndicator === 'function') setSyncIndicator('live', 'Ao vivo');
+      document.body.classList.remove('print-paisagem');
+
+      // 4) Limpa overlays, loader, sidebar, modais e conteúdo da sessão anterior
+      const welcome = document.getElementById('modal-boas-vindas');
+      if (welcome) {
+        welcome.classList.add('hidden');
+        welcome.classList.remove('welcome-exit');
+        welcome.innerHTML = '';
+      }
+
+      const loader = document.getElementById('loader');
+      if (loader) loader.classList.add('hidden');
+      const loaderTxt = document.getElementById('loader-text');
+      if (loaderTxt) loaderTxt.textContent = 'Carregando...';
+
+      [
+        'app-shell',
+        'modal-troca-senha',
+        'modal-detalhe-evento',
+        'modal-novo-evento-cal',
+        'sidebar-overlay',
+        'notif-dropdown',
+        'btn-master-gcal'
+      ].forEach(id => {
+        document.getElementById(id)?.classList.add('hidden');
+      });
+
+      document.getElementById('sidebar')?.classList.remove('open');
+
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) {
+        mainEl.innerHTML = '';
+        delete mainEl.dataset.subMode;
+      }
+      const navEl = document.getElementById('nav-menu');
+      if (navEl) navEl.innerHTML = '';
+
+      // 5) Volta para a tela de login limpa
+      const senhaEl = document.getElementById('login-senha');
+      if (senhaEl) senhaEl.value = '';
+      const errBox = document.getElementById('login-erro');
+      if (errBox) {
+        errBox.textContent = '';
+        errBox.classList.add('hidden');
+      }
+      document.getElementById('view-login')?.classList.remove('hidden');
+
+      if (msg) toast(msg);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (!usandoGasNativo() && (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1)) {
+        document.getElementById('aviso-url-gas')?.classList.remove('hidden');
+      }
+      if (!STATE.token) return;
+
+      // Exibe a abertura imediatamente ao abrir o app (mesmo já logado) enquanto valida a sessão
+      const cachedUser = lerCacheUsuarioLocal_();
+      if (cachedUser) {
+        mostrarBoasVindas(cachedUser, true);
+      }
+
+      const res = await api('validarToken', {}, Boolean(cachedUser), true, 'Validando sessão...');
+      if (res && res.ok && res.usuario) {
+        STATE.usuario = res.usuario;
+        STATE.config = res.config || {};
+        salvarCacheUsuarioLocal_(res.usuario);
+        iniciarApp(res.bootstrap);
+
+        if (cachedUser) {
+          atualizarBoasVindasUsuario(res.usuario);
+          liberarFechamentoBoasVindas();
+        } else {
+          mostrarBoasVindas(res.usuario, false);
+        }
+
+        if (typeof vincularUsuarioPush === 'function') {
+          try { vincularUsuarioPush(res.usuario); } catch (err) {}
+        }
+        if (STATE.usuario.SenhaProvisoria || res.trocaObrigatoria) {
+          document.getElementById('modal-troca-senha')?.classList.remove('hidden');
+        }
+      } else if (!(res && res.sessaoExpirada)) {
+        encerrarSessaoLocal();
+      }
+    });
+
+    // Reexibe a abertura e verifica sync ao restaurar o app a partir do cache (bfcache)
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && STATE.token && STATE.usuario) {
+        mostrarBoasVindas(STATE.usuario, false);
+        if (typeof verificarSyncTempoReal === 'function') verificarSyncTempoReal(true);
+      }
+    });
 
     
     /* ========================================================================
