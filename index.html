@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v3.1.3" />
+  <meta name="app-version" content="v3.1.4" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -6915,7 +6915,7 @@
     }
 
     /* ========================================================================
-     * [BLOCO 13] REUNIÕES / CONTRATOS (SUBMENUS SOB DEMANDA + RASCUNHO + A4)
+     * [BLOCO 13] REUNIÕES / CONTRATOS (SUBMENUS SOB DEMANDA + ORÇAMENTO AGENDA)
      * ======================================================================== */
 
     const PLUS_EXTRAS_OPCOES = [
@@ -6956,6 +6956,7 @@
         cidade: document.getElementById('reu-cli-cidade')?.value || '',
         estado: document.getElementById('reu-cli-estado')?.value || '',
         pais: document.getElementById('reu-cli-pais')?.value || 'Brasil',
+        dataEvento: document.getElementById('reu-data-evento')?.value || '',
         tipoEvento: document.getElementById('reu-tipo-evento')?.value || '',
         hInicio: document.getElementById('reu-hora-inicio')?.value || '',
         hAcustico: document.getElementById('reu-hora-acustico')?.value || '',
@@ -6968,6 +6969,7 @@
         pag2Data: document.getElementById('reu-pag2-data')?.value || '',
         pag2Valor: document.getElementById('reu-pag2-valor')?.value || '',
         formacao: document.getElementById('reu-formacao')?.value || 'Completa',
+        participantesIds: Array.from(document.querySelectorAll('.chk-reu-participante:checked')).map(c => String(c.value || '').trim()).filter(Boolean),
         pocketExtras: Array.from(document.querySelectorAll('.chk-reu-pocket-extra:checked')).map(c => c.value),
         plusExtras: Array.from(document.querySelectorAll('.chk-reu-plus-extra:checked')).map(c => c.value),
         somTipo: document.getElementById('reu-som-tipo')?.value || 'Locado pelo contratante',
@@ -6983,6 +6985,37 @@
       if (!document.getElementById('sec-reu-briefing')) return;
       garantirEstadoReuniao_();
       STATE.reuniaoBriefingDraft = coletarDadosBriefingDOM_();
+    }
+
+    function renderizarParticipantesFormacaoReuniao_(selecionados = []) {
+      const box = document.getElementById('reu-participantes-grid');
+      if (!box) return;
+      const marcados = new Set((selecionados || []).map(String));
+      const usuarios = Array.isArray(STATE.usuarios) ? STATE.usuarios : [];
+
+      if (!usuarios.length) {
+        box.innerHTML = '<div style="font-size:0.86rem; color:#64748B;">Nenhum usuário ativo carregado.</div>';
+        return;
+      }
+
+      box.innerHTML = usuarios.map(u => {
+        const id = String(u.ID || '');
+        const checked = marcados.has(id) ? 'checked' : '';
+        const rotulo = u.Instrumento ? `${u.Nome} (${u.Instrumento})` : u.Nome;
+        return `
+          <label class="evt-part-item" title="${esc(rotulo)}">
+            <input type="checkbox" class="chk-reu-participante" value="${esc(id)}" ${checked} />
+            <span>${esc(rotulo)}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function marcarTodosParticipantesReuniao(marcar) {
+      document.querySelectorAll('.chk-reu-participante').forEach(chk => {
+        chk.checked = Boolean(marcar);
+      });
+      salvarRascunhoBriefingReuniao_();
     }
 
     function restaurarBriefingReuniaoDOM_() {
@@ -7008,6 +7041,7 @@
         setVal('reu-cli-estado', d.estado);
         setVal('reu-cli-pais', d.pais || 'Brasil');
 
+        setVal('reu-data-evento', d.dataEvento);
         setVal('reu-tipo-evento', d.tipoEvento);
         setVal('reu-hora-inicio', d.hInicio);
         setVal('reu-hora-acustico', d.hAcustico);
@@ -7022,6 +7056,8 @@
         setVal('reu-pag2-valor', d.pag2Valor);
 
         setVal('reu-formacao', d.formacao || 'Completa');
+        renderizarParticipantesFormacaoReuniao_(d.participantesIds || []);
+
         const setPocket = new Set(Array.isArray(d.pocketExtras) ? d.pocketExtras : []);
         document.querySelectorAll('.chk-reu-pocket-extra').forEach(chk => {
           chk.checked = setPocket.has(chk.value);
@@ -7039,6 +7075,7 @@
         setVal('reu-luz-valor', d.luzValor);
         setVal('reu-alim-valor', d.alimValor);
       } else {
+        renderizarParticipantesFormacaoReuniao_([]);
         atualizarEstruturasReuniaoUI(true);
       }
 
@@ -7110,6 +7147,61 @@
       toast('Nova folha A4 pronta.');
     }
 
+    async function criarEventoOrcamentoDaReuniaoUI() {
+      salvarRascunhoBriefingReuniao_();
+      const d = coletarDadosBriefingDOM_();
+      STATE.reuniaoBriefingDraft = d;
+
+      const dataEvento = String(d.dataEvento || '').trim();
+      const cidade = String(d.cidade || '').trim();
+      const local = String(d.nome || d.tipoEvento || '').trim();
+      const participantes = Array.isArray(d.participantesIds) ? d.participantesIds : [];
+
+      if (!dataEvento) return toast('Informe a Data do Evento em "2. Tipo de Evento e Horários Previstos".');
+      if (!cidade) return toast('Informe a Cidade do evento.');
+      if (!local) return toast('Informe o Nome do Contratante ou Tipo de Evento.');
+      if (!participantes.length) return toast('Selecione ao menos 1 participante em "4. Formação da Banda".');
+
+      const alimResumo = `${d.alimTipo || 'Não informada'}${(d.alimTipo === 'Fornecida pela banda' && d.alimValor) ? ' (' + moeda(d.alimValor) + ')' : ''}`;
+      const obsPartes = [
+        `Alimentação: ${alimResumo}`,
+        d.formacao ? `Formação: ${d.formacao}` : '',
+        d.formaPag ? `Pagamento: ${d.formaPag}` : '',
+        d.valorContrato ? `Contrato: ${moeda(d.valorContrato)}` : ''
+      ].filter(Boolean);
+
+      const endereco = [d.rua, d.numero, d.bairro].filter(Boolean).join(', ');
+      const payload = {
+        Data: dataEvento,
+        Cidade: cidade,
+        Local: local,
+        CEP: String(d.cep || '').trim(),
+        Endereco: endereco,
+        Horario_Inicio_Evento: String(d.hInicio || '').trim(),
+        Horario_Show_Acustico: String(d.hAcustico || '').trim(),
+        Horario_Show_Banda: String(d.hBanda || '').trim(),
+        Cache_Total: parseNumeroBR_(d.valorContrato, 0) || 0,
+        Status: 'Orçamento',
+        Observacoes: obsPartes.join(' | '),
+        Participantes_IDs: participantes,
+        Suprimir_Push: true
+      };
+
+      const res = await api('criarEvento', payload, false, false, 'Criando orçamento na agenda...');
+      if (res && res.ok) {
+        invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
+        STATE.reuniaoRascunho.idEvento = res.idEvento || 'GERAL';
+        toast('Evento criado na agenda como Orçamento (sem notificação individual aos músicos).');
+        const statusBox = document.getElementById('reu-orcamento-status');
+        if (statusBox) {
+          statusBox.classList.remove('hidden');
+          statusBox.innerHTML = `✅ Orçamento <strong>${esc(local)}</strong> criado para <strong>${formatarDataBR(dataEvento)}</strong> com <strong>${participantes.length}</strong> participante(s). Quando o Master mudar para <strong>Confirmado</strong>, ele aparecerá para os participantes e para a produtora organizacional.`;
+        }
+      } else {
+        toast((res && res.erro) || 'Não foi possível criar o orçamento na agenda.');
+      }
+    }
+
     async function renderReunioes(subSecaoId = '') {
       garantirEstadoReuniao_();
       const box = document.getElementById('main-content');
@@ -7130,8 +7222,13 @@
         box.dataset.subMode = 'single';
         const barraSubmenus = renderBarraSubmenusHtml_(itemMenu, subsReu, subAtivo);
 
-        // 1) BRIEFING / PRÉ-CONTRATO (ZERO chamadas à API ao abrir)
+        // 1) BRIEFING / PRÉ-CONTRATO (carrega participantes ativos para seleção em Formação da Banda)
         if (subAtivo === 'sec-reu-briefing') {
+          if (!Array.isArray(STATE.usuarios) || !STATE.usuarios.length) {
+            const uRes = await api('listarUsuariosAtivos', {}, true);
+            if (uRes && uRes.ok) STATE.usuarios = uRes.usuarios || [];
+          }
+
           box.innerHTML = `
             ${barraSubmenus}
             <div id="sec-reu-briefing" class="card no-print sec-submenu-anchor">
@@ -7209,7 +7306,6 @@
                   </div>
                 </div>
 
-                <!-- RESULTADO DA LOGÍSTICA (SEMPRE PARTINDO DE 14701-420) -->
                 <div id="reu-rota-resultado" class="alert alert-info hidden" style="margin-top:8px;"></div>
               </div>
 
@@ -7217,7 +7313,12 @@
               <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
                 <h4 style="color:var(--cor-primaria); margin-bottom:10px;">2. Tipo de Evento e Horários Previstos</h4>
 
-                <div class="grid-3">
+                <div class="grid-4">
+                  <div class="form-group">
+                    <label for="reu-data-evento">Data do Evento *</label>
+                    <input type="date" id="reu-data-evento" />
+                  </div>
+
                   <div class="form-group">
                     <label for="reu-tipo-evento">Tipo de Evento</label>
                     <select id="reu-tipo-evento">
@@ -7313,7 +7414,7 @@
                 <div id="reu-pag-resumo" class="alert alert-info hidden" style="margin-top:10px;"></div>
               </div>
 
-              <!-- 4. FORMAÇÃO DA BANDA -->
+              <!-- 4. FORMAÇÃO DA BANDA E PARTICIPANTES -->
               <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
                 <h4 style="color:var(--cor-primaria); margin-bottom:10px;">4. Formação da Banda</h4>
 
@@ -7333,30 +7434,33 @@
                   </div>
                 </div>
 
-                <!-- CHECKBOXES OPCIONAIS DA FORMAÇÃO POCKET -->
+                <div class="evt-part-box" style="margin-top:8px;">
+                  <div class="evt-part-toolbar">
+                    <label style="font-weight:700; margin:0;">
+                      Participantes do Evento (Agenda) *
+                      <small style="font-weight:400; color:var(--cor-texto-suave);">(salvos no orçamento; sem push individual aos músicos)</small>
+                    </label>
+                    <div class="actions-row">
+                      <button type="button" class="btn btn-outline btn-sm" onclick="marcarTodosParticipantesReuniao(true)">Marcar todos</button>
+                      <button type="button" class="btn btn-outline btn-sm" onclick="marcarTodosParticipantesReuniao(false)">Limpar</button>
+                    </div>
+                  </div>
+                  <div id="reu-participantes-grid" class="evt-part-grid"></div>
+                </div>
+
                 <div id="box-reu-pocket-extras" class="hidden" style="margin-top:8px; padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; max-width:100%;">
                   <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:8px;">Opcionais para Formação Pocket:</label>
                   <div class="evt-part-grid">
-                    <label class="evt-part-item">
-                      <input type="checkbox" class="chk-reu-pocket-extra" value="Roadie" />
-                      <span>Roadie</span>
-                    </label>
-                    <label class="evt-part-item">
-                      <input type="checkbox" class="chk-reu-pocket-extra" value="Técnico de som" />
-                      <span>Técnico de som</span>
-                    </label>
+                    <label class="evt-part-item"><input type="checkbox" class="chk-reu-pocket-extra" value="Roadie" /><span>Roadie</span></label>
+                    <label class="evt-part-item"><input type="checkbox" class="chk-reu-pocket-extra" value="Técnico de som" /><span>Técnico de som</span></label>
                   </div>
                 </div>
 
-                <!-- CHECKBOXES EXTRAS DA FORMAÇÃO PLUS -->
                 <div id="box-reu-plus-extras" class="hidden" style="margin-top:8px; padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; max-width:100%;">
                   <label style="font-size:0.86rem; font-weight:700; display:block; margin-bottom:8px;">Selecionar Integrantes Extras da Banda Plus:</label>
                   <div class="evt-part-grid">
                     ${PLUS_EXTRAS_OPCOES.map(item => `
-                      <label class="evt-part-item">
-                        <input type="checkbox" class="chk-reu-plus-extra" value="${esc(item)}" />
-                        <span>${esc(item)}</span>
-                      </label>
+                      <label class="evt-part-item"><input type="checkbox" class="chk-reu-plus-extra" value="${esc(item)}" /><span>${esc(item)}</span></label>
                     `).join('')}
                   </div>
                 </div>
@@ -7414,8 +7518,10 @@
               </div>
 
               <div class="actions-row">
+                <button type="button" class="btn btn-primary" onclick="criarEventoOrcamentoDaReuniaoUI()">📅 Criar na Agenda como Orçamento</button>
                 <button type="button" class="btn btn-success" onclick="inserirResumoBriefingNoEditor()">📄 Inserir / Atualizar Detalhes na Folha A4 →</button>
               </div>
+              <div id="reu-orcamento-status" class="alert alert-info hidden" style="margin-top:12px;"></div>
             </div>
           `;
 
@@ -7744,6 +7850,7 @@
       const estado = d.estado.trim();
       const pais = d.pais.trim();
 
+      const dataEvento = d.dataEvento;
       const tipoEvento = d.tipoEvento;
       const hInicio = d.hInicio;
       const hAcustico = d.hAcustico;
@@ -7803,12 +7910,12 @@
           <p><strong>Endereço:</strong> ${esc(endLinha || '-')}</p>
           ${blocoLogistica}
           <hr style="margin:10px 0;" />
-          <p><strong>Tipo de Evento:</strong> ${esc(tipoEvento || '-')}</p>
+          <p><strong>Data:</strong> ${dataEvento ? formatarDataBR(dataEvento) : '-'} | <strong>Tipo de Evento:</strong> ${esc(tipoEvento || '-')}</p>
           <p><strong>Início do Evento:</strong> ${esc(hInicio || '-')} |
              <strong>Acústico (1h):</strong> ${hAcustico ? `${esc(hAcustico)} às ${esc(somarHorasReuniao_(hAcustico, 1))}` : 'Não incluso'} |
              <strong>Início da Banda:</strong> ${hBanda ? `${esc(hBanda)}${esc(bandaFim)}` : '-'} |
              <strong>Duração Show Banda:</strong> ${horasBanda ? esc(horasBanda) + 'h' : '-'}</p>
-          <p><strong>Formação:</strong> ${esc(descricaoFormacao)}</p>
+          <p><strong>Formação:</strong> ${esc(descricaoFormacao)} (${(d.participantesIds || []).length} participante(s) selecionado(s))</p>
           <p><strong>Estrutura de Som:</strong> ${esc(somTipo)}${(somTipo !== 'Locado pelo contratante' && somValor) ? ' (' + moeda(somValor) + ')' : ''} |
              <strong>Iluminação:</strong> ${esc(luzTipo)}${(luzTipo !== 'Locado pelo contratante' && luzValor) ? ' (' + moeda(luzValor) + ')' : ''} |
              <strong>Alimentação:</strong> ${esc(alimTipo)}${(alimTipo === 'Fornecida pela banda' && alimValor) ? ' (' + moeda(alimValor) + ')' : ''}</p>
