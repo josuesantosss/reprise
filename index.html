@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v3.1.0" />
+  <meta name="app-version" content="v3.1.1" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -1556,6 +1556,34 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function bloquearZoomGestual() {
+      if (window._zoomGestualBloqueado) return;
+      window._zoomGestualBloqueado = true;
+
+      const opcoes = { passive: false };
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(evt => {
+        document.addEventListener(evt, e => {
+          if (e.cancelable) e.preventDefault();
+        }, opcoes);
+      });
+
+      let ultimoToque = 0;
+      document.addEventListener('touchend', e => {
+        const alvo = e.target;
+        const interativo = alvo && alvo.closest && alvo.closest(
+          'input, textarea, select, button, a, label, [contenteditable="true"], [onclick], [role="button"], .cal-cell, .semana-dia-card, .dash-show-card, .palco-canvas-paisagem'
+        );
+        if (interativo) return;
+
+        const agora = Date.now();
+        if (agora - ultimoToque <= 300 && e.cancelable) {
+          e.preventDefault();
+        }
+        ultimoToque = agora;
+      }, opcoes);
+    })();
     
     /* ========================================================================
      * [BLOCO 04] CONFIGURAÇÃO DA API, CACHE, SYNC TEMPO REAL E SUBMENUS
@@ -3568,14 +3596,19 @@
       if (STATE.telaAtual === 'agenda') renderAgenda();
     }
 
-    function preencherCadastroComEventoGcal(idEvento) {
+    async function preencherCadastroComEventoGcal(idEvento) {
       const ev = (STATE.gcalEventosExternos || []).find(e => e.ID_Evento === idEvento);
       if (!ev) return;
       fecharModalEvento();
-      STATE.editandoEventoId = '';
-      const tituloForm = document.getElementById('titulo-form-evento');
-      if (!tituloForm) return toast('Abra a tela Agenda de Shows para copiar este evento.');
 
+      if (!document.getElementById('titulo-form-evento')) {
+        await navegar('agenda', 'sec-agenda-cadastro');
+      }
+
+      const tituloForm = document.getElementById('titulo-form-evento');
+      if (!tituloForm) return toast('Abra "Cadastrar Novo Show" na Agenda para copiar este evento.');
+
+      STATE.editandoEventoId = '';
       tituloForm.textContent = 'Novo Show (Copiado da Google Agenda: ' + ev.Nome_Agenda + ')';
       document.getElementById('ev-data').value = ev.Data || '';
       document.getElementById('ev-local').value = ev.Local || '';
@@ -11232,23 +11265,94 @@
     }
 
     /* ========================================================================
-     * [BLOCO 20] CONFIGURAÇÕES (MASTER + GOOGLE CALENDAR OAUTH) E FECHAMENTO
+     * [BLOCO 20] CONFIGURAÇÕES (MASTER + SYNC TEMPO REAL + GCAL) E FECHAMENTO
      * ======================================================================== */
 
+    function formatarIntervaloSyncTxt_(ms) {
+      const n = Number(ms);
+      if (isNaN(n) || n < 10000) return '10s (mínimo)';
+      if (n > 300000) return '5 min (máximo)';
+      const seg = Math.round(n / 100) / 10;
+      if (seg >= 60) {
+        const min = Math.floor(seg / 60);
+        const resto = Math.round(seg % 60);
+        return resto ? `${min} min ${resto}s` : `${min} min`;
+      }
+      return `${String(seg).replace('.', ',')}s`;
+    }
+
+    function atualizarHintSyncConfig_(val) {
+      const el = document.getElementById('cfg-sync-hint');
+      if (!el) return;
+      const n = Number(val);
+      if (isNaN(n) || n < 10000 || n > 300000) {
+        el.innerHTML = '<strong style="color:var(--cor-perigo);">Informe um valor entre 10000 ms (10s) e 300000 ms (5 min).</strong>';
+        return;
+      }
+      el.innerHTML = `Verificação atual: <strong>${esc(formatarIntervaloSyncTxt_(n))}</strong> (mín. 10000 ms = 10s, máx. 300000 ms = 5 min; padrão 20000 ms).`;
+    }
+
     async function renderConfig() {
-      const c = STATE.config;
-      document.getElementById('main-content').innerHTML = `
+      const box = document.getElementById('main-content');
+      if (!box || !STATE.usuario) return;
+
+      if (STATE.usuario.Perfil !== 'master') {
+        box.innerHTML = `
+          <div class="card">
+            <div class="alert alert-danger" style="margin-top:0;">Acesso exclusivo ao Produtor Master.</div>
+          </div>
+        `;
+        return;
+      }
+
+      const c = STATE.config || {};
+      const syncBruto = Number(c.SYNC_INTERVAL_MS);
+      const syncAtual = (!isNaN(syncBruto) && syncBruto >= 10000)
+        ? Math.min(syncBruto, 300000)
+        : 20000;
+
+      box.innerHTML = `
         <div class="card">
           <h3>Parâmetros Gerais da Banda e Integração Google Calendar</h3>
           <form id="form-config" class="grid-2">
-            <div class="form-group"><label>Nome da Banda</label><input id="cfg-nome" value="${esc(c.NOME_BANDA || '')}" /></div>
-            <div class="form-group"><label>URL do Banner (Contratos A4)</label><input id="cfg-banner" value="${esc(c.BANNER_URL || '')}" placeholder="https://..." /></div>
-            <div class="form-group"><label>Preço Padrão Combustível (R$/L)</label><input type="number" step="0.01" id="cfg-gas" value="${esc(String(c.PRECO_GASOLINA || '6.10').replace(',', '.'))}" /></div>
-            <div class="form-group"><label>Consumo Padrão Veículo (km/L)</label><input type="number" step="0.1" id="cfg-kml" value="${esc(String(c.CONSUMO_KM_L || '9.5').replace(',', '.'))}" /></div>
-            <div class="form-group"><label>Valor Médio por Praça de Pedágio (R$)</label><input type="number" step="0.01" id="cfg-praca" value="${esc(String(c.VALOR_MEDIO_PRACA_PEDAGIO || '11.80').replace(',', '.'))}" /></div>
-            <div class="form-group"><label>Timeout de Inatividade (ms)</label><input type="number" id="cfg-idle" value="${esc(c.IDLE_TIMEOUT || '3600000')}" /></div>
+            <div class="form-group">
+              <label for="cfg-nome">Nome da Banda</label>
+              <input id="cfg-nome" value="${esc(c.NOME_BANDA || '')}" />
+            </div>
+            <div class="form-group">
+              <label for="cfg-banner">URL do Banner (Contratos A4)</label>
+              <input id="cfg-banner" value="${esc(c.BANNER_URL || '')}" placeholder="https://..." />
+            </div>
+            <div class="form-group">
+              <label for="cfg-gas">Preço Padrão Combustível (R$/L)</label>
+              <input type="number" step="0.01" id="cfg-gas" value="${esc(String(c.PRECO_GASOLINA || '6.10').replace(',', '.'))}" />
+            </div>
+            <div class="form-group">
+              <label for="cfg-kml">Consumo Padrão Veículo (km/L)</label>
+              <input type="number" step="0.1" id="cfg-kml" value="${esc(String(c.CONSUMO_KM_L || '9.5').replace(',', '.'))}" />
+            </div>
+            <div class="form-group">
+              <label for="cfg-praca">Valor Médio por Praça de Pedágio (R$)</label>
+              <input type="number" step="0.01" id="cfg-praca" value="${esc(String(c.VALOR_MEDIO_PRACA_PEDAGIO || '11.80').replace(',', '.'))}" />
+            </div>
+            <div class="form-group">
+              <label for="cfg-sync-interval">Intervalo de Sync em Tempo Real (ms)</label>
+              <input
+                type="number"
+                id="cfg-sync-interval"
+                min="10000"
+                max="300000"
+                step="1000"
+                required
+                value="${esc(syncAtual)}"
+                oninput="atualizarHintSyncConfig_(this.value)"
+              />
+              <small id="cfg-sync-hint" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">
+                Verificação atual: <strong>${esc(formatarIntervaloSyncTxt_(syncAtual))}</strong> (mín. 10000 ms = 10s, máx. 300000 ms = 5 min; padrão 20000 ms).
+              </small>
+            </div>
             <div class="form-group" style="grid-column: 1 / -1;">
-              <label>Google OAuth Client ID (para o Master logar no próprio Google Calendar)</label>
+              <label for="cfg-gcal-client">Google OAuth Client ID (login Google Calendar dos usuários)</label>
               <input id="cfg-gcal-client" value="${esc(c.GOOGLE_CLIENT_ID || '')}" placeholder="Ex.: 1234567890-xxxx.apps.googleusercontent.com" />
               <small style="color:var(--cor-texto-suave);">
                 Opcional: crie um ID de cliente OAuth Web no Google Cloud Console adicionando a URL do seu GitHub Pages em "Origens JavaScript autorizadas".
@@ -11262,22 +11366,45 @@
         </div>
       `;
 
-      document.getElementById('form-config').addEventListener('submit', async e => {
+      document.getElementById('form-config')?.addEventListener('submit', async e => {
         e.preventDefault();
+        const btnSubmit = e.currentTarget.querySelector('button[type="submit"]');
+        const syncVal = Number(document.getElementById('cfg-sync-interval')?.value || 0);
+
+        if (isNaN(syncVal) || syncVal < 10000 || syncVal > 300000) {
+          return toast('Informe um intervalo de sync entre 10000 ms (10s) e 300000 ms (5 min).');
+        }
+
         const dados = {
-          NOME_BANDA: document.getElementById('cfg-nome').value,
-          BANNER_URL: document.getElementById('cfg-banner').value,
+          NOME_BANDA: document.getElementById('cfg-nome').value.trim(),
+          BANNER_URL: document.getElementById('cfg-banner').value.trim(),
           PRECO_GASOLINA: document.getElementById('cfg-gas').value,
           CONSUMO_KM_L: document.getElementById('cfg-kml').value,
           VALOR_MEDIO_PRACA_PEDAGIO: document.getElementById('cfg-praca').value,
-          IDLE_TIMEOUT: document.getElementById('cfg-idle').value,
+          SYNC_INTERVAL_MS: String(Math.round(syncVal)),
           GOOGLE_CLIENT_ID: document.getElementById('cfg-gcal-client').value.trim()
         };
-        const res = await api('salvarConfig', dados);
-        if (res.ok) {
-          STATE.config = Object.assign(STATE.config, dados);
-          toast(res.mensagem);
-        } else toast(res.erro);
+
+        if (btnSubmit) btnSubmit.disabled = true;
+        try {
+          const res = await api('salvarConfig', dados, false, false, 'Salvando configurações...');
+          if (res && res.ok) {
+            STATE.config = Object.assign({}, STATE.config, dados);
+            if (typeof aplicarVersaoApp === 'function') aplicarVersaoApp();
+            const elBanda = document.getElementById('sidebar-banda');
+            if (elBanda && dados.NOME_BANDA) {
+              elBanda.alt = dados.NOME_BANDA;
+              elBanda.title = dados.NOME_BANDA;
+            }
+            if (typeof iniciarSyncTempoReal === 'function') iniciarSyncTempoReal();
+            const syncTxt = formatarIntervaloSyncTxt_(dados.SYNC_INTERVAL_MS);
+            toast(res.mensagem ? `${res.mensagem} (Sync: ${syncTxt})` : `Configurações salvas! (Sync: ${syncTxt})`);
+          } else {
+            toast((res && res.erro) || 'Não foi possível salvar as configurações.');
+          }
+        } finally {
+          if (btnSubmit) btnSubmit.disabled = false;
+        }
       });
     }
   </script>
