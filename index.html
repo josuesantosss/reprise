@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v3.1.1" />
+  <meta name="app-version" content="v3.1.2" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -1758,6 +1758,7 @@
     const PERFIS_COMUNICADOS = ['master', 'produtor_evento', 'produtor_musical', 'produtor_organizacional'];
     const PERFIS_REUNIOES_CONTATOS = ['master', 'produtor_evento'];
     const PERFIS_REUNIOES = ['master', 'produtor_evento', 'produtor_organizacional'];
+    const PERFIS_EQUIPES = ['master', 'produtor_evento', 'produtor_organizacional'];
     const PERFIS_NAO_GESTORES = ['produtor_musical', 'tecnico_som', 'tecnico_luz', 'roadie', 'musico'];
 
     const ITENS_MENU = [
@@ -1785,10 +1786,11 @@
       {
         id: 'equipes',
         label: '👥 Equipes e Horários',
-        perfis: ['master', 'produtor_evento'],
+        labelPorPerfil: { produtor_organizacional: '🗓️ Cronograma' },
+        perfis: PERFIS_EQUIPES,
         submenus: [
-          { id: 'sec-eq-selecao', label: 'Selecionar Evento', desc: 'Escolher o show e ações de salvar/imprimir', perfis: ['master', 'produtor_evento'], match: 'Selecionar Evento para Montar Equipes' },
-          { id: 'equipes-blocos', label: 'Equipes 1, 2 e 3', desc: 'Escalar integrantes, saída e montagem', perfis: ['master', 'produtor_evento'], match: 'equipes-blocos' }
+          { id: 'sec-eq-selecao', label: 'Selecionar Evento', desc: 'Escolher o show e ações de salvar/imprimir', perfis: PERFIS_EQUIPES, match: 'Selecionar Evento para Montar Equipes' },
+          { id: 'equipes-blocos', label: 'Equipes 1, 2 e 3', desc: 'Escalar integrantes, saída e montagem', perfis: PERFIS_EQUIPES, match: 'equipes-blocos' }
         ]
       },
       {
@@ -2521,7 +2523,7 @@
     ]);
 
     const ABAS_IGNORADAS_ORG_SYNC = new Set([
-      'ARQUIVOS', 'PAGAMENTOS', 'EQUIPES', 'EVENTOS_SUGERIDOS',
+      'ARQUIVOS', 'PAGAMENTOS', 'EVENTOS_SUGERIDOS',
       'MESAS_SOM', 'MESA_SOM_CANAL', 'MESA_SOM_RETORNO',
       'MAPA_PALCO_LUZ', 'CENAS_LUZ', 'DESPESAS', 'CONTATOS',
       'SUBS', 'CACHE_ADICIONAIS'
@@ -4209,18 +4211,31 @@
 
     function aplicarBootstrap(boot) {
       if (!boot) return;
+      const ehOrgBoot = Boolean(STATE.usuario && STATE.usuario.Perfil === 'produtor_organizacional');
+
       if (boot.config) STATE.config = boot.config;
       if (boot.sync) registrarSyncEstado_(boot.sync, 'full');
-      if (boot.eventos) {
+
+      // Evita que um bootstrap restrito com [] apague ou bloqueie buscas sob demanda do Cronograma
+      if (Array.isArray(boot.eventos) && (!ehOrgBoot || boot.eventos.length > 0)) {
         STATE.eventos = boot.eventos;
-        cacheFrontSet('eventos', boot.eventos);
+        if (boot.eventos.length > 0) cacheFrontSet('eventos', boot.eventos);
+        else delete CACHE_FRONT.eventos;
       }
+
       if (boot.proximosShows) cacheFrontSet('dashboard', { ok: true, proximosShows: boot.proximosShows });
-      if (boot.usuarios) {
+
+      if (Array.isArray(boot.usuarios) && (!ehOrgBoot || boot.usuarios.length > 0)) {
         STATE.usuarios = boot.usuarios;
-        cacheFrontSet('usuariosAtivos', boot.usuarios);
-        cacheFrontSet('api_usuariosAtivos', { ok: true, usuarios: boot.usuarios });
+        if (boot.usuarios.length > 0) {
+          cacheFrontSet('usuariosAtivos', boot.usuarios);
+          cacheFrontSet('api_usuariosAtivos', { ok: true, usuarios: boot.usuarios });
+        } else {
+          delete CACHE_FRONT.usuariosAtivos;
+          delete CACHE_FRONT.api_usuariosAtivos;
+        }
       }
+
       if (boot.arquivos) cacheFrontSet('arquivos', { ok: true, arquivos: boot.arquivos });
       if (boot.comunicados) cacheFrontSet('comunicados', { ok: true, comunicados: boot.comunicados });
       if (Array.isArray(boot.pagamentos)) {
@@ -4498,7 +4513,7 @@
 
       // Outras telas com edição/canvas: apenas avisa discretamente
       const mudouOutra =
-        (tela === 'equipes' && setAbas.has('EQUIPES')) ||
+        (tela === 'equipes' && (setAbas.has('EQUIPES') || setAbas.has('AGENDA') || setAbas.has('USUARIOS'))) ||
         (tela === 'som' && (setAbas.has('MESAS_SOM') || setAbas.has('MESA_SOM_CANAL') || setAbas.has('MESA_SOM_RETORNO'))) ||
         (tela === 'luz' && (setAbas.has('MAPA_PALCO_LUZ') || setAbas.has('CENAS_LUZ'))) ||
         (tela === 'config' && setAbas.has('CONFIG'));
@@ -4817,7 +4832,7 @@
         if (cached) { STATE.eventos = cached; return cached; }
       }
       const res = await api('listarEventos', { filtros }, false, forcar);
-      if (res.ok) {
+      if (res && res.ok) {
         STATE.eventos = res.eventos || [];
         if (!temFiltro) cacheFrontSet('eventos', STATE.eventos);
       }
@@ -6038,8 +6053,12 @@
     }
 
     /* ========================================================================
-     * [BLOCO 11] EQUIPES E HORÁRIOS (SUBMENUS SOB DEMANDA + IMPRESSÃO A4)
+     * [BLOCO 11] EQUIPES / CRONOGRAMA E HORÁRIOS (SUBMENUS SOB DEMANDA + A4)
      * ======================================================================== */
+
+    function ehOrgCronograma_() {
+      return Boolean(STATE.usuario && STATE.usuario.Perfil === 'produtor_organizacional');
+    }
 
     function garantirEstadoEquipes_() {
       if (STATE.eqEventoId === undefined) STATE.eqEventoId = '';
@@ -6128,6 +6147,7 @@
       if (!box || !STATE.usuario) return;
 
       const perfil = STATE.usuario.Perfil;
+      const ehOrg = ehOrgCronograma_();
       const itemMenu = ITENS_MENU.find(i => i.id === 'equipes');
       const subsEq = obterSubmenusVisiveis_(itemMenu, perfil);
       const subAtivo = subSecaoId || (STATE.telaAtual === 'equipes' ? (STATE.subSecaoAtiva || '') : '');
@@ -6153,7 +6173,7 @@
         box.innerHTML = `
           ${barraSubmenus}
           <div id="sec-eq-selecao" class="card no-print sec-submenu-anchor">
-            <h3>Selecionar Evento para Montar Equipes</h3>
+            <h3>${ehOrg ? 'Cronograma — Selecionar Evento' : 'Selecionar Evento para Montar Equipes'}</h3>
             <div class="grid-2" style="align-items:end; margin-bottom:14px;">
               <div class="form-group" style="margin:0;">
                 <label for="eq-evento">Show / Evento</label>
@@ -6181,7 +6201,8 @@
         api('listarUsuariosAtivos', {}, true)
       ]);
       const showsBanda = (Array.isArray(eventos) ? eventos : []).filter(e => !e.Eh_Evento_Usuario);
-      STATE.usuarios = (uRes && uRes.ok) ? (uRes.usuarios || []) : [];
+      const erroUsuarios = (uRes && !uRes.ok) ? (uRes.erro || 'Sem permissão para listar integrantes ativos.') : '';
+      if (uRes && uRes.ok) STATE.usuarios = uRes.usuarios || [];
 
       if (STATE.eqEventoId && !showsBanda.some(e => String(e.ID_Evento) === String(STATE.eqEventoId))) {
         STATE.eqEventoId = '';
@@ -6204,6 +6225,7 @@
               <button type="button" class="btn btn-accent" onclick="imprimirEquipesA4()">🖨️ Imprimir A4</button>
             </div>
           </div>
+          ${erroUsuarios ? `<div class="alert alert-danger">${esc(erroUsuarios)}</div>` : ''}
         </div>
 
         <div id="equipes-blocos" class="grid-3 no-print sec-submenu-anchor"></div>
@@ -6256,6 +6278,8 @@
       ]);
 
       if (uRes && uRes.ok) STATE.usuarios = uRes.usuarios || [];
+      else if (uRes && !uRes.ok) toast(uRes.erro || 'Não foi possível carregar os integrantes ativos.');
+
       if (!res || !res.ok) {
         toast((res && res.erro) || 'Não foi possível carregar as equipes deste evento.');
         return;
@@ -6309,10 +6333,12 @@
         '3': 'Equipe 3 (Opcional)'
       };
 
+      const usuariosLista = Array.isArray(STATE.usuarios) ? STATE.usuarios : [];
+
       container.innerHTML = ['1', '2', '3'].map(num => {
         const h = mapaH[num] || {};
         const selecionados = (STATE.equipesEstado[num] || [])
-          .map(uid => (STATE.usuarios || []).find(u => u.ID === uid))
+          .map(uid => usuariosLista.find(u => u.ID === uid))
           .filter(Boolean);
 
         return `
@@ -6339,22 +6365,24 @@
 
             <label style="font-size:0.85rem; font-weight:700; margin-bottom:5px;">Selecionar usuários disponíveis:</label>
             <div class="lista-usuarios-equipe" style="margin-bottom:14px;">
-              ${(STATE.usuarios || []).map(u => {
-                const eqAlocada = obterEquipeDoUsuario(u.ID);
-                const nesta = eqAlocada === num;
-                const bloqueado = eqAlocada !== '' && eqAlocada !== num;
-                return `
-                  <label class="item-usuario-eq ${bloqueado ? 'bloqueado' : ''}">
-                    <span style="display:flex; align-items:center; gap:8px;">
-                      <input type="checkbox" style="width:auto;" ${nesta ? 'checked' : ''} ${bloqueado ? 'disabled' : ''}
-                        data-ev="${esc(idEvento)}" data-num="${num}" data-uid="${esc(u.ID)}"
-                        onchange="alternarMembroEquipe(this.dataset.ev, this.dataset.num, this.dataset.uid, this.checked)" />
-                      <span><strong>${esc(u.Nome)}</strong><br/><small style="color:#64748B;">${esc(formatarPerfilInstrumentoEquipe_(u))}</small></span>
-                    </span>
-                    ${bloqueado ? `<span class="badge badge-lock">🔒 Equipe ${eqAlocada}</span>` : ''}
-                  </label>
-                `;
-              }).join('')}
+              ${usuariosLista.length
+                ? usuariosLista.map(u => {
+                    const eqAlocada = obterEquipeDoUsuario(u.ID);
+                    const nesta = eqAlocada === num;
+                    const bloqueado = eqAlocada !== '' && eqAlocada !== num;
+                    return `
+                      <label class="item-usuario-eq ${bloqueado ? 'bloqueado' : ''}">
+                        <span style="display:flex; align-items:center; gap:8px;">
+                          <input type="checkbox" style="width:auto;" ${nesta ? 'checked' : ''} ${bloqueado ? 'disabled' : ''}
+                            data-ev="${esc(idEvento)}" data-num="${num}" data-uid="${esc(u.ID)}"
+                            onchange="alternarMembroEquipe(this.dataset.ev, this.dataset.num, this.dataset.uid, this.checked)" />
+                          <span><strong>${esc(u.Nome)}</strong><br/><small style="color:#64748B;">${esc(formatarPerfilInstrumentoEquipe_(u))}</small></span>
+                        </span>
+                        ${bloqueado ? `<span class="badge badge-lock">🔒 Equipe ${eqAlocada}</span>` : ''}
+                      </label>
+                    `;
+                  }).join('')
+                : '<small style="color:#64748B;">Nenhum integrante ativo carregado.</small>'}
             </div>
 
             <button type="button" class="btn btn-primary btn-block" style="margin-top:auto;" data-ev="${esc(idEvento)}" data-num="${num}" onclick="salvarEquipeUI(this.dataset.ev, this.dataset.num)">Salvar Equipe ${num}</button>
@@ -6468,12 +6496,16 @@
       const printArea = document.getElementById('equipes-print-area');
       if (!printArea) return;
 
+      const tituloDoc = ehOrgCronograma_()
+        ? 'CRONOGRAMA — EQUIPES E HORÁRIOS'
+        : 'ESCALA DE EQUIPES E HORÁRIOS';
+
       const subtitulo = `
         <strong>Show:</strong> ${esc(ev.Local)} — ${esc(ev.Cidade)} (${formatarDataBR(ev.Data)})<br/>
         Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}
       `;
 
-      printArea.innerHTML = gerarCabecalhoA4('ESCALA DE EQUIPES E HORÁRIOS', subtitulo) + blocosHtml;
+      printArea.innerHTML = gerarCabecalhoA4(tituloDoc, subtitulo) + blocosHtml;
 
       document.body.classList.remove('print-paisagem');
       window.print();
