@@ -1585,7 +1585,7 @@
       }, opcoes);
     })();
     
-    /* ========================================================================
+        /* ========================================================================
      * [BLOCO 04] CONFIGURAÇÃO DA API, CACHE, SYNC TEMPO REAL E SUBMENUS
      * ======================================================================== */
 
@@ -1761,6 +1761,41 @@
     const PERFIS_REUNIOES = ['master', 'produtor_evento', 'produtor_organizacional'];
     const PERFIS_EQUIPES = ['master', 'produtor_evento', 'produtor_organizacional'];
     const PERFIS_NAO_GESTORES = ['produtor_musical', 'tecnico_som', 'tecnico_luz', 'roadie', 'musico'];
+
+    const MENUS_FIXOS_IDS = ['dashboard', 'agenda', 'pagamentos', 'arquivos'];
+
+    const PERFIS_CONFIGURAVEIS_MENU = [
+      { id: 'musico', label: 'Músico' },
+      { id: 'produtor_evento', label: 'Produtor de Evento' },
+      { id: 'produtor_musical', label: 'Produtor Musical' },
+      { id: 'produtor_organizacional', label: 'Produtor(a) Organizacional' },
+      { id: 'tecnico_som', label: 'Técnico de Som' },
+      { id: 'tecnico_luz', label: 'Técnico de Iluminação' },
+      { id: 'roadie', label: 'Roadie / Staff' }
+    ];
+
+    function obterMapaPermissoesMenu_() {
+      const raw = STATE.config && STATE.config.MENU_PERMISSOES_JSON;
+      if (!raw) return {};
+      if (typeof raw === 'object') return raw;
+      try {
+        const parsed = JSON.parse(String(raw));
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function itemMenuPermitidoPorConfig_(item, perfil) {
+      if (!item || !perfil) return false;
+      if (perfil === 'master') return true;
+      if (MENUS_FIXOS_IDS.includes(item.id)) return true;
+
+      const mapa = obterMapaPermissoesMenu_();
+      const listaPerfil = mapa[perfil];
+      if (Array.isArray(listaPerfil)) return listaPerfil.includes(item.id);
+      return item.perfis.includes('*') || item.perfis.includes(perfil);
+    }
 
     const ITENS_MENU = [
       { id: 'dashboard', label: '🏠 Dashboard', perfis: PERFIS_BANDA_GERAL, submenus: [] },
