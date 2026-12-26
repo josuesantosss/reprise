@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v3.2.2" />
+  <meta name="app-version" content="v3.3.0" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -1720,6 +1720,7 @@
       syncEmAndamento: false,
       syncUltimaVerificacao: 0,
       reuniaoRascunho: null,
+      reuniaoBriefingDraft: null,
       calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
       calSemanaRef: new Date(),
       editandoEventoId: '',
@@ -1735,7 +1736,7 @@
       retornosSom: [],
       luzItens: [],
       luzSelecionadoId: null,
-      luzEventoId: '',
+      luzEventoId: 'GERAL',
       cenasLuzLista: [],
       cenaLuzSelecionadaId: '',
       luzCenaAnexoPendente: '',
@@ -1762,12 +1763,7 @@
     const PERFIS_NAO_GESTORES = ['produtor_musical', 'tecnico_som', 'tecnico_luz', 'roadie', 'musico'];
 
     const ITENS_MENU = [
-      {
-        id: 'dashboard',
-        label: '🏠 Dashboard',
-        perfis: PERFIS_BANDA_GERAL,
-        submenus: []
-      },
+      { id: 'dashboard', label: '🏠 Dashboard', perfis: PERFIS_BANDA_GERAL, submenus: [] },
       {
         id: 'reunioes',
         label: '📄 Reuniões / Contratos',
@@ -1834,12 +1830,7 @@
           { id: 'sec-cache-resumo', label: 'Resumo Financeiro por Evento', desc: 'Bruto, fixos, adicionais, despesas e saldo', perfis: ['master'], match: 'Resumo Financeiro por Evento' }
         ]
       },
-      {
-        id: 'pagamentos',
-        label: '💳 Meus Pagamentos',
-        perfis: PERFIS_BANDA_GERAL,
-        submenus: []
-      },
+      { id: 'pagamentos', label: '💳 Meus Pagamentos', perfis: PERFIS_BANDA_GERAL, submenus: [] },
       {
         id: 'arquivos',
         label: '📁 Arquivos & Comunicados',
@@ -1881,12 +1872,7 @@
           { id: 'sec-usr-lista', label: 'Usuários Cadastrados', desc: 'Ativar, inativar e resetar senhas', perfis: ['master'], match: 'Usuários Cadastrados' }
         ]
       },
-      {
-        id: 'config',
-        label: '⚙️ Configurações',
-        perfis: ['master'],
-        submenus: []
-      }
+      { id: 'config', label: '⚙️ Configurações', perfis: ['master'], submenus: [] }
     ];
 
     const ADICIONAIS_OPCOES = [
@@ -1896,9 +1882,7 @@
 
     function obterLabelMenuItem_(item, perfil) {
       if (!item) return '';
-      if (item.labelPorPerfil && perfil && item.labelPorPerfil[perfil]) {
-        return item.labelPorPerfil[perfil];
-      }
+      if (item.labelPorPerfil && perfil && item.labelPorPerfil[perfil]) return item.labelPorPerfil[perfil];
       return item.label || '';
     }
 
@@ -1907,33 +1891,19 @@
       const txt = document.getElementById('sync-indicator-txt');
       if (!el || !txt) return;
       el.classList.remove('syncing', 'offline');
-      if (estado === 'syncing') {
-        el.classList.add('syncing');
-        txt.textContent = texto || 'Sincronizando...';
-      } else if (estado === 'offline') {
-        el.classList.add('offline');
-        txt.textContent = texto || 'Offline';
-      } else {
-        txt.textContent = texto || 'Ao vivo';
-      }
+      if (estado === 'syncing') { el.classList.add('syncing'); txt.textContent = texto || 'Sincronizando...'; }
+      else if (estado === 'offline') { el.classList.add('offline'); txt.textContent = texto || 'Offline'; }
+      else { txt.textContent = texto || 'Ao vivo'; }
     }
 
     function registrarSyncEstado_(syncObj, modo = 'full', action = '') {
       if (!syncObj || typeof syncObj !== 'object') return;
       const abasSrv = (syncObj.abas && typeof syncObj.abas === 'object') ? syncObj.abas : {};
-
-      if (modo === 'full') {
-        STATE.syncVersion = Number(syncObj.v || 0);
-        STATE.syncAbas = Object.assign({}, abasSrv);
-        return;
-      }
-
+      if (modo === 'full') { STATE.syncVersion = Number(syncObj.v || 0); STATE.syncAbas = Object.assign({}, abasSrv); return; }
       const alvos = ABAS_POR_ACAO_SYNC[action] || [];
       if (!STATE.syncAbas || typeof STATE.syncAbas !== 'object') STATE.syncAbas = {};
       alvos.forEach(aba => {
-        if (abasSrv[aba] !== undefined) {
-          STATE.syncAbas[aba] = Math.max(Number(STATE.syncAbas[aba] || 0), Number(abasSrv[aba] || 0));
-        }
+        if (abasSrv[aba] !== undefined) STATE.syncAbas[aba] = Math.max(Number(STATE.syncAbas[aba] || 0), Number(abasSrv[aba] || 0));
       });
     }
 
@@ -1962,30 +1932,17 @@
     function cacheFrontGet(chave) {
       const item = CACHE_FRONT[chave];
       if (!item) return null;
-      if (Date.now() - item.ts > CACHE_FRONT_TTL_MS) {
-        delete CACHE_FRONT[chave];
-        return null;
-      }
+      if (Date.now() - item.ts > CACHE_FRONT_TTL_MS) { delete CACHE_FRONT[chave]; return null; }
       return item.dados;
     }
 
-    function cacheFrontSet(chave, dados) {
-      CACHE_FRONT[chave] = { ts: Date.now(), dados };
-    }
+    function cacheFrontSet(chave, dados) { CACHE_FRONT[chave] = { ts: Date.now(), dados }; }
 
     function invalidarCacheFront(chaves) {
-      if (!chaves) {
-        Object.keys(CACHE_FRONT).forEach(k => delete CACHE_FRONT[k]);
-        return;
-      }
+      if (!chaves) { Object.keys(CACHE_FRONT).forEach(k => delete CACHE_FRONT[k]); return; }
       chaves.forEach(alvo => {
-        if (alvo.endsWith('_')) {
-          Object.keys(CACHE_FRONT).forEach(k => {
-            if (k.startsWith(alvo)) delete CACHE_FRONT[k];
-          });
-        } else {
-          delete CACHE_FRONT[alvo];
-        }
+        if (alvo.endsWith('_')) Object.keys(CACHE_FRONT).forEach(k => { if (k.startsWith(alvo)) delete CACHE_FRONT[k]; });
+        else delete CACHE_FRONT[alvo];
       });
     }
 
@@ -1993,9 +1950,7 @@
       return `
         <div style="border-bottom:2px solid #1F3864; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; gap:12px;">
           <div style="display:flex; align-items:center; gap:12px;">
-            <div class="a4-print-logo-box">
-              <img src="${LOGO_BANDA_URL}" alt="${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}" />
-            </div>
+            <div class="a4-print-logo-box"><img src="${LOGO_BANDA_URL}" alt="${esc(STATE.config.NOME_BANDA || 'Banda Reprise')}" /></div>
             <div>
               <h2 style="margin:0; color:#1F3864; font-size:13pt;">${esc(titulo)}</h2>
               <div style="margin-top:2px; font-size:9.5pt;">${subtituloHtml}</div>
@@ -2015,8 +1970,44 @@
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    function parseMoedaBR_(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      const limpo = String(val ?? '').replace(/R\$/gi, '').replace(/\s+/g, '').trim();
+      if (!limpo) return 0;
+      const norm = (limpo.includes(',') && limpo.includes('.'))
+        ? limpo.replace(/\./g, '').replace(',', '.')
+        : limpo.replace(',', '.');
+      const num = Number(norm);
+      return Number.isFinite(num) ? num : 0;
+    }
+
     function moeda(val) {
-      return 'R$ ' + Number(val || 0).toFixed(2).replace('.', ',');
+      const n = parseMoedaBR_(val);
+      return 'R$ ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function aplicarMascaraMoedaInput(el) {
+      if (!el) return;
+      const dig = String(el.value || '').replace(/\D/g, '');
+      if (!dig) { el.value = ''; return; }
+      el.value = moeda(Number(dig) / 100);
+    }
+
+    function formatarDuracaoHmm_(horasDec) {
+      const totalMin = Math.max(0, Math.round(Number(horasDec || 0) * 60));
+      if (!totalMin) return '';
+      return `${Math.floor(totalMin / 60)}:${String(totalMin % 60).padStart(2, '0')}`;
+    }
+
+    function parseDuracaoHmmParaHoras_(val) {
+      const s = String(val || '').trim();
+      if (!s) return 0;
+      if (s.includes(':')) {
+        const [hRaw, mRaw] = s.split(':');
+        return (Number(hRaw) || 0) + ((Number(mRaw) || 0) / 60);
+      }
+      const n = Number(s.replace(',', '.'));
+      return Number.isFinite(n) ? n : 0;
     }
 
     function aplicarMascaraCPF(el) {
@@ -2032,10 +2023,7 @@
     }
 
     function toISODataLocal(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const dia = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${dia}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
     function mostrarLoader(ativo, texto = '') {
@@ -2062,48 +2050,29 @@
 
     async function api(action, data = {}, silencioso = false, ignorarCache = false, textoLoader = '') {
       const chaveCache = ignorarCache ? '' : obterChaveCacheLeitura(action, data);
-
       if (chaveCache) {
         const cached = cacheFrontGet(chaveCache);
         if (cached) return cached;
         if (IN_FLIGHT[chaveCache]) return IN_FLIGHT[chaveCache];
       }
-
       const executar = (async () => {
         if (!silencioso) mostrarLoader(true, textoLoader);
         try {
           let json;
           if (usandoGasNativo()) {
             json = await new Promise((resolve, reject) => {
-              google.script.run
-                .withSuccessHandler(resolve)
-                .withFailureHandler(err => reject(new Error(err.message || 'Erro GAS')))
-                .rotearAcao(action, STATE.token, data);
+              google.script.run.withSuccessHandler(resolve).withFailureHandler(err => reject(new Error(err.message || 'Erro GAS'))).rotearAcao(action, STATE.token, data);
             });
           } else {
-            if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1) {
-              return { ok: false, erro: 'Configure GAS_WEBAPP_URL no [BLOCO 04] do index.html.' };
-            }
-            const resp = await fetch(GAS_WEBAPP_URL, {
-              method: 'POST',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify({ action, token: STATE.token, data })
-            });
+            if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1) return { ok: false, erro: 'Configure GAS_WEBAPP_URL no [BLOCO 04] do index.html.' };
+            const resp = await fetch(GAS_WEBAPP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, token: STATE.token, data }) });
             json = await resp.json();
           }
-
-          if (json && json.sessaoExpirada) {
-            encerrarSessaoLocal(json.erro || 'Sessão expirada.');
-          }
+          if (json && json.sessaoExpirada) encerrarSessaoLocal(json.erro || 'Sessão expirada.');
           if (json && json.ok) {
             if (chaveCache && STATE.token) cacheFrontSet(chaveCache, json);
-            if (Object.prototype.hasOwnProperty.call(INVALIDACAO_POR_ACAO, action)) {
-              const alvos = INVALIDACAO_POR_ACAO[action];
-              if (alvos.length) invalidarCacheFront(alvos);
-            }
-            if (json.sync && Object.prototype.hasOwnProperty.call(ABAS_POR_ACAO_SYNC, action)) {
-              registrarSyncEstado_(json.sync, 'parcial', action);
-            }
+            if (Object.prototype.hasOwnProperty.call(INVALIDACAO_POR_ACAO, action) && INVALIDACAO_POR_ACAO[action].length) invalidarCacheFront(INVALIDACAO_POR_ACAO[action]);
+            if (json.sync && Object.prototype.hasOwnProperty.call(ABAS_POR_ACAO_SYNC, action)) registrarSyncEstado_(json.sync, 'parcial', action);
           }
           return json;
         } catch (err) {
@@ -2114,7 +2083,6 @@
           if (!silencioso) mostrarLoader(false);
         }
       })();
-
       if (chaveCache) IN_FLIGHT[chaveCache] = executar;
       return executar;
     }
@@ -2149,9 +2117,7 @@
         if (!raw) return null;
         const parsed = JSON.parse(raw);
         return (parsed && parsed.Nome) ? parsed : null;
-      } catch (e) {
-        return null;
-      }
+      } catch (e) { return null; }
     }
 
     function limparCacheUsuarioLocal_() {
@@ -2173,36 +2139,25 @@
       const perfil = String(usuario.Perfil || '').trim();
       const base = mapaPerfis[perfil] || perfil.replace(/_/g, ' ');
       const inst = String(usuario.Instrumento || '').trim();
-      if (perfil === 'musico' && inst) {
-        return `${base} • ${inst}`;
-      }
-      return base;
+      return (perfil === 'musico' && inst) ? `${base} • ${inst}` : base;
     }
 
     function mostrarBoasVindas(usuario, aguardarApp = false) {
       const overlay = document.getElementById('modal-boas-vindas');
       if (!overlay || !usuario) return;
-
       clearTimeout(_welcomeTimerAuto);
       clearTimeout(_welcomeTimerRemove);
-
       _welcomeAguardandoApp = Boolean(aguardarApp);
       _welcomeFecharAoLiberar = false;
 
-      const nome = String(usuario.Nome || 'Integrante').trim();
-      const funcao = formatarFuncaoUsuarioBoasVindas(usuario);
-
       overlay.classList.remove('hidden', 'welcome-exit');
       overlay.innerHTML = `
-        <div class="welcome-logo-box">
-          <img src="${LOGO_BANDA_URL}" alt="${esc((STATE.config && STATE.config.NOME_BANDA) || 'Banda Reprise')}" />
-        </div>
+        <div class="welcome-logo-box"><img src="${LOGO_BANDA_URL}" alt="${esc((STATE.config && STATE.config.NOME_BANDA) || 'Banda Reprise')}" /></div>
         <div class="welcome-saudacao">Bem-vindo(a)</div>
-        <div class="welcome-nome" id="welcome-nome-txt">${esc(nome)}</div>
-        <div class="welcome-funcao" id="welcome-funcao-txt">${esc(funcao)}</div>
+        <div class="welcome-nome" id="welcome-nome-txt">${esc(String(usuario.Nome || 'Integrante').trim())}</div>
+        <div class="welcome-funcao" id="welcome-funcao-txt">${esc(formatarFuncaoUsuarioBoasVindas(usuario))}</div>
         <div class="welcome-dica" id="welcome-dica-txt">Toque na tela para entrar agora</div>
       `;
-
       _welcomeTimerAuto = setTimeout(() => fecharBoasVindas(false), 2800);
     }
 
@@ -2216,28 +2171,22 @@
 
     function liberarFechamentoBoasVindas() {
       _welcomeAguardandoApp = false;
-      if (_welcomeFecharAoLiberar) {
-        fecharBoasVindas(true);
-      }
+      if (_welcomeFecharAoLiberar) fecharBoasVindas(true);
     }
 
     function fecharBoasVindas(forcar = false) {
       const overlay = document.getElementById('modal-boas-vindas');
       if (!overlay || overlay.classList.contains('hidden')) return;
-
-      // Evita piscar a tela de login se validarToken ainda estiver em andamento
       if (!forcar && _welcomeAguardandoApp) {
         _welcomeFecharAoLiberar = true;
         const dicaEl = document.getElementById('welcome-dica-txt');
         if (dicaEl) dicaEl.textContent = 'Carregando seus dados...';
         return;
       }
-
       clearTimeout(_welcomeTimerAuto);
       clearTimeout(_welcomeTimerRemove);
       _welcomeAguardandoApp = false;
       _welcomeFecharAoLiberar = false;
-
       overlay.classList.add('welcome-exit');
       _welcomeTimerRemove = setTimeout(() => {
         overlay.classList.add('hidden');
@@ -2254,22 +2203,16 @@
       const btnSubmit = e.currentTarget.querySelector('button[type="submit"]');
       const senhaEl = document.getElementById('login-senha');
       if (errBox) errBox.classList.add('hidden');
-
       if (btnSubmit) btnSubmit.disabled = true;
       try {
         const res = await api('autenticar', {
           cpf: document.getElementById('login-cpf')?.value || '',
           senha: senhaEl ? senhaEl.value : ''
         }, false, true, 'Entrando...');
-
         if (!res || !res.ok || !res.token || !res.usuario) {
-          if (errBox) {
-            errBox.textContent = (res && res.erro) || 'Erro ao autenticar.';
-            errBox.classList.remove('hidden');
-          }
+          if (errBox) { errBox.textContent = (res && res.erro) || 'Erro ao autenticar.'; errBox.classList.remove('hidden'); }
           return;
         }
-
         if (typeof invalidarCacheFront === 'function') invalidarCacheFront();
         STATE.token = res.token;
         STATE.usuario = res.usuario;
@@ -2278,18 +2221,11 @@
         sessionStorage.setItem('banda_token', res.token);
         salvarCacheUsuarioLocal_(res.usuario);
         if (senhaEl) senhaEl.value = '';
-
         iniciarApp(res.bootstrap);
         mostrarBoasVindas(res.usuario, false);
-        if (typeof vincularUsuarioPush === 'function') {
-          try { vincularUsuarioPush(res.usuario); } catch (err) {}
-        }
-        if (res.trocaObrigatoria || res.usuario.SenhaProvisoria) {
-          document.getElementById('modal-troca-senha')?.classList.remove('hidden');
-        }
-      } finally {
-        if (btnSubmit) btnSubmit.disabled = false;
-      }
+        if (typeof vincularUsuarioPush === 'function') { try { vincularUsuarioPush(res.usuario); } catch (err) {} }
+        if (res.trocaObrigatoria || res.usuario.SenhaProvisoria) document.getElementById('modal-troca-senha')?.classList.remove('hidden');
+      } finally { if (btnSubmit) btnSubmit.disabled = false; }
     });
 
     document.getElementById('form-troca-senha')?.addEventListener('submit', async e => {
@@ -2301,42 +2237,26 @@
       const s2 = s2El ? s2El.value : '';
       if (s1.length < 6) return toast('A nova senha deve ter pelo menos 6 caracteres.');
       if (s1 !== s2) return toast('As senhas digitadas não coincidem.');
-
       if (btnSubmit) btnSubmit.disabled = true;
       try {
         const res = await api('trocarSenha', { novaSenha: s1 }, false, true, 'Salvando nova senha...');
         if (!res || !res.ok) return toast((res && res.erro) || 'Não foi possível atualizar a senha.');
-
-        if (res.token) {
-          STATE.token = res.token;
-          localStorage.setItem('banda_token', res.token);
-          sessionStorage.setItem('banda_token', res.token);
-        }
+        if (res.token) { STATE.token = res.token; localStorage.setItem('banda_token', res.token); sessionStorage.setItem('banda_token', res.token); }
         if (STATE.usuario) STATE.usuario.SenhaProvisoria = false;
-
         document.getElementById('modal-troca-senha')?.classList.add('hidden');
         if (s1El) s1El.value = '';
         if (s2El) s2El.value = '';
         toast(res.mensagem || 'Senha atualizada com sucesso!');
-      } finally {
-        if (btnSubmit) btnSubmit.disabled = false;
-      }
+      } finally { if (btnSubmit) btnSubmit.disabled = false; }
     });
 
     async function fazerLogout(motivo) {
       if (typeof pararSyncTempoReal === 'function') pararSyncTempoReal();
-
-      if (STATE.token) {
-        try {
-          await api('logout', {}, true, true);
-        } catch (e) {}
-      }
-
+      if (STATE.token) { try { await api('logout', {}, true, true); } catch (e) {} }
       encerrarSessaoLocal(motivo || 'Você saiu do sistema.');
     }
 
     function encerrarSessaoLocal(msg) {
-      // 1) Para o motor de tempo real, travas e timers locais antes de limpar o estado
       if (typeof pararSyncTempoReal === 'function') pararSyncTempoReal();
       _loaderAtivos = 0;
       _welcomeAguardandoApp = false;
@@ -2347,127 +2267,51 @@
       clearTimeout(_welcomeTimerAuto);
       clearTimeout(_welcomeTimerRemove);
 
-      // 2) Limpa caches, requisições em andamento e dados persistidos da sessão
       if (typeof invalidarCacheFront === 'function') invalidarCacheFront();
-      if (typeof IN_FLIGHT === 'object' && IN_FLIGHT) {
-        Object.keys(IN_FLIGHT).forEach(k => delete IN_FLIGHT[k]);
-      }
+      if (typeof IN_FLIGHT === 'object' && IN_FLIGHT) Object.keys(IN_FLIGHT).forEach(k => delete IN_FLIGHT[k]);
       localStorage.removeItem('banda_token');
       localStorage.removeItem('banda_ultima_acao');
       limparCacheUsuarioLocal_();
       sessionStorage.removeItem('banda_token');
+      if (typeof desvincularUsuarioPush === 'function') { try { desvincularUsuarioPush(); } catch (e) {} }
 
-      if (typeof desvincularUsuarioPush === 'function') {
-        try { desvincularUsuarioPush(); } catch (e) {}
-      }
-
-      // 3) Zera todo o estado global (incluindo sync, briefing/orçamento, cronograma e submenus)
       Object.assign(STATE, {
-        token: '',
-        usuario: null,
-        config: {},
-        eventos: [],
-        usuarios: [],
-        pagamentos: [],
-        vistos: [],
-        eventosSugeridos: [],
-        pagEventosMusico: [],
-        pagIdAnexoPendente: '',
-        telaAtual: 'dashboard',
-        submenusAbertos: {},
-        subSecaoAtiva: '',
-        syncVersion: 0,
-        syncAbas: {},
-        syncEmAndamento: false,
-        syncUltimaVerificacao: 0,
-        reuniaoRascunho: null,
-        reuniaoBriefingDraft: null,
-        reuniaoRotaAtual: null,
-        reunioesLista: [],
-        calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-        calSemanaRef: new Date(),
-        editandoEventoId: '',
-        eqEventoId: '',
-        equipesCarregadasEventoId: '',
-        eqHorariosMap: { '1': {}, '2': {}, '3': {} },
-        equipesEstado: { '1': [], '2': [], '3': [] },
-        mesaSomAtual: 'PreSonus StudioLive 32R',
-        somMesaCarregadaNome: '',
-        somCacheKeyUsada: '',
-        mesasSomLista: [],
-        mesasSomInfo: [],
-        cenaSomAtual: null,
-        somMesaAnexoPendente: '',
-        canaisSom: [],
-        retornosSom: [],
-        luzItens: [],
-        luzSelecionadoId: null,
-        luzEventoId: 'GERAL',
-        luzMapaCarregadoEventoId: '',
-        luzDirty: false,
-        cenasLuzLista: [],
-        cenaLuzSelecionadaId: '',
-        luzCenaAnexoPendente: '',
-        luzFiltroEventoCenas: '',
-        notificacoes: [],
-        gcalUsuarioIdLoaded: '',
-        gcalAccessToken: '',
-        gcalTokenExp: 0,
-        gcalAgendas: [],
-        gcalBandaRepriseId: '',
-        gcalAgendasLeituraIds: null,
-        gcalAgendasExtrasIds: [],
-        gcalEventosExternos: []
+        token: '', usuario: null, config: {}, eventos: [], usuarios: [], pagamentos: [], vistos: [],
+        eventosSugeridos: [], pagEventosMusico: [], pagIdAnexoPendente: '', telaAtual: 'dashboard',
+        submenusAbertos: {}, subSecaoAtiva: '', syncVersion: 0, syncAbas: {}, syncEmAndamento: false,
+        syncUltimaVerificacao: 0, reuniaoRascunho: null, reuniaoBriefingDraft: null, reuniaoRotaAtual: null,
+        reunioesLista: [], calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
+        calSemanaRef: new Date(), editandoEventoId: '', eqEventoId: '', equipesCarregadasEventoId: '',
+        eqHorariosMap: { '1': {}, '2': {}, '3': {} }, equipesEstado: { '1': [], '2': [], '3': [] },
+        mesaSomAtual: 'PreSonus StudioLive 32R', somMesaCarregadaNome: '', somCacheKeyUsada: '',
+        mesasSomLista: [], mesasSomInfo: [], cenaSomAtual: null, somMesaAnexoPendente: '',
+        canaisSom: [], retornosSom: [], luzItens: [], luzSelecionadoId: null, luzEventoId: 'GERAL',
+        luzMapaCarregadoEventoId: '', luzDirty: false, cenasLuzLista: [], cenaLuzSelecionadaId: '',
+        luzCenaAnexoPendente: '', luzFiltroEventoCenas: '', notificacoes: [], gcalUsuarioIdLoaded: '',
+        gcalAccessToken: '', gcalTokenExp: 0, gcalAgendas: [], gcalBandaRepriseId: '',
+        gcalAgendasLeituraIds: null, gcalAgendasExtrasIds: [], gcalEventosExternos: []
       });
 
       if (typeof setSyncIndicator === 'function') setSyncIndicator('live', 'Ao vivo');
       document.body.classList.remove('print-paisagem');
-
-      // 4) Limpa overlays, loader, sidebar, modais e conteúdo da sessão anterior
       const welcome = document.getElementById('modal-boas-vindas');
-      if (welcome) {
-        welcome.classList.add('hidden');
-        welcome.classList.remove('welcome-exit');
-        welcome.innerHTML = '';
-      }
-
+      if (welcome) { welcome.classList.add('hidden'); welcome.classList.remove('welcome-exit'); welcome.innerHTML = ''; }
       const loader = document.getElementById('loader');
       if (loader) loader.classList.add('hidden');
       const loaderTxt = document.getElementById('loader-text');
       if (loaderTxt) loaderTxt.textContent = 'Carregando...';
-
-      [
-        'app-shell',
-        'modal-troca-senha',
-        'modal-detalhe-evento',
-        'modal-novo-evento-cal',
-        'sidebar-overlay',
-        'notif-dropdown',
-        'btn-master-gcal'
-      ].forEach(id => {
-        document.getElementById(id)?.classList.add('hidden');
-      });
-
+      ['app-shell', 'modal-troca-senha', 'modal-detalhe-evento', 'modal-novo-evento-cal', 'sidebar-overlay', 'notif-dropdown', 'btn-master-gcal']
+        .forEach(id => document.getElementById(id)?.classList.add('hidden'));
       document.getElementById('sidebar')?.classList.remove('open');
-
       const mainEl = document.getElementById('main-content');
-      if (mainEl) {
-        mainEl.innerHTML = '';
-        delete mainEl.dataset.subMode;
-      }
+      if (mainEl) { mainEl.innerHTML = ''; delete mainEl.dataset.subMode; }
       const navEl = document.getElementById('nav-menu');
       if (navEl) navEl.innerHTML = '';
-
-      // 5) Volta para a tela de login limpa
       const senhaEl = document.getElementById('login-senha');
       if (senhaEl) senhaEl.value = '';
       const errBox = document.getElementById('login-erro');
-      if (errBox) {
-        errBox.textContent = '';
-        errBox.classList.add('hidden');
-      }
+      if (errBox) { errBox.textContent = ''; errBox.classList.add('hidden'); }
       document.getElementById('view-login')?.classList.remove('hidden');
-
       if (msg) toast(msg);
     }
 
@@ -2476,39 +2320,23 @@
         document.getElementById('aviso-url-gas')?.classList.remove('hidden');
       }
       if (!STATE.token) return;
-
-      // Exibe a abertura imediatamente ao abrir o app (mesmo já logado) enquanto valida a sessão
       const cachedUser = lerCacheUsuarioLocal_();
-      if (cachedUser) {
-        mostrarBoasVindas(cachedUser, true);
-      }
-
+      if (cachedUser) mostrarBoasVindas(cachedUser, true);
       const res = await api('validarToken', {}, Boolean(cachedUser), true, 'Validando sessão...');
       if (res && res.ok && res.usuario) {
         STATE.usuario = res.usuario;
         STATE.config = res.config || {};
         salvarCacheUsuarioLocal_(res.usuario);
         iniciarApp(res.bootstrap);
-
-        if (cachedUser) {
-          atualizarBoasVindasUsuario(res.usuario);
-          liberarFechamentoBoasVindas();
-        } else {
-          mostrarBoasVindas(res.usuario, false);
-        }
-
-        if (typeof vincularUsuarioPush === 'function') {
-          try { vincularUsuarioPush(res.usuario); } catch (err) {}
-        }
-        if (STATE.usuario.SenhaProvisoria || res.trocaObrigatoria) {
-          document.getElementById('modal-troca-senha')?.classList.remove('hidden');
-        }
+        if (cachedUser) { atualizarBoasVindasUsuario(res.usuario); liberarFechamentoBoasVindas(); }
+        else { mostrarBoasVindas(res.usuario, false); }
+        if (typeof vincularUsuarioPush === 'function') { try { vincularUsuarioPush(res.usuario); } catch (err) {} }
+        if (STATE.usuario.SenhaProvisoria || res.trocaObrigatoria) document.getElementById('modal-troca-senha')?.classList.remove('hidden');
       } else if (!(res && res.sessaoExpirada)) {
         encerrarSessaoLocal();
       }
     });
 
-    // Reexibe a abertura e verifica sync ao restaurar o app a partir do cache (bfcache)
     window.addEventListener('pageshow', (event) => {
       if (event.persisted && STATE.token && STATE.usuario) {
         mostrarBoasVindas(STATE.usuario, false);
@@ -6897,12 +6725,10 @@
       box.dataset.subMode = 'single';
       const barraSubmenus = renderBarraSubmenusHtml_(itemMenu, subsDesp, subAtivo);
 
-      // 1) CALCULAR DESPESAS DE VIAGEM (carrega apenas a lista de shows)
       if (subAtivo === 'sec-desp-calc') {
         const eventos = await carregarEventosCache();
         const showsBanda = (Array.isArray(eventos) ? eventos : []).filter(e => !e.Eh_Evento_Usuario);
-
-        const precoGasPadrao = String(STATE.config.PRECO_GASOLINA || '6.10').replace(',', '.');
+        const precoGasPadrao = moeda(STATE.config.PRECO_GASOLINA || 6.10);
         const consumoPadrao = String(STATE.config.CONSUMO_KM_L || '9.5').replace(',', '.');
 
         const montarCardCarro = (num, obrigatorio) => `
@@ -6918,30 +6744,20 @@
             </div>
 
             <div id="desp-body-${num}" class="${obrigatorio ? '' : 'hidden'}">
-              <div class="form-group">
-                <label>Identificação / Veículo</label>
-                <input id="desp-nome-${num}" value="Carro ${num}" placeholder="Ex.: Van, EcoSport, Carro 2..." />
-              </div>
+              <div class="form-group"><label>Identificação / Veículo</label><input id="desp-nome-${num}" value="Carro ${num}" /></div>
               <div class="form-group">
                 <label>CEP ou Endereço de Origem ${obrigatorio ? '*' : '(vazio = igual Carro 1)'}</label>
                 <input id="desp-origem-${num}" placeholder="${obrigatorio ? 'Ex.: 14700-000 ou Bebedouro, SP' : 'Deixe vazio para usar origem do Carro 1'}" ${obrigatorio ? 'required' : ''} />
               </div>
               <div class="grid-2" style="gap:10px;">
-                <div class="form-group">
-                  <label>Combustível (R$/L) ${obrigatorio ? '*' : ''}</label>
-                  <input type="number" step="0.01" id="desp-preco-${num}" value="${esc(precoGasPadrao)}" ${obrigatorio ? 'required' : ''} />
-                </div>
-                <div class="form-group">
-                  <label>Consumo (km/L) ${obrigatorio ? '*' : ''}</label>
-                  <input type="number" step="0.1" id="desp-consumo-${num}" value="${esc(consumoPadrao)}" ${obrigatorio ? 'required' : ''} />
-                </div>
+                <div class="form-group"><label>Combustível ${obrigatorio ? '*' : ''}</label><input type="text" inputmode="numeric" id="desp-preco-${num}" value="${esc(precoGasPadrao)}" oninput="aplicarMascaraMoedaInput(this)" ${obrigatorio ? 'required' : ''} /></div>
+                <div class="form-group"><label>Consumo (km/L) ${obrigatorio ? '*' : ''}</label><input type="number" step="0.1" id="desp-consumo-${num}" value="${esc(consumoPadrao)}" ${obrigatorio ? 'required' : ''} /></div>
               </div>
               <div class="form-group" style="margin-bottom:0;">
                 <label>Pedágio Ida/Volta (vazio = automático)</label>
-                <input type="number" step="0.01" id="desp-pedagio-${num}" placeholder="Consulta automática" />
+                <input type="text" inputmode="numeric" id="desp-pedagio-${num}" placeholder="R$ 0.000,00" oninput="aplicarMascaraMoedaInput(this)" />
               </div>
             </div>
-
             ${obrigatorio ? '' : `<p id="desp-inativo-msg-${num}" style="font-size:0.84rem; color:#64748B; margin:4px 0 0;">Opcional — marque acima caso este carro viaje neste evento.</p>`}
           </div>
         `;
@@ -6958,17 +6774,11 @@
                     ${showsBanda.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
                   </select>
                 </div>
-                <div class="form-group"><label for="desp-destino">CEP ou Endereço de Destino *</label><input id="desp-destino" placeholder="Preenchido do evento ou digite" required /></div>
-                <div class="form-group"><label for="desp-hotel">Hotel (R$ — manual)</label><input type="number" step="0.01" id="desp-hotel" value="0" /></div>
-                <div class="form-group"><label for="desp-obs">Observações Gerais</label><input id="desp-obs" placeholder="Ex.: estacionamento, alimentação..." /></div>
+                <div class="form-group"><label for="desp-destino">CEP ou Endereço de Destino *</label><input id="desp-destino" required /></div>
+                <div class="form-group"><label for="desp-hotel">Hotel (manual)</label><input type="text" inputmode="numeric" id="desp-hotel" value="R$ 0,00" oninput="aplicarMascaraMoedaInput(this)" /></div>
+                <div class="form-group"><label for="desp-obs">Observações Gerais</label><input id="desp-obs" /></div>
               </div>
-
-              <div class="grid-3" style="margin-bottom:16px;">
-                ${montarCardCarro(1, true)}
-                ${montarCardCarro(2, false)}
-                ${montarCardCarro(3, false)}
-              </div>
-
+              <div class="grid-3" style="margin-bottom:16px;">${montarCardCarro(1, true)}${montarCardCarro(2, false)}${montarCardCarro(3, false)}</div>
               <div class="actions-row">
                 <button type="button" class="btn btn-accent" onclick="consultarRotaPedagioUI()">🔍 Consultar Rotas e Pedágios</button>
                 <button type="submit" class="btn btn-success">💾 Calcular e Salvar Despesas</button>
@@ -6987,37 +6797,18 @@
             const prevBox = document.getElementById('desp-preview-box');
             if (prevBox) {
               prevBox.classList.remove('hidden');
-              prevBox.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                  <div>
-                    <strong>✅ Despesas salvas na planilha (${d.Quantidade_Carros || 1} carro(s)):</strong>
-                    Combustível: <strong>${moeda(d.Gasolina)}</strong> |
-                    Pedágios: <strong>${moeda(d.Pedagio)}</strong> |
-                    Hotel: <strong>${moeda(d.Hotel)}</strong> |
-                    <strong>TOTAL: ${moeda(d.Total)}</strong>
-                  </div>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="navegar('despesas', 'sec-desp-tabela')">Ver Total Consolidado →</button>
-                </div>
-              `;
+              prevBox.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;"><div><strong>✅ Despesas salvas:</strong> Combustível: <strong>${moeda(d.Gasolina)}</strong> | Pedágios: <strong>${moeda(d.Pedagio)}</strong> | Hotel: <strong>${moeda(d.Hotel)}</strong> | <strong>TOTAL: ${moeda(d.Total)}</strong></div><button type="button" class="btn btn-primary btn-sm" onclick="navegar('despesas', 'sec-desp-tabela')">Ver Total Consolidado →</button></div>`;
             }
-          } else {
-            toast((res && res.erro) || 'Não foi possível salvar as despesas.');
-          }
+          } else { toast((res && res.erro) || 'Não foi possível salvar as despesas.'); }
         });
         return;
       }
 
-      // 2) TOTAL CONSOLIDADO POR EVENTO (carrega apenas despesas consolidadas)
       if (subAtivo === 'sec-desp-tabela') {
-        const [eventos, dRes] = await Promise.all([
-          carregarEventosCache(),
-          api('listarDespesas', {})
-        ]);
+        const [eventos, dRes] = await Promise.all([carregarEventosCache(), api('listarDespesas', {})]);
         const despesas = (dRes && dRes.ok && Array.isArray(dRes.despesas)) ? dRes.despesas : [];
         const mapaEv = {};
-        (Array.isArray(eventos) ? eventos : []).forEach(e => {
-          if (e && e.ID_Evento) mapaEv[String(e.ID_Evento)] = e;
-        });
+        (Array.isArray(eventos) ? eventos : []).forEach(e => { if (e && e.ID_Evento) mapaEv[String(e.ID_Evento)] = e; });
 
         box.innerHTML = `
           ${barraSubmenus}
@@ -7025,23 +6816,12 @@
             <h3>Total Consolidado por Evento (${despesas.length})</h3>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Evento</th><th>Combustível</th><th>Pedágio</th><th>Hotel</th><th>Total</th><th>Detalhes dos Carros e Rotas</th></tr></thead>
+                <thead><tr><th>Evento</th><th>Combustível</th><th>Pedágio</th><th>Hotel</th><th>Total</th><th>Detalhes</th></tr></thead>
                 <tbody>
                   ${despesas.map(d => {
                     const ev = mapaEv[String(d.ID_Evento)];
-                    const rotuloEv = ev
-                      ? `<strong>${formatarDataBR(ev.Data)} — ${esc(ev.Local)}</strong><br/><small style="color:var(--cor-texto-suave);">${esc(ev.Cidade)} (${esc(d.ID_Evento)})</small>`
-                      : esc(d.ID_Evento);
-                    return `
-                      <tr>
-                        <td>${rotuloEv}</td>
-                        <td>${moeda(d.Gasolina)}</td>
-                        <td>${moeda(d['Pedágio'])}</td>
-                        <td>${moeda(d.Hotel)}</td>
-                        <td><strong>${moeda(d.Total)}</strong></td>
-                        <td><small>${esc(d['Observações'])}</small></td>
-                      </tr>
-                    `;
+                    const rotuloEv = ev ? `<strong>${formatarDataBR(ev.Data)} — ${esc(ev.Local)}</strong><br/><small style="color:var(--cor-texto-suave);">${esc(ev.Cidade)}</small>` : esc(d.ID_Evento);
+                    return `<tr><td>${rotuloEv}</td><td>${moeda(d.Gasolina)}</td><td>${moeda(d['Pedágio'])}</td><td>${moeda(d.Hotel)}</td><td><strong>${moeda(d.Total)}</strong></td><td><small>${esc(d['Observações'])}</small></td></tr>`;
                   }).join('') || '<tr><td colspan="6">Nenhuma despesa lançada ainda.</td></tr>'}
                 </tbody>
               </table>
@@ -7052,13 +6832,10 @@
     }
 
     function alternarCarroDespesa(num, ativo) {
-      const body = document.getElementById(`desp-body-${num}`);
-      const msg = document.getElementById(`desp-inativo-msg-${num}`);
+      document.getElementById(`desp-body-${num}`)?.classList.toggle('hidden', !ativo);
+      document.getElementById(`desp-inativo-msg-${num}`)?.classList.toggle('hidden', ativo);
       const card = document.getElementById(`card-carro-${num}`);
-      if (body) body.classList.toggle('hidden', !ativo);
-      if (msg) msg.classList.toggle('hidden', ativo);
       if (card) card.style.borderLeftColor = ativo ? 'var(--cor-secundaria)' : '#94A3B8';
-
       const preco = document.getElementById(`desp-preco-${num}`);
       const consumo = document.getElementById(`desp-consumo-${num}`);
       if (preco) preco.required = ativo;
@@ -7068,25 +6845,22 @@
     function coletarDadosDespesaDOM(forcarConsultaPedagio) {
       const origemCarro1 = document.getElementById('desp-origem-1')?.value.trim() || '';
       const veiculos = [];
-
       [1, 2, 3].forEach(num => {
         const ativo = num === 1 ? true : Boolean(document.getElementById(`desp-ativo-${num}`)?.checked);
         if (!ativo) return;
-
         veiculos.push({
           numero: num,
           nome: document.getElementById(`desp-nome-${num}`)?.value.trim() || `Carro ${num}`,
           origemCEP: document.getElementById(`desp-origem-${num}`)?.value.trim() || origemCarro1,
-          precoCombustivel: document.getElementById(`desp-preco-${num}`)?.value || '',
+          precoCombustivel: parseMoedaBR_(document.getElementById(`desp-preco-${num}`)?.value || 0),
           consumoKmL: document.getElementById(`desp-consumo-${num}`)?.value || '',
-          pedagioManual: forcarConsultaPedagio ? '' : (document.getElementById(`desp-pedagio-${num}`)?.value || '')
+          pedagioManual: forcarConsultaPedagio ? '' : parseMoedaBR_(document.getElementById(`desp-pedagio-${num}`)?.value || 0)
         });
       });
-
       return {
         idEvento: document.getElementById('desp-ev')?.value || '',
         destinoCEP: document.getElementById('desp-destino')?.value.trim() || '',
-        hotel: document.getElementById('desp-hotel')?.value || 0,
+        hotel: parseMoedaBR_(document.getElementById('desp-hotel')?.value || 0),
         observacoes: document.getElementById('desp-obs')?.value.trim() || '',
         veiculos
       };
@@ -7094,40 +6868,19 @@
 
     async function consultarRotaPedagioUI() {
       const dados = coletarDadosDespesaDOM(true);
-      if (!dados.destinoCEP || !dados.veiculos[0]?.origemCEP) {
-        return toast('Informe o destino e a origem do Carro 1 para consultar.');
-      }
-
+      if (!dados.destinoCEP || !dados.veiculos[0]?.origemCEP) return toast('Informe o destino e a origem do Carro 1 para consultar.');
       const res = await api('consultarDespesasPreview', dados);
       if (!res || !res.ok) return toast((res && res.erro) || 'Não foi possível consultar a rota.');
-
       const d = res.despesa;
       (d.Carros || []).forEach(c => {
         const inpPed = document.getElementById(`desp-pedagio-${c.numero}`);
-        if (inpPed) inpPed.value = Number(c.pedagio || 0).toFixed(2);
+        if (inpPed) inpPed.value = moeda(c.pedagio || 0);
       });
-
-      const linhasCarros = (d.Carros || []).map(c => `
-        <div style="margin-top:6px; padding-top:6px; border-top:1px solid #BFDBFE;">
-          <strong>🚗 ${esc(c.nome)}:</strong> ${c.distanciaIdaVolta} km ida/volta (${c.litros} L × ${moeda(c.precoCombustivel)} = <strong>${moeda(c.gasolina)}</strong>)
-          | Pedágio: <strong>${moeda(c.pedagio)}</strong> <small>(${esc(c.detalhePedagio)})</small>
-          | Subtotal: <strong>${moeda(c.subtotal)}</strong>
-        </div>
-      `).join('');
-
+      const linhasCarros = (d.Carros || []).map(c => `<div style="margin-top:6px; padding-top:6px; border-top:1px solid #BFDBFE;"><strong>🚗 ${esc(c.nome)}:</strong> ${c.distanciaIdaVolta} km ida/volta (${c.litros} L × ${moeda(c.precoCombustivel)} = <strong>${moeda(c.gasolina)}</strong>) | Pedágio: <strong>${moeda(c.pedagio)}</strong> | Subtotal: <strong>${moeda(c.subtotal)}</strong></div>`).join('');
       const box = document.getElementById('desp-preview-box');
       if (box) {
         box.classList.remove('hidden');
-        box.innerHTML = `
-          <strong>Consulta Automática (${d.Quantidade_Carros} carro(s) selecionado(s)):</strong>
-          ${linhasCarros}
-          <div style="margin-top:10px; padding-top:8px; border-top:2px solid #93C5FD;">
-            Combustível Total: <strong>${moeda(d.Gasolina)}</strong> |
-            Pedágios Total: <strong>${moeda(d.Pedagio)}</strong> |
-            Hotel: <strong>${moeda(d.Hotel)}</strong> |
-            <strong>TOTAL GERAL: ${moeda(d.Total)}</strong>
-          </div>
-        `;
+        box.innerHTML = `<strong>Consulta Automática (${d.Quantidade_Carros} carro(s)):</strong>${linhasCarros}<div style="margin-top:10px; padding-top:8px; border-top:2px solid #93C5FD;">Combustível: <strong>${moeda(d.Gasolina)}</strong> | Pedágios: <strong>${moeda(d.Pedagio)}</strong> | Hotel: <strong>${moeda(d.Hotel)}</strong> | <strong>TOTAL: ${moeda(d.Total)}</strong></div>`;
       }
     }
 
@@ -7167,13 +6920,6 @@
       if (!Array.isArray(STATE.reunioesLista)) {
         STATE.reunioesLista = [];
       }
-    }
-
-    function parseValorNumReuniao_(val) {
-      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
-      const s = String(val ?? '').trim().replace(/\s+/g, '').replace(',', '.');
-      const n = Number(s);
-      return Number.isFinite(n) ? n : 0;
     }
 
     function coletarDadosBriefingDOM_() {
@@ -7282,12 +7028,12 @@
         setVal('reu-hora-banda', d.hBanda);
         setVal('reu-horas-banda', d.horasBanda);
 
-        setVal('reu-valor-contrato', d.valorContrato);
+        setVal('reu-valor-contrato', d.valorContrato ? moeda(d.valorContrato) : '');
         setVal('reu-forma-pag', d.formaPag);
         setVal('reu-pag1-data', d.pag1Data);
-        setVal('reu-pag1-valor', d.pag1Valor);
+        setVal('reu-pag1-valor', d.pag1Valor ? moeda(d.pag1Valor) : '');
         setVal('reu-pag2-data', d.pag2Data);
-        setVal('reu-pag2-valor', d.pag2Valor);
+        setVal('reu-pag2-valor', d.pag2Valor ? moeda(d.pag2Valor) : '');
 
         setVal('reu-formacao', d.formacao || 'Completa');
         renderizarParticipantesFormacaoReuniao_(d.participantesIds || []);
@@ -7305,9 +7051,9 @@
         setVal('reu-luz-tipo', d.luzTipo || 'Locado pelo contratante');
         setVal('reu-alim-tipo', d.alimTipo || 'Fornecida pelo contratante');
         atualizarEstruturasReuniaoUI(true);
-        setVal('reu-som-valor', d.somValor);
-        setVal('reu-luz-valor', d.luzValor);
-        setVal('reu-alim-valor', d.alimValor);
+        setVal('reu-som-valor', d.somValor ? moeda(d.somValor) : '');
+        setVal('reu-luz-valor', d.luzValor ? moeda(d.luzValor) : '');
+        setVal('reu-alim-valor', d.alimValor ? moeda(d.alimValor) : '');
       } else {
         renderizarParticipantesFormacaoReuniao_([]);
         atualizarEstruturasReuniaoUI(true);
@@ -7404,13 +7150,16 @@
         if (!local) return toast('Informe o Nome do Contratante ou Tipo de Evento.');
         if (!participantes.length) return toast('Selecione ao menos 1 participante em "4. Formação da Banda".');
 
-        const valorContratoNum = parseValorNumReuniao_(d.valorContrato);
-        const alimResumo = `${d.alimTipo || 'Não informada'}${(d.alimTipo === 'Fornecida pela banda' && d.alimValor) ? ' (' + moeda(d.alimValor) + ')' : ''}`;
+        const valorContratoNum = parseMoedaBR_(d.valorContrato);
+        const alimValorNum = parseMoedaBR_(d.alimValor);
+        const alimResumo = `${d.alimTipo || 'Não informada'}${(d.alimTipo === 'Fornecida pela banda' && alimValorNum > 0) ? ' (' + moeda(alimValorNum) + ')' : ''}`;
+        const duracaoHmm = formatarDuracaoHmm_(parseDuracaoHmmParaHoras_(d.horasBanda));
         const obsPartes = [
           `Alimentação: ${alimResumo}`,
           d.formacao ? `Formação: ${d.formacao}` : '',
+          duracaoHmm ? `Duração: ${duracaoHmm}` : '',
           d.formaPag ? `Pagamento: ${d.formaPag}` : '',
-          valorContratoNum ? `Contrato: ${moeda(valorContratoNum)}` : ''
+          valorContratoNum > 0 ? `Contrato: ${moeda(valorContratoNum)}` : ''
         ].filter(Boolean);
 
         const endereco = [d.rua, d.numero, d.bairro].filter(Boolean).join(', ');
@@ -7471,7 +7220,6 @@
         box.dataset.subMode = 'single';
         const barraSubmenus = renderBarraSubmenusHtml_(itemMenu, subsReu, subAtivo);
 
-        // 1) BRIEFING / PRÉ-CONTRATO (carrega participantes ativos para seleção em Formação da Banda)
         if (subAtivo === 'sec-reu-briefing') {
           if (!Array.isArray(STATE.usuarios) || !STATE.usuarios.length) {
             const uRes = await api('listarUsuariosAtivos', {}, true);
@@ -7486,7 +7234,6 @@
                 <button type="button" class="btn btn-outline btn-sm" onclick="limparBriefingReuniaoUI()">Limpar Campos</button>
               </div>
 
-              <!-- 1. DADOS DO CONTRATANTE E ENDEREÇO -->
               <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
                 <h4 style="color:var(--cor-primaria); margin-bottom:10px;">1. Dados do Contratante e Localização</h4>
 
@@ -7495,7 +7242,6 @@
                     <label for="reu-cli-nome">Nome do Contratante</label>
                     <input type="text" id="reu-cli-nome" placeholder="Nome completo ou Razão Social" />
                   </div>
-
                   <div class="form-group">
                     <label for="reu-cli-doc-tipo">Tipo de Documento</label>
                     <select id="reu-cli-doc-tipo" onchange="alterarTipoDocReuniao()">
@@ -7503,7 +7249,6 @@
                       <option value="CNPJ">CNPJ</option>
                     </select>
                   </div>
-
                   <div class="form-group">
                     <label for="reu-cli-doc-num" id="reu-cli-doc-label">Número do CPF</label>
                     <input type="text" id="reu-cli-doc-num" maxlength="14" inputmode="numeric" placeholder="000.000.000-00" oninput="aplicarMascaraDocReuniao(this)" />
@@ -7515,24 +7260,12 @@
                     <label for="reu-cli-cep">CEP</label>
                     <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px; align-items:stretch; width:100%; max-width:100%; min-width:0;">
                       <input type="text" id="reu-cli-cep" maxlength="9" inputmode="numeric" placeholder="00000-000" oninput="aplicarMascaraCepReuniao(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();pesquisarCepReuniaoUI();}" />
-                      <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="pesquisarCepReuniaoUI()" title="Buscar endereço pelo CEP e calcular rota">🔍 Buscar</button>
+                      <button type="button" class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="pesquisarCepReuniaoUI()">🔍 Buscar</button>
                     </div>
                   </div>
-
-                  <div class="form-group">
-                    <label for="reu-cli-rua">Rua / Logradouro</label>
-                    <input type="text" id="reu-cli-rua" placeholder="Preenchido pelo CEP" />
-                  </div>
-
-                  <div class="form-group">
-                    <label for="reu-cli-numero">Número do Imóvel</label>
-                    <input type="text" id="reu-cli-numero" placeholder="Ex.: 123 ou S/N" />
-                  </div>
-
-                  <div class="form-group">
-                    <label for="reu-cli-bairro">Bairro</label>
-                    <input type="text" id="reu-cli-bairro" placeholder="Preenchido pelo CEP" />
-                  </div>
+                  <div class="form-group"><label for="reu-cli-rua">Rua / Logradouro</label><input type="text" id="reu-cli-rua" placeholder="Preenchido pelo CEP" /></div>
+                  <div class="form-group"><label for="reu-cli-numero">Número do Imóvel</label><input type="text" id="reu-cli-numero" placeholder="Ex.: 123 ou S/N" /></div>
+                  <div class="form-group"><label for="reu-cli-bairro">Bairro</label><input type="text" id="reu-cli-bairro" placeholder="Preenchido pelo CEP" /></div>
                 </div>
 
                 <div class="grid-3">
@@ -7540,34 +7273,21 @@
                     <label for="reu-cli-cidade">Cidade</label>
                     <div style="display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:6px; align-items:stretch; width:100%; max-width:100%; min-width:0;">
                       <input type="text" id="reu-cli-cidade" placeholder="Digite ou busque pelo CEP" onkeydown="if(event.key==='Enter'){event.preventDefault();calcularRotaReuniaoUI();}" />
-                      <button type="button" class="btn btn-accent btn-sm" style="white-space:nowrap;" onclick="calcularRotaReuniaoUI()" title="Calcular distância, pedágios e tempo de viagem partindo de 14701-420">🗺️ Rota</button>
+                      <button type="button" class="btn btn-accent btn-sm" style="white-space:nowrap;" onclick="calcularRotaReuniaoUI()">🗺️ Rota</button>
                     </div>
                   </div>
-
-                  <div class="form-group">
-                    <label for="reu-cli-estado">Estado (UF)</label>
-                    <input type="text" id="reu-cli-estado" placeholder="Ex.: SP" />
-                  </div>
-
-                  <div class="form-group">
-                    <label for="reu-cli-pais">País</label>
-                    <input type="text" id="reu-cli-pais" value="Brasil" />
-                  </div>
+                  <div class="form-group"><label for="reu-cli-estado">Estado (UF)</label><input type="text" id="reu-cli-estado" placeholder="Ex.: SP" /></div>
+                  <div class="form-group"><label for="reu-cli-pais">País</label><input type="text" id="reu-cli-pais" value="Brasil" /></div>
                 </div>
 
                 <div id="reu-rota-resultado" class="alert alert-info hidden" style="margin-top:8px;"></div>
               </div>
 
-              <!-- 2. TIPO DE EVENTO E HORÁRIOS -->
               <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
                 <h4 style="color:var(--cor-primaria); margin-bottom:10px;">2. Tipo de Evento e Horários Previstos</h4>
 
                 <div class="grid-4">
-                  <div class="form-group">
-                    <label for="reu-data-evento">Data do Evento *</label>
-                    <input type="date" id="reu-data-evento" />
-                  </div>
-
+                  <div class="form-group"><label for="reu-data-evento">Data do Evento *</label><input type="date" id="reu-data-evento" /></div>
                   <div class="form-group">
                     <label for="reu-tipo-evento">Tipo de Evento</label>
                     <select id="reu-tipo-evento">
@@ -7579,43 +7299,32 @@
                       <option value="Eventos culturais (prefeitura)">Eventos culturais (prefeitura)</option>
                     </select>
                   </div>
-
+                  <div class="form-group"><label for="reu-hora-inicio">Previsão de Início do Evento</label><input type="time" id="reu-hora-inicio" /></div>
                   <div class="form-group">
-                    <label for="reu-hora-inicio">Previsão de Início do Evento</label>
-                    <input type="time" id="reu-hora-inicio" />
-                  </div>
-
-                  <div class="form-group">
-                    <label for="reu-hora-acustico">Início do Acústico (1h, se houver)</label>
+                    <label for="reu-hora-acustico">Início do Acústico (1:00, se houver)</label>
                     <input type="time" id="reu-hora-acustico" onchange="atualizarInfoAcusticoReuniao()" />
-                    <small id="reu-acustico-info" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Opcional — duração padrão de 1h quando informado.</small>
+                    <small id="reu-acustico-info" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Opcional — duração padrão de 1:00 quando informado.</small>
                   </div>
                 </div>
 
                 <div class="grid-2">
+                  <div class="form-group"><label for="reu-hora-banda">Previsão de Início da Banda</label><input type="time" id="reu-hora-banda" onchange="atualizarInfoBandaReuniao()" /></div>
                   <div class="form-group">
-                    <label for="reu-hora-banda">Previsão de Início da Banda</label>
-                    <input type="time" id="reu-hora-banda" onchange="atualizarInfoBandaReuniao()" />
-                  </div>
-
-                  <div class="form-group">
-                    <label for="reu-horas-banda">Quantidade de Horas de Show da Banda</label>
-                    <input type="number" step="0.5" min="0.5" id="reu-horas-banda" placeholder="Ex.: 2 ou 2.5" oninput="atualizarInfoBandaReuniao()" />
-                    <small id="reu-banda-info" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Informe o início e a duração para ver a previsão de término.</small>
+                    <label for="reu-horas-banda">Duração do Show da Banda (h:mm)</label>
+                    <input type="text" id="reu-horas-banda" inputmode="numeric" placeholder="Ex.: 2:00 ou 2:30" oninput="atualizarInfoBandaReuniao()" />
+                    <small id="reu-banda-info" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Informe o início e a duração (h:mm) para ver o término.</small>
                   </div>
                 </div>
               </div>
 
-              <!-- 3. FINANCEIRO E PAGAMENTOS -->
               <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
                 <h4 style="color:var(--cor-primaria); margin-bottom:10px;">3. Valor do Contrato e Pagamento</h4>
 
                 <div class="grid-2">
                   <div class="form-group">
-                    <label for="reu-valor-contrato">Valor do Contrato (R$)</label>
-                    <input type="number" step="0.01" min="0" id="reu-valor-contrato" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
+                    <label for="reu-valor-contrato">Valor do Contrato</label>
+                    <input type="text" id="reu-valor-contrato" inputmode="numeric" placeholder="R$ 0.000,00" oninput="aplicarMascaraMoedaInput(this); atualizarResumoPagamentosReuniao();" />
                   </div>
-
                   <div class="form-group">
                     <label for="reu-forma-pag">Forma de Pagamento</label>
                     <input type="text" id="reu-forma-pag" list="reu-formas-pag-list" placeholder="Ex.: Pix, Transferência, Cartão, Boleto..." />
@@ -7634,28 +7343,15 @@
                   <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
                     <strong style="font-size:0.86rem; color:var(--cor-primaria); display:block; margin-bottom:8px;">📅 Pagamento 1 (Previsto)</strong>
                     <div class="grid-2" style="gap:10px;">
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label for="reu-pag1-data">Data Prevista 1</label>
-                        <input type="date" id="reu-pag1-data" />
-                      </div>
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label for="reu-pag1-valor">Valor 1 (R$)</label>
-                        <input type="number" step="0.01" min="0" id="reu-pag1-valor" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
-                      </div>
+                      <div class="form-group" style="margin-bottom:0;"><label for="reu-pag1-data">Data Prevista 1</label><input type="date" id="reu-pag1-data" /></div>
+                      <div class="form-group" style="margin-bottom:0;"><label for="reu-pag1-valor">Valor 1</label><input type="text" id="reu-pag1-valor" inputmode="numeric" placeholder="R$ 0.000,00" oninput="aplicarMascaraMoedaInput(this); atualizarResumoPagamentosReuniao();" /></div>
                     </div>
                   </div>
-
                   <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
                     <strong style="font-size:0.86rem; color:var(--cor-primaria); display:block; margin-bottom:8px;">📅 Pagamento 2 (Previsto)</strong>
                     <div class="grid-2" style="gap:10px;">
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label for="reu-pag2-data">Data Prevista 2</label>
-                        <input type="date" id="reu-pag2-data" />
-                      </div>
-                      <div class="form-group" style="margin-bottom:0;">
-                        <label for="reu-pag2-valor">Valor 2 (R$)</label>
-                        <input type="number" step="0.01" min="0" id="reu-pag2-valor" placeholder="0,00" oninput="atualizarResumoPagamentosReuniao()" />
-                      </div>
+                      <div class="form-group" style="margin-bottom:0;"><label for="reu-pag2-data">Data Prevista 2</label><input type="date" id="reu-pag2-data" /></div>
+                      <div class="form-group" style="margin-bottom:0;"><label for="reu-pag2-valor">Valor 2</label><input type="text" id="reu-pag2-valor" inputmode="numeric" placeholder="R$ 0.000,00" oninput="aplicarMascaraMoedaInput(this); atualizarResumoPagamentosReuniao();" /></div>
                     </div>
                   </div>
                 </div>
@@ -7663,7 +7359,6 @@
                 <div id="reu-pag-resumo" class="alert alert-info hidden" style="margin-top:10px;"></div>
               </div>
 
-              <!-- 4. FORMAÇÃO DA BANDA E PARTICIPANTES -->
               <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
                 <h4 style="color:var(--cor-primaria); margin-bottom:10px;">4. Formação da Banda</h4>
 
@@ -7676,7 +7371,6 @@
                       <option value="Plus">Plus</option>
                     </select>
                   </div>
-
                   <div class="form-group">
                     <label>Integrantes Inclusos na Formação</label>
                     <div id="reu-formacao-base-info" class="alert alert-info" style="margin-top:0; padding:10px 12px;"></div>
@@ -7715,7 +7409,6 @@
                 </div>
               </div>
 
-              <!-- 5. ESTRUTURA (SOM, ILUMINAÇÃO E ALIMENTAÇÃO) -->
               <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
                 <h4 style="color:var(--cor-primaria); margin-bottom:10px;">5. Estrutura Técnica e Alimentação</h4>
 
@@ -7730,8 +7423,8 @@
                       </select>
                     </div>
                     <div class="form-group hidden" id="box-reu-som-valor" style="margin-bottom:0;">
-                      <label for="reu-som-valor">Valor Estrutura de Som (R$)</label>
-                      <input type="number" step="0.01" min="0" id="reu-som-valor" placeholder="0,00" />
+                      <label for="reu-som-valor">Valor Estrutura de Som</label>
+                      <input type="text" id="reu-som-valor" inputmode="numeric" placeholder="R$ 0.000,00" oninput="aplicarMascaraMoedaInput(this)" />
                     </div>
                   </div>
 
@@ -7745,8 +7438,8 @@
                       </select>
                     </div>
                     <div class="form-group hidden" id="box-reu-luz-valor" style="margin-bottom:0;">
-                      <label for="reu-luz-valor">Valor Iluminação (R$)</label>
-                      <input type="number" step="0.01" min="0" id="reu-luz-valor" placeholder="0,00" />
+                      <label for="reu-luz-valor">Valor Iluminação</label>
+                      <input type="text" id="reu-luz-valor" inputmode="numeric" placeholder="R$ 0.000,00" oninput="aplicarMascaraMoedaInput(this)" />
                     </div>
                   </div>
 
@@ -7759,8 +7452,8 @@
                       </select>
                     </div>
                     <div class="form-group hidden" id="box-reu-alim-valor" style="margin-bottom:0;">
-                      <label for="reu-alim-valor">Valor Alimentação (R$)</label>
-                      <input type="number" step="0.01" min="0" id="reu-alim-valor" placeholder="0,00" />
+                      <label for="reu-alim-valor">Valor Alimentação</label>
+                      <input type="text" id="reu-alim-valor" inputmode="numeric" placeholder="R$ 0.000,00" oninput="aplicarMascaraMoedaInput(this)" />
                     </div>
                   </div>
                 </div>
@@ -7783,20 +7476,15 @@
           return;
         }
 
-        // 2) EDITOR A4 / IMPRIMIR (carrega somente eventos via cache, preserva rascunho)
         if (subAtivo === 'sec-reu-editor') {
           const eventosRes = await carregarEventosCache();
           const showsBanda = (Array.isArray(eventosRes) ? eventosRes : []).filter(e => !e.Eh_Evento_Usuario);
           const rasc = STATE.reuniaoRascunho;
-
           const bannerUrl = (STATE.config && STATE.config.BANNER_URL) ? String(STATE.config.BANNER_URL).trim() : '';
           const banner = bannerUrl
             ? `<img src="${esc(bannerUrl)}" alt="Banner da Banda" />`
             : '<span>[ Espaço reservado para Banner de Cabeçalho da Banda — configure em Configurações ]</span>';
-
-          const evSelecionado = showsBanda.some(e => String(e.ID_Evento) === String(rasc.idEvento))
-            ? String(rasc.idEvento)
-            : 'GERAL';
+          const evSelecionado = showsBanda.some(e => String(e.ID_Evento) === String(rasc.idEvento)) ? String(rasc.idEvento) : 'GERAL';
 
           box.innerHTML = `
             ${barraSubmenus}
@@ -7844,12 +7532,10 @@
           return;
         }
 
-        // 3) DOCUMENTOS SALVOS (carrega somente listarReunioes)
         if (subAtivo === 'sec-reu-salvos') {
           const rRes = await api('listarReunioes', {});
           const okReu = Boolean(rRes && rRes.ok);
           STATE.reunioesLista = (okReu && Array.isArray(rRes.reunioes)) ? rRes.reunioes : [];
-
           const avisoReu = !okReu
             ? `<div class="alert alert-danger" style="margin-top:0; margin-bottom:12px;">Não foi possível carregar os documentos salvos: ${esc((rRes && rRes.erro) || 'verifique a conexão com o servidor.')}</div>`
             : '';
@@ -7888,7 +7574,6 @@
       const inp = document.getElementById('reu-cli-doc-num');
       const lbl = document.getElementById('reu-cli-doc-label');
       if (!inp || !lbl) return;
-
       if (tipo === 'CNPJ') {
         lbl.textContent = 'Número do CNPJ';
         inp.maxLength = 18;
@@ -7922,18 +7607,12 @@
 
     async function pesquisarCepReuniaoUI() {
       const cepLimpo = String(document.getElementById('reu-cli-cep')?.value || '').replace(/\D/g, '');
-      if (cepLimpo.length !== 8) {
-        return toast('Informe um CEP válido com 8 dígitos.');
-      }
-
+      if (cepLimpo.length !== 8) return toast('Informe um CEP válido com 8 dígitos.');
       mostrarLoader(true, 'Consultando CEP...');
       try {
         const resp = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
         const dados = await resp.json();
-        if (dados.erro) {
-          toast('CEP não encontrado no ViaCEP.');
-          return;
-        }
+        if (dados.erro) return toast('CEP não encontrado no ViaCEP.');
         document.getElementById('reu-cli-rua').value = dados.logradouro || '';
         document.getElementById('reu-cli-bairro').value = dados.bairro || '';
         document.getElementById('reu-cli-cidade').value = dados.localidade || '';
@@ -7947,7 +7626,6 @@
       } finally {
         mostrarLoader(false);
       }
-
       await calcularRotaReuniaoUI();
     }
 
@@ -7961,18 +7639,13 @@
         estado: document.getElementById('reu-cli-estado')?.value.trim() || '',
         pais: document.getElementById('reu-cli-pais')?.value.trim() || 'Brasil'
       };
-
-      if (!payload.cidade && !payload.cep) {
-        return toast('Digite a cidade ou pesquise o CEP para calcular a distância.');
-      }
-
+      if (!payload.cidade && !payload.cep) return toast('Digite a cidade ou pesquise o CEP para calcular a distância.');
       const res = await api('consultarRotaReuniao', payload, false, false, 'Calculando rota...');
       if (!res || !res.ok || !res.rota) {
         STATE.reuniaoRotaAtual = null;
         renderResultadoRotaReuniao_();
         return toast((res && res.erro) || 'Não foi possível calcular a rota.');
       }
-
       STATE.reuniaoRotaAtual = res.rota;
       salvarRascunhoBriefingReuniao_();
       renderResultadoRotaReuniao_();
@@ -7991,37 +7664,32 @@
       const h = document.getElementById('reu-hora-acustico')?.value || '';
       const info = document.getElementById('reu-acustico-info');
       if (!info) return;
-      if (h) {
-        info.textContent = `Duração prevista: 1h (${h} às ${somarHorasReuniao_(h, 1)}).`;
-      } else {
-        info.textContent = 'Opcional — duração padrão de 1h quando informado.';
-      }
+      info.textContent = h
+        ? `Duração prevista: 1:00 (${h} às ${somarHorasReuniao_(h, 1)}).`
+        : 'Opcional — duração padrão de 1:00 quando informado.';
     }
 
     function atualizarInfoBandaReuniao() {
       const h = document.getElementById('reu-hora-banda')?.value || '';
-      const dur = Number(document.getElementById('reu-horas-banda')?.value || 0);
+      const raw = document.getElementById('reu-horas-banda')?.value || '';
+      const dur = parseDuracaoHmmParaHoras_(raw);
       const info = document.getElementById('reu-banda-info');
       if (!info) return;
       if (h && dur > 0) {
-        info.textContent = `Previsão do show: ${h} às ${somarHorasReuniao_(h, dur)} (${dur}h).`;
+        info.textContent = `Previsão do show: ${h} às ${somarHorasReuniao_(h, dur)} (${formatarDuracaoHmm_(dur)}).`;
       } else {
-        info.textContent = 'Informe o início e a duração para ver a previsão de término.';
+        info.textContent = 'Informe o início e a duração (h:mm) para ver o término.';
       }
     }
 
     function atualizarResumoPagamentosReuniao() {
       const box = document.getElementById('reu-pag-resumo');
       if (!box) return;
-      const totalContrato = Number(document.getElementById('reu-valor-contrato')?.value || 0);
-      const p1 = Number(document.getElementById('reu-pag1-valor')?.value || 0);
-      const p2 = Number(document.getElementById('reu-pag2-valor')?.value || 0);
+      const totalContrato = parseMoedaBR_(document.getElementById('reu-valor-contrato')?.value || 0);
+      const p1 = parseMoedaBR_(document.getElementById('reu-pag1-valor')?.value || 0);
+      const p2 = parseMoedaBR_(document.getElementById('reu-pag2-valor')?.value || 0);
       const soma = Number((p1 + p2).toFixed(2));
-
-      if (!totalContrato && !soma) {
-        box.classList.add('hidden');
-        return;
-      }
+      if (!totalContrato && !soma) return box.classList.add('hidden');
       box.classList.remove('hidden');
       const diff = Number((totalContrato - soma).toFixed(2));
       if (totalContrato > 0 && Math.abs(diff) > 0.01) {
@@ -8039,7 +7707,6 @@
       const boxPocket = document.getElementById('box-reu-pocket-extras');
       const boxPlus = document.getElementById('box-reu-plus-extras');
       if (!info || !boxPocket || !boxPlus) return;
-
       if (formacao === 'Pocket') {
         info.innerHTML = '<strong>Base Pocket:</strong> Bateria, Baixo, Guitarra, Voz 1.';
         boxPocket.classList.remove('hidden');
@@ -8060,7 +7727,6 @@
       const som = document.getElementById('reu-som-tipo')?.value || '';
       const luz = document.getElementById('reu-luz-tipo')?.value || '';
       const alim = document.getElementById('reu-alim-tipo')?.value || '';
-
       const somComValor = som === 'Própria' || som === 'Locado pela banda';
       const luzComValor = luz === 'Própria' || luz === 'Locado pela banda';
       const alimComValor = alim === 'Fornecida pela banda';
@@ -8098,42 +7764,38 @@
       const cidade = d.cidade.trim();
       const estado = d.estado.trim();
       const pais = d.pais.trim();
-
       const dataEvento = d.dataEvento;
       const tipoEvento = d.tipoEvento;
       const hInicio = d.hInicio;
       const hAcustico = d.hAcustico;
       const hBanda = d.hBanda;
-      const horasBanda = d.horasBanda;
-
-      const valorContrato = d.valorContrato;
+      const durBandaHoras = parseDuracaoHmmParaHoras_(d.horasBanda);
+      const durBandaHmm = formatarDuracaoHmm_(durBandaHoras);
+      const valorContrato = parseMoedaBR_(d.valorContrato);
       const formaPag = d.formaPag.trim();
       const pag1Data = d.pag1Data;
-      const pag1Valor = d.pag1Valor;
+      const pag1Valor = parseMoedaBR_(d.pag1Valor);
       const pag2Data = d.pag2Data;
-      const pag2Valor = d.pag2Valor;
-
+      const pag2Valor = parseMoedaBR_(d.pag2Valor);
       const formacao = d.formacao || 'Completa';
       const pocketExtras = d.pocketExtras || [];
       const plusExtras = d.plusExtras || [];
 
       let descricaoFormacao = '';
       if (formacao === 'Pocket') {
-        descricaoFormacao = 'Pocket (Bateria, Baixo, Guitarra, Voz 1' +
-          (pocketExtras.length ? ' + ' + pocketExtras.join(', ') : '') + ')';
+        descricaoFormacao = 'Pocket (Bateria, Baixo, Guitarra, Voz 1' + (pocketExtras.length ? ' + ' + pocketExtras.join(', ') : '') + ')';
       } else if (formacao === 'Plus') {
-        descricaoFormacao = 'Plus (Bateria, Baixo, Guitarra, Trompete, Voz 1, Voz 2, Roadie, Técnico de som' +
-          (plusExtras.length ? ' + Extras: ' + plusExtras.join(', ') : '') + ')';
+        descricaoFormacao = 'Plus (Bateria, Baixo, Guitarra, Trompete, Voz 1, Voz 2, Roadie, Técnico de som' + (plusExtras.length ? ' + Extras: ' + plusExtras.join(', ') : '') + ')';
       } else {
         descricaoFormacao = 'Completa (Bateria, Baixo, Guitarra, Trompete, Voz 1, Voz 2, Roadie e Técnico de som)';
       }
 
       const somTipo = d.somTipo || '';
-      const somValor = d.somValor || '';
+      const somValor = parseMoedaBR_(d.somValor);
       const luzTipo = d.luzTipo || '';
-      const luzValor = d.luzValor || '';
+      const luzValor = parseMoedaBR_(d.luzValor);
       const alimTipo = d.alimTipo || '';
-      const alimValor = d.alimValor || '';
+      const alimValor = parseMoedaBR_(d.alimValor);
 
       const endLinha = [
         rua ? (rua + (numero ? ', nº ' + numero : '')) : '',
@@ -8150,7 +7812,7 @@
         <strong>Pedágios:</strong> ${r.temPedagio ? `${r.qtdPedagiosIda > 0 ? r.qtdPedagiosIda + ' praça(s)/trecho (' + r.qtdPedagiosIdaVolta + ' ida/volta)' : 'Pedágio na rota'} — ${moeda(r.valorPedagioIdaVolta)} (ida/volta)` : 'Sem pedágio'}</p>
       ` : '';
 
-      const bandaFim = (hBanda && Number(horasBanda) > 0) ? ` às ${somarHorasReuniao_(hBanda, horasBanda)}` : '';
+      const bandaFim = (hBanda && durBandaHoras > 0) ? ` às ${somarHorasReuniao_(hBanda, durBandaHoras)}` : '';
 
       const htmlResumo = `
         <div id="bloco-resumo-briefing" style="margin-bottom:16px;">
@@ -8161,18 +7823,18 @@
           <hr style="margin:10px 0;" />
           <p><strong>Data:</strong> ${dataEvento ? formatarDataBR(dataEvento) : '-'} | <strong>Tipo de Evento:</strong> ${esc(tipoEvento || '-')}</p>
           <p><strong>Início do Evento:</strong> ${esc(hInicio || '-')} |
-             <strong>Acústico (1h):</strong> ${hAcustico ? `${esc(hAcustico)} às ${esc(somarHorasReuniao_(hAcustico, 1))}` : 'Não incluso'} |
+             <strong>Acústico (1:00):</strong> ${hAcustico ? `${esc(hAcustico)} às ${esc(somarHorasReuniao_(hAcustico, 1))}` : 'Não incluso'} |
              <strong>Início da Banda:</strong> ${hBanda ? `${esc(hBanda)}${esc(bandaFim)}` : '-'} |
-             <strong>Duração Show Banda:</strong> ${horasBanda ? esc(horasBanda) + 'h' : '-'}</p>
+             <strong>Duração Show Banda:</strong> ${durBandaHmm ? esc(durBandaHmm) : '-'}</p>
           <p><strong>Formação:</strong> ${esc(descricaoFormacao)} (${(d.participantesIds || []).length} participante(s) selecionado(s))</p>
-          <p><strong>Estrutura de Som:</strong> ${esc(somTipo)}${(somTipo !== 'Locado pelo contratante' && somValor) ? ' (' + moeda(somValor) + ')' : ''} |
-             <strong>Iluminação:</strong> ${esc(luzTipo)}${(luzTipo !== 'Locado pelo contratante' && luzValor) ? ' (' + moeda(luzValor) + ')' : ''} |
-             <strong>Alimentação:</strong> ${esc(alimTipo)}${(alimTipo === 'Fornecida pela banda' && alimValor) ? ' (' + moeda(alimValor) + ')' : ''}</p>
+          <p><strong>Estrutura de Som:</strong> ${esc(somTipo)}${(somTipo !== 'Locado pelo contratante' && somValor > 0) ? ' (' + moeda(somValor) + ')' : ''} |
+             <strong>Iluminação:</strong> ${esc(luzTipo)}${(luzTipo !== 'Locado pelo contratante' && luzValor > 0) ? ' (' + moeda(luzValor) + ')' : ''} |
+             <strong>Alimentação:</strong> ${esc(alimTipo)}${(alimTipo === 'Fornecida pela banda' && alimValor > 0) ? ' (' + moeda(alimValor) + ')' : ''}</p>
           <hr style="margin:10px 0;" />
-          <p><strong>Valor do Contrato:</strong> ${valorContrato ? moeda(valorContrato) : '-'} |
+          <p><strong>Valor do Contrato:</strong> ${valorContrato > 0 ? moeda(valorContrato) : '-'} |
              <strong>Forma de Pagamento:</strong> ${esc(formaPag || '-')}</p>
-          <p><strong>Previsão de Pagamento 1:</strong> ${pag1Data ? formatarDataBR(pag1Data) : '-'} — ${pag1Valor ? moeda(pag1Valor) : '-'}<br/>
-             <strong>Previsão de Pagamento 2:</strong> ${pag2Data ? formatarDataBR(pag2Data) : '-'} — ${pag2Valor ? moeda(pag2Valor) : '-'}</p>
+          <p><strong>Previsão de Pagamento 1:</strong> ${pag1Data ? formatarDataBR(pag1Data) : '-'} — ${pag1Valor > 0 ? moeda(pag1Valor) : '-'}<br/>
+             <strong>Previsão de Pagamento 2:</strong> ${pag2Data ? formatarDataBR(pag2Data) : '-'} — ${pag2Valor > 0 ? moeda(pag2Valor) : '-'}</p>
         </div>
       `;
 
@@ -8181,15 +7843,12 @@
       const blocoAntigo = tmp.querySelector('#bloco-resumo-briefing');
 
       if (!STATE.reuniaoRascunho.iniciado) {
-        STATE.reuniaoRascunho.html =
-          htmlResumo +
-          '<hr style="margin:12px 0;" /><p><strong>Observações / Cláusulas adicionais:</strong></p><p></p>';
+        STATE.reuniaoRascunho.html = htmlResumo + '<hr style="margin:12px 0;" /><p><strong>Observações / Cláusulas adicionais:</strong></p><p></p>';
       } else if (blocoAntigo) {
         blocoAntigo.outerHTML = htmlResumo;
         STATE.reuniaoRascunho.html = tmp.innerHTML;
       } else {
-        STATE.reuniaoRascunho.html =
-          htmlResumo + '<hr style="margin:12px 0;" />' + tmp.innerHTML;
+        STATE.reuniaoRascunho.html = htmlResumo + '<hr style="margin:12px 0;" />' + tmp.innerHTML;
       }
 
       STATE.reuniaoRascunho.iniciado = true;
@@ -8205,14 +7864,12 @@
       garantirEstadoReuniao_();
       const r = STATE.reunioesLista[idx];
       if (!r) return;
-
       STATE.reuniaoRascunho = {
         idEvento: String(r.ID_Evento || 'GERAL'),
         titulo: String(r.Titulo || ''),
         html: String(r.Conteudo_HTML || ''),
         iniciado: true
       };
-
       await navegar('reunioes', 'sec-reu-editor');
       toast('Documento carregado no editor A4.');
     }
@@ -8221,17 +7878,14 @@
       garantirEstadoReuniao_();
       const editor = document.getElementById('editor-reuniao');
       if (!editor) return;
-
       salvarRascunhoEditorReuniao_();
       const html = String(editor.innerHTML || '').trim();
       const textoPuro = String(editor.textContent || '').trim();
       if (!textoPuro && !/<img/i.test(html)) {
         return toast('O documento está vazio. Preencha o editor antes de salvar.');
       }
-
       const idEvento = document.getElementById('reu-ev')?.value || 'GERAL';
       const titulo = document.getElementById('reu-titulo')?.value.trim() || 'Contrato / Reunião';
-
       const res = await api('salvarReuniao', { idEvento, titulo, html }, false, false, 'Salvando documento...');
       if (res && res.ok) {
         invalidarCacheFront(['reunioes']);
@@ -8249,7 +7903,7 @@
       } else {
         toast((res && res.erro) || 'Não foi possível salvar o documento.');
       }
-    }
+    } 
 
     /* ========================================================================
      * [BLOCO 14] CONTATOS & SUBS (SUBMENUS SOB DEMANDA + SUBSTITUTOS)
@@ -8559,302 +8213,105 @@
     async function renderCaches(subSecaoId = '') {
       const box = document.getElementById('main-content');
       if (!box || !STATE.usuario) return;
-
       const perfil = STATE.usuario.Perfil;
       const isMaster = perfil === 'master';
       const itemMenu = ITENS_MENU.find(i => i.id === 'caches');
       const subsCache = obterSubmenusVisiveis_(itemMenu, perfil);
       const subAtivo = subSecaoId || (STATE.telaAtual === 'caches' ? (STATE.subSecaoAtiva || '') : '');
-
       if (!subAtivo || !subsCache.some(s => s.id === subAtivo)) {
         if (itemMenu && subsCache.length) renderHubSubmenus_(itemMenu, subsCache);
         return;
       }
-
       STATE.subSecaoAtiva = subAtivo;
       box.dataset.subMode = 'single';
       const barraSubmenus = renderBarraSubmenusHtml_(itemMenu, subsCache, subAtivo);
-
       if (!isMaster) {
-        box.innerHTML = `
-          ${barraSubmenus}
-          <div id="${esc(subAtivo)}" class="card sec-submenu-anchor">
-            <div class="alert alert-danger" style="margin-top:0;">Acesso exclusivo ao Produtor Master.</div>
-          </div>
-        `;
+        box.innerHTML = `${barraSubmenus}<div id="${esc(subAtivo)}" class="card sec-submenu-anchor"><div class="alert alert-danger" style="margin-top:0;">Acesso exclusivo ao Produtor Master.</div></div>`;
         return;
       }
 
-      // 1) CACHÊ BASE — INTEGRANTE FIXO (carrega apenas usuários ativos)
       if (subAtivo === 'sec-cache-base') {
         const uRes = await api('listarUsuariosAtivos', {});
-        if (!uRes || !uRes.ok) {
-          box.innerHTML = `
-            ${barraSubmenus}
-            <div id="sec-cache-base" class="card sec-submenu-anchor">
-              <div class="alert alert-danger" style="margin-top:0;">${esc((uRes && uRes.erro) || 'Não foi possível carregar os integrantes.')}</div>
-            </div>
-          `;
-          return;
-        }
+        if (!uRes || !uRes.ok) return (box.innerHTML = `${barraSubmenus}<div class="card"><div class="alert alert-danger">${esc(uRes?.erro || 'Erro.')}</div></div>`);
         const usuarios = Array.isArray(uRes.usuarios) ? uRes.usuarios : [];
         STATE.usuarios = usuarios;
-
         box.innerHTML = `
           ${barraSubmenus}
           <div id="sec-cache-base" class="card sec-submenu-anchor">
             <h3>Cachê Base — Integrante Fixo</h3>
-            <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-              Atualize o valor base usado automaticamente nos cálculos de ganhos e confirmação de pagamentos.
-            </p>
             <div class="grid-2" style="align-items:end;">
-              <div class="form-group">
-                <label for="cache-user">Integrante *</label>
-                <select id="cache-user">
-                  ${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(rotuloUsuarioCache_(u))} (Atual: ${moeda(u.Cache)})</option>`).join('') || '<option value="">Nenhum integrante ativo</option>'}
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="cache-val">Novo Valor (R$) *</label>
-                <input type="number" step="0.01" min="0" id="cache-val" placeholder="0,00" />
-              </div>
+              <div class="form-group"><label for="cache-user">Integrante *</label><select id="cache-user">${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(rotuloUsuarioCache_(u))} (Atual: ${moeda(u.Cache)})</option>`).join('')}</select></div>
+              <div class="form-group"><label for="cache-val">Novo Valor *</label><input type="text" inputmode="numeric" id="cache-val" placeholder="R$ 0.000,00" oninput="aplicarMascaraMoedaInput(this)" /></div>
             </div>
-            <div class="actions-row">
-              <button type="button" class="btn btn-primary" onclick="salvarCacheBaseUI()" ${usuarios.length ? '' : 'disabled'}>Atualizar Cachê Base</button>
-            </div>
+            <div class="actions-row"><button type="button" class="btn btn-primary" onclick="salvarCacheBaseUI()">Atualizar Cachê Base</button></div>
           </div>
         `;
         return;
       }
 
-      // 2) LANÇAR CACHÊ DE ADICIONAL POR EVENTO (carrega apenas shows da banda)
       if (subAtivo === 'sec-cache-add') {
         const eventosRes = await carregarEventosCache();
         const showsBanda = (Array.isArray(eventosRes) ? eventosRes : []).filter(e => !e.Eh_Evento_Usuario);
-
         box.innerHTML = `
           ${barraSubmenus}
           <div id="sec-cache-add" class="card sec-submenu-anchor">
             <h3>Lançar Cachê de Adicional por Evento</h3>
-            <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-              Registre músicos extras, substituições pontuais ou dançarinos contratados para um show específico.
-            </p>
             <div class="grid-2">
-              <div class="form-group">
-                <label for="add-ev">Evento *</label>
-                <select id="add-ev">
-                  ${showsBanda.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('') || '<option value="">Nenhum show cadastrado</option>'}
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="add-inst">Função Adicional *</label>
-                <select id="add-inst">
-                  ${ADICIONAIS_OPCOES.map(o => `<option>${esc(o)}</option>`).join('')}
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="add-nome">Nome do Profissional *</label>
-                <input id="add-nome" placeholder="Nome completo" />
-              </div>
-              <div class="form-group">
-                <label for="add-val">Valor (R$) *</label>
-                <input type="number" step="0.01" min="0" id="add-val" placeholder="0,00" />
-              </div>
+              <div class="form-group"><label for="add-ev">Evento *</label><select id="add-ev">${showsBanda.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)}</option>`).join('')}</select></div>
+              <div class="form-group"><label for="add-inst">Função Adicional *</label><select id="add-inst">${ADICIONAIS_OPCOES.map(o => `<option>${esc(o)}</option>`).join('')}</select></div>
+              <div class="form-group"><label for="add-nome">Nome do Profissional *</label><input id="add-nome" /></div>
+              <div class="form-group"><label for="add-val">Valor *</label><input type="text" inputmode="numeric" id="add-val" placeholder="R$ 0.000,00" oninput="aplicarMascaraMoedaInput(this)" /></div>
             </div>
-            <div class="actions-row">
-              <button type="button" class="btn btn-success" onclick="salvarCacheAdicionalUI()" ${showsBanda.length ? '' : 'disabled'}>+ Lançar Adicional</button>
-              <button type="button" class="btn btn-outline" onclick="navegar('caches', 'sec-cache-resumo')">Ver Resumo por Evento →</button>
-            </div>
+            <div class="actions-row"><button type="button" class="btn btn-success" onclick="salvarCacheAdicionalUI()">+ Lançar Adicional</button></div>
           </div>
         `;
         return;
       }
 
-      // 3) CONFIRMAR PAGAMENTOS E COMPROVANTE (carrega só usuários; eventos do músico vêm ao selecionar)
       if (subAtivo === 'sec-cache-pag') {
         const uRes = await api('listarUsuariosAtivos', {});
-        if (!uRes || !uRes.ok) {
-          box.innerHTML = `
-            ${barraSubmenus}
-            <div id="sec-cache-pag" class="card sec-submenu-anchor">
-              <div class="alert alert-danger" style="margin-top:0;">${esc((uRes && uRes.erro) || 'Não foi possível carregar os integrantes.')}</div>
-            </div>
-          `;
-          return;
-        }
+        if (!uRes || !uRes.ok) return (box.innerHTML = `${barraSubmenus}<div class="card"><div class="alert alert-danger">${esc(uRes?.erro || 'Erro.')}</div></div>`);
         const usuarios = Array.isArray(uRes.usuarios) ? uRes.usuarios : [];
         STATE.usuarios = usuarios;
         STATE.pagEventosMusico = [];
-
         box.innerHTML = `
           ${barraSubmenus}
           <div id="sec-cache-pag" class="card sec-submenu-anchor" style="border-left:5px solid var(--reprise-logo-ini);">
             <h3>💳 Confirmar Pagamentos e Enviar Comprovante Individual</h3>
-            <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-              Selecione o usuário para carregar os eventos em que ele participou, marque os shows pagos (cálculo automático), anexe o comprovante e notifique <strong>somente esse usuário</strong>.
-            </p>
-
-            <div class="form-group">
-              <label for="pag-musico">Selecionar Músico / Integrante *</label>
-              <select id="pag-musico" onchange="carregarEventosPagamentoMusicoUI(this.value)">
-                <option value="">-- Escolha um integrante --</option>
-                ${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(rotuloUsuarioCache_(u))} (Base: ${moeda(u.Cache)})</option>`).join('')}
-              </select>
-            </div>
-
+            <div class="form-group"><label for="pag-musico">Selecionar Músico / Integrante *</label><select id="pag-musico" onchange="carregarEventosPagamentoMusicoUI(this.value)"><option value="">-- Escolha --</option>${usuarios.map(u => `<option value="${esc(u.ID)}">${esc(rotuloUsuarioCache_(u))} (Base: ${moeda(u.Cache)})</option>`).join('')}</select></div>
             <div id="pag-eventos-area"></div>
-
             <div class="grid-3" style="margin-top:12px;">
-              <div class="form-group">
-                <label for="pag-valor-extra">Ajuste / Extra / Desconto (R$)</label>
-                <input type="number" step="0.01" id="pag-valor-extra" value="0" oninput="recalcularTotalPagamentoUI()" placeholder="Ex.: 50 ou -20" />
-              </div>
-              <div class="form-group">
-                <label for="pag-obs">Observações do Pagamento</label>
-                <input type="text" id="pag-obs" placeholder="Ex.: Pix efetuado, ajuda de custo..." />
-              </div>
-              <div class="form-group">
-                <label for="pag-comprovante-input">Comprovante (PDF ou Imagem)</label>
-                <input type="file" id="pag-comprovante-input" accept="application/pdf,image/*" />
-              </div>
+              <div class="form-group"><label for="pag-valor-extra">Ajuste / Extra / Desconto</label><input type="text" inputmode="numeric" id="pag-valor-extra" value="R$ 0,00" oninput="aplicarMascaraMoedaInput(this); recalcularTotalPagamentoUI();" /></div>
+              <div class="form-group"><label for="pag-obs">Observações</label><input type="text" id="pag-obs" /></div>
+              <div class="form-group"><label for="pag-comprovante-input">Comprovante</label><input type="file" id="pag-comprovante-input" accept="application/pdf,image/*" /></div>
             </div>
-
-            <div class="pag-total-box">
-              <span>Eventos marcados: <strong id="pag-qtd-sel">0</strong></span>
-              <span>Total calculado: <strong id="pag-total-display">R$ 0,00</strong></span>
-            </div>
-
-            <div class="actions-row" style="margin-top:12px;">
-              <button type="button" class="btn btn-success btn-block" onclick="registrarPagamentoUI()">✅ Confirmar Pagamento, Enviar Comprovante e Notificar Músico</button>
-            </div>
+            <div class="pag-total-box"><span>Eventos marcados: <strong id="pag-qtd-sel">0</strong></span><span>Total calculado: <strong id="pag-total-display">R$ 0,00</strong></span></div>
+            <div class="actions-row" style="margin-top:12px;"><button type="button" class="btn btn-success btn-block" onclick="registrarPagamentoUI()">✅ Confirmar Pagamento, Enviar Comprovante e Notificar Músico</button></div>
             <div id="pag-status-box" class="alert alert-info hidden" style="margin-top:12px;"></div>
           </div>
         `;
         return;
       }
 
-      // 4) HISTÓRICO DE PAGAMENTOS E COMPROVANTES (carrega apenas listarPagamentos)
       if (subAtivo === 'sec-cache-hist') {
         const pRes = await api('listarPagamentos', {});
-        if (!pRes || !pRes.ok) {
-          box.innerHTML = `
-            ${barraSubmenus}
-            <div id="sec-cache-hist" class="card sec-submenu-anchor">
-              <div class="alert alert-danger" style="margin-top:0;">${esc((pRes && pRes.erro) || 'Não foi possível carregar o histórico de pagamentos.')}</div>
-            </div>
-          `;
-          return;
-        }
-        const pagamentos = Array.isArray(pRes.pagamentos) ? pRes.pagamentos : [];
+        const pagamentos = (pRes && pRes.ok && Array.isArray(pRes.pagamentos)) ? pRes.pagamentos : [];
         STATE.pagamentos = pagamentos;
-
-        box.innerHTML = `
-          ${barraSubmenus}
-          <div id="sec-cache-hist" class="card sec-submenu-anchor">
-            <h3>📂 Histórico de Pagamentos e Comprovantes (${pagamentos.length})</h3>
-            <input type="file" id="pag-anexo-existente-input" accept="application/pdf,image/*" class="hidden" onchange="processarAnexoExistentePagamento(this)" />
-            ${pagamentos.length ? pagamentos.map(p => `
-              <div class="pag-card">
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
-                  <div style="min-width:0; flex:1;">
-                    <div class="actions-row" style="margin-bottom:6px;">
-                      <span class="badge badge-ok">${esc(p.Status || 'Pago')}</span>
-                      <span class="badge">${esc(p.Data_Envio)}</span>
-                    </div>
-                    <h4 style="color:var(--cor-primaria);">${esc(p.Musico_Nome)} — ${moeda(p.Valor_Total)}</h4>
-                    ${p.Eventos && p.Eventos.length ? `
-                      <p style="font-size:0.86rem; margin-top:4px; color:#334155;">
-                        <strong>Eventos:</strong> ${p.Eventos.map(e => `${formatarDataBR(e.Data)} ${esc(e.Local)} (${moeda(e.Valor)})`).join(' • ')}
-                      </p>
-                    ` : ''}
-                    ${p.Observacoes ? `<p style="font-size:0.85rem; margin-top:4px;"><strong>Obs:</strong> ${esc(p.Observacoes)}</p>` : ''}
-                    <p style="font-size:0.83rem; margin-top:6px; color:${p.Visto_Em ? '#166534' : '#92400E'}; font-weight:600;">
-                      ${p.Visto_Em ? `✅ Visto pelo músico em ${esc(p.Visto_Em)}` : '⏳ Aguardando o músico clicar em "Visto"'}
-                    </p>
-                  </div>
-                  <div class="actions-row">
-                    ${p.URL_Drive ? `<a href="${esc(p.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📄 Ver Comprovante</a>` : ''}
-                    <button type="button" class="btn btn-outline btn-sm" onclick="abrirSeletorAnexoPagamento('${esc(p.ID_Pagamento)}')">📎 ${p.URL_Drive ? 'Trocar' : 'Anexar'} Comprovante</button>
-                    <button type="button" class="btn btn-danger btn-sm" onclick="excluirPagamentoUI('${esc(p.ID_Pagamento)}')">Excluir</button>
-                  </div>
-                </div>
-              </div>
-            `).join('') : '<p style="color:#64748B;">Nenhum pagamento registrado ainda.</p>'}
-          </div>
-        `;
+        box.innerHTML = `${barraSubmenus}<div id="sec-cache-hist" class="card sec-submenu-anchor"><h3>📂 Histórico de Pagamentos (${pagamentos.length})</h3><input type="file" id="pag-anexo-existente-input" accept="application/pdf,image/*" class="hidden" onchange="processarAnexoExistentePagamento(this)" />${pagamentos.map(p => `<div class="pag-card"><h4>${esc(p.Musico_Nome)} — ${moeda(p.Valor_Total)}</h4><div class="actions-row">${p.URL_Drive ? `<a href="${esc(p.URL_Drive)}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📄 Comprovante</a>` : ''}<button type="button" class="btn btn-outline btn-sm" onclick="abrirSeletorAnexoPagamento('${esc(p.ID_Pagamento)}')">📎 Comprovante</button><button type="button" class="btn btn-danger btn-sm" onclick="excluirPagamentoUI('${esc(p.ID_Pagamento)}')">Excluir</button></div></div>`).join('') || '<p>Nenhum pagamento.</p>'}</div>`;
         return;
       }
 
-      // 5) GANHOS AUTOMÁTICOS POR INTEGRANTE (usa apenas calcularGanhos / cache 'ganhos')
       if (subAtivo === 'sec-cache-ganhos') {
         const gRes = await api('calcularGanhos', {});
-        if (!gRes || !gRes.ok) {
-          box.innerHTML = `
-            ${barraSubmenus}
-            <div id="sec-cache-ganhos" class="card sec-submenu-anchor">
-              <div class="alert alert-danger" style="margin-top:0;">${esc((gRes && gRes.erro) || 'Não foi possível calcular os ganhos.')}</div>
-            </div>
-          `;
-          return;
-        }
-        const porMusico = Array.isArray(gRes.porMusico) ? gRes.porMusico : [];
-
-        box.innerHTML = `
-          ${barraSubmenus}
-          <div id="sec-cache-ganhos" class="card sec-submenu-anchor">
-            <h3>Ganhos Automáticos por Integrante (${porMusico.length})</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Nome</th><th>Perfil</th><th>Shows Escalados</th><th>Cachê Base</th><th>Total Acumulado</th></tr></thead>
-                <tbody>
-                  ${porMusico.map(m => `
-                    <tr><td>${esc(m.Nome)}</td><td>${esc(m.Perfil)}</td><td>${m.Shows}</td><td>${moeda(m.CacheBase)}</td><td><strong>${moeda(m.Total)}</strong></td></tr>
-                  `).join('') || '<tr><td colspan="5">Escale os integrantes em Equipes para calcular os ganhos.</td></tr>'}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
+        const porMusico = (gRes && gRes.ok && Array.isArray(gRes.porMusico)) ? gRes.porMusico : [];
+        box.innerHTML = `${barraSubmenus}<div id="sec-cache-ganhos" class="card sec-submenu-anchor"><h3>Ganhos Automáticos (${porMusico.length})</h3><div class="table-wrap"><table><thead><tr><th>Nome</th><th>Perfil</th><th>Shows</th><th>Base</th><th>Total</th></tr></thead><tbody>${porMusico.map(m => `<tr><td>${esc(m.Nome)}</td><td>${esc(m.Perfil)}</td><td>${m.Shows}</td><td>${moeda(m.CacheBase)}</td><td><strong>${moeda(m.Total)}</strong></td></tr>`).join('') || '<tr><td colspan="5">Sem dados.</td></tr>'}</tbody></table></div></div>`;
         return;
       }
 
-      // 6) RESUMO FINANCEIRO POR EVENTO (reaproveita cache 'ganhos')
       if (subAtivo === 'sec-cache-resumo') {
         const gRes = await api('calcularGanhos', {});
-        if (!gRes || !gRes.ok) {
-          box.innerHTML = `
-            ${barraSubmenus}
-            <div id="sec-cache-resumo" class="card sec-submenu-anchor">
-              <div class="alert alert-danger" style="margin-top:0;">${esc((gRes && gRes.erro) || 'Não foi possível carregar o resumo financeiro.')}</div>
-            </div>
-          `;
-          return;
-        }
-        const porEvento = Array.isArray(gRes.porEvento) ? gRes.porEvento : [];
-
-        box.innerHTML = `
-          ${barraSubmenus}
-          <div id="sec-cache-resumo" class="card sec-submenu-anchor">
-            <h3>Resumo Financeiro por Evento (${porEvento.length})</h3>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Data / Local</th><th>Cachê Bruto</th><th>Fixos</th><th>Adicionais</th><th>Despesas</th><th>Saldo Líquido</th></tr></thead>
-                <tbody>
-                  ${porEvento.map(ev => `
-                    <tr>
-                      <td>${formatarDataBR(ev.Data)} — ${esc(ev.Local)}</td>
-                      <td>${moeda(ev.Cache_Bruto)}</td>
-                      <td>${moeda(ev.Total_Fixos)}</td>
-                      <td>${moeda(ev.Total_Adicionais)}</td>
-                      <td>${moeda(ev.Total_Despesas)}</td>
-                      <td><strong>${moeda(ev.Saldo_Liquido)}</strong></td>
-                    </tr>
-                  `).join('') || '<tr><td colspan="6">Nenhum evento cadastrado.</td></tr>'}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
+        const porEvento = (gRes && gRes.ok && Array.isArray(gRes.porEvento)) ? gRes.porEvento : [];
+        box.innerHTML = `${barraSubmenus}<div id="sec-cache-resumo" class="card sec-submenu-anchor"><h3>Resumo Financeiro (${porEvento.length})</h3><div class="table-wrap"><table><thead><tr><th>Evento</th><th>Bruto</th><th>Fixos</th><th>Adicionais</th><th>Despesas</th><th>Saldo</th></tr></thead><tbody>${porEvento.map(ev => `<tr><td>${formatarDataBR(ev.Data)} — ${esc(ev.Local)}</td><td>${moeda(ev.Cache_Bruto)}</td><td>${moeda(ev.Total_Fixos)}</td><td>${moeda(ev.Total_Adicionais)}</td><td>${moeda(ev.Total_Despesas)}</td><td><strong>${moeda(ev.Saldo_Liquido)}</strong></td></tr>`).join('') || '<tr><td colspan="6">Sem dados.</td></tr>'}</tbody></table></div></div>`;
       }
     }
 
@@ -8862,79 +8319,24 @@
       const area = document.getElementById('pag-eventos-area');
       STATE.pagEventosMusico = [];
       if (!area) return;
-      if (!musicoID) {
-        area.innerHTML = '';
-        recalcularTotalPagamentoUI();
-        return;
-      }
-
+      if (!musicoID) { area.innerHTML = ''; recalcularTotalPagamentoUI(); return; }
       const res = await api('listarEventosUsuarioPagamento', { musicoID }, false, true, 'Buscando eventos...');
-      if (!res || !res.ok) {
-        area.innerHTML = `<div class="alert alert-danger">${esc((res && res.erro) || 'Erro ao carregar eventos.')}</div>`;
-        return;
-      }
-
+      if (!res || !res.ok) return (area.innerHTML = `<div class="alert alert-danger">${esc(res?.erro || 'Erro.')}</div>`);
       const evs = Array.isArray(res.eventos) ? res.eventos : [];
       STATE.pagEventosMusico = evs;
-
-      if (!evs.length) {
-        area.innerHTML = '<div class="alert alert-info">Nenhum evento encontrado para este integrante. Você ainda pode lançar um pagamento usando o campo de ajuste/extra abaixo.</div>';
-        recalcularTotalPagamentoUI();
-        return;
-      }
-
-      area.innerHTML = `
-        <div class="evt-part-toolbar" style="margin-top:8px;">
-          <strong style="font-size:0.88rem; color:var(--cor-primaria);">Eventos em que ${esc(res.musico.Nome)} participou (${evs.length}):</strong>
-          <div class="actions-row">
-            <button type="button" class="btn btn-outline btn-sm" onclick="marcarEventosPagamentoPendentes()">Marcar pendentes</button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="limparEventosPagamento()">Limpar</button>
-          </div>
-        </div>
-        <div class="pag-ev-list">
-          ${evs.map((ev, idx) => `
-            <div class="pag-ev-row ${ev.Ja_Pago ? 'ja-pago' : ''}">
-              <input type="checkbox" class="chk-pag-ev" data-idx="${idx}" data-pago="${ev.Ja_Pago ? '1' : '0'}" onchange="recalcularTotalPagamentoUI()" />
-              <div style="min-width:0;">
-                <strong>${formatarDataBR(ev.Data)} — ${esc(ev.Local)} (${esc(ev.Cidade)})</strong>
-                <div style="font-size:0.8rem; color:#475569;">
-                  Status: ${esc(ev.Status)}
-                  ${ev.Ja_Pago ? ` • <strong style="color:#166534;">✅ Já pago em ${esc(ev.Info_Pagamento.dataEnvio)}</strong>` : ' • <strong style="color:#B45309;">Pendente</strong>'}
-                </div>
-              </div>
-              <input type="number" step="0.01" min="0" class="val-pag-ev" data-idx="${idx}" value="${Number(ev.Valor_Sugerido || 0).toFixed(2)}" oninput="recalcularTotalPagamentoUI()" aria-label="Valor do evento" />
-            </div>
-          `).join('')}
-        </div>
-      `;
-      recalcularTotalPagamentoUI();
-    }
-
-    function marcarEventosPagamentoPendentes() {
-      document.querySelectorAll('.chk-pag-ev').forEach(chk => {
-        chk.checked = chk.dataset.pago !== '1';
-      });
-      recalcularTotalPagamentoUI();
-    }
-
-    function limparEventosPagamento() {
-      document.querySelectorAll('.chk-pag-ev').forEach(chk => { chk.checked = false; });
+      area.innerHTML = `<div class="pag-ev-list">${evs.map((ev, idx) => `<div class="pag-ev-row ${ev.Ja_Pago ? 'ja-pago' : ''}"><input type="checkbox" class="chk-pag-ev" data-idx="${idx}" data-pago="${ev.Ja_Pago ? '1' : '0'}" onchange="recalcularTotalPagamentoUI()" /><div><strong>${formatarDataBR(ev.Data)} — ${esc(ev.Local)}</strong></div><input type="text" inputmode="numeric" class="val-pag-ev" data-idx="${idx}" value="${esc(moeda(ev.Valor_Sugerido || 0))}" oninput="aplicarMascaraMoedaInput(this); recalcularTotalPagamentoUI();" /></div>`).join('')}</div>`;
       recalcularTotalPagamentoUI();
     }
 
     function recalcularTotalPagamentoUI() {
-      let qtd = 0;
-      let soma = 0;
+      let qtd = 0, soma = 0;
       document.querySelectorAll('.chk-pag-ev:checked').forEach(chk => {
         qtd += 1;
-        const idx = chk.dataset.idx;
-        const inpVal = document.querySelector(`.val-pag-ev[data-idx="${idx}"]`);
-        const val = Number(String(inpVal?.value || '0').replace(',', '.')) || 0;
-        soma += val;
+        const inpVal = document.querySelector(`.val-pag-ev[data-idx="${chk.dataset.idx}"]`);
+        soma += parseMoedaBR_(inpVal?.value || 0);
       });
-      const extra = Number(String(document.getElementById('pag-valor-extra')?.value || '0').replace(',', '.')) || 0;
+      const extra = parseMoedaBR_(document.getElementById('pag-valor-extra')?.value || 0);
       const total = Number((soma + extra).toFixed(2));
-
       const elQtd = document.getElementById('pag-qtd-sel');
       const elTot = document.getElementById('pag-total-display');
       if (elQtd) elQtd.textContent = String(qtd);
@@ -8946,7 +8348,7 @@
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Não foi possível ler o arquivo selecionado.'));
+        reader.onerror = () => reject(new Error('Não foi possível ler o arquivo.'));
         reader.readAsDataURL(file);
       });
     }
@@ -8954,174 +8356,50 @@
     async function registrarPagamentoUI() {
       const musicoID = document.getElementById('pag-musico')?.value || '';
       if (!musicoID) return toast('Selecione o músico primeiro.');
-
       const eventos = [];
       document.querySelectorAll('.chk-pag-ev:checked').forEach(chk => {
         const idx = Number(chk.dataset.idx);
         const ev = STATE.pagEventosMusico[idx];
         if (!ev) return;
         const inpVal = document.querySelector(`.val-pag-ev[data-idx="${idx}"]`);
-        eventos.push({
-          ID_Evento: ev.ID_Evento,
-          Data: ev.Data,
-          Local: ev.Local,
-          Cidade: ev.Cidade,
-          Valor: Number(String(inpVal?.value || '0').replace(',', '.')) || 0
-        });
+        eventos.push({ ID_Evento: ev.ID_Evento, Data: ev.Data, Local: ev.Local, Cidade: ev.Cidade, Valor: parseMoedaBR_(inpVal?.value || 0) });
       });
-
       const valorTotal = recalcularTotalPagamentoUI();
-      if (!eventos.length && valorTotal <= 0) {
-        return toast('Marque ao menos um evento ou informe um valor maior que zero.');
-      }
-
-      const fileInp = document.getElementById('pag-comprovante-input');
-      const file = fileInp && fileInp.files ? fileInp.files[0] : null;
-      if (file && file.size > 15 * 1024 * 1024) {
-        return toast('Limite recomendado para comprovante: até 15 MB.');
-      }
-
-      const payload = {
-        musicoID,
-        eventos,
-        valorTotal,
-        observacoes: document.getElementById('pag-obs')?.value.trim() || '',
-        base64: '',
-        nomeArquivo: '',
-        mimeType: ''
-      };
-
-      if (file) {
-        try {
-          payload.base64 = await lerArquivoBase64_(file);
-          payload.nomeArquivo = file.name;
-          payload.mimeType = file.type;
-        } catch (err) {
-          return toast(err.message);
-        }
-      }
-
+      if (!eventos.length && valorTotal <= 0) return toast('Marque ao menos um evento ou informe um valor.');
+      const file = document.getElementById('pag-comprovante-input')?.files?.[0] || null;
+      const payload = { musicoID, eventos, valorTotal, observacoes: document.getElementById('pag-obs')?.value.trim() || '', base64: '', nomeArquivo: '', mimeType: '' };
+      if (file) { payload.base64 = await lerArquivoBase64_(file); payload.nomeArquivo = file.name; payload.mimeType = file.type; }
       const res = await api('registrarPagamento', payload, false, false, 'Registrando pagamento...');
-      if (res && res.ok) {
-        invalidarCacheFront(['pagamentos', 'vistos']);
-        toast(res.mensagem || 'Pagamento confirmado com sucesso!');
-
-        if (STATE.usuario && String(musicoID) === String(STATE.usuario.ID)) {
-          const pAtual = await api('listarPagamentos', {}, true, true);
-          if (pAtual && pAtual.ok) STATE.pagamentos = pAtual.pagamentos || [];
-        }
-        atualizarNotificacoesComCache();
-
-        await renderCaches('sec-cache-pag');
-        const statusBox = document.getElementById('pag-status-box');
-        if (statusBox) {
-          statusBox.classList.remove('hidden');
-          statusBox.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-              <span>✅ Pagamento de <strong>${moeda(valorTotal)}</strong> registrado e notificado!</span>
-              <button type="button" class="btn btn-primary btn-sm" onclick="navegar('caches', 'sec-cache-hist')">Ver Histórico →</button>
-            </div>
-          `;
-        }
-      } else {
-        toast((res && res.erro) || 'Não foi possível registrar o pagamento.');
-      }
+      if (res && res.ok) { invalidarCacheFront(['pagamentos', 'vistos']); toast(res.mensagem || 'Pagamento registrado!'); await renderCaches('sec-cache-pag'); }
+      else toast(res?.erro || 'Erro ao registrar pagamento.');
     }
 
-    function abrirSeletorAnexoPagamento(idPagamento) {
-      STATE.pagIdAnexoPendente = idPagamento;
-      const inp = document.getElementById('pag-anexo-existente-input');
-      if (!inp) return;
-      inp.value = '';
-      inp.click();
-    }
-
+    function abrirSeletorAnexoPagamento(idPagamento) { STATE.pagIdAnexoPendente = idPagamento; const inp = document.getElementById('pag-anexo-existente-input'); if (inp) { inp.value = ''; inp.click(); } }
     async function processarAnexoExistentePagamento(inp) {
-      const file = inp && inp.files ? inp.files[0] : null;
-      const idPagamento = STATE.pagIdAnexoPendente;
-      STATE.pagIdAnexoPendente = '';
+      const file = inp?.files?.[0]; const idPagamento = STATE.pagIdAnexoPendente; STATE.pagIdAnexoPendente = '';
       if (!file || !idPagamento) return;
-      if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado: até 15 MB.');
-
-      try {
-        const base64 = await lerArquivoBase64_(file);
-        const res = await api('anexarComprovantePagamento', {
-          idPagamento,
-          base64,
-          nomeArquivo: file.name,
-          mimeType: file.type
-        }, false, false, 'Enviando comprovante...');
-        if (res && res.ok) {
-          invalidarCacheFront(['pagamentos', 'vistos']);
-          toast(res.mensagem || 'Comprovante anexado!');
-          await renderCaches('sec-cache-hist');
-          atualizarNotificacoesComCache();
-        } else {
-          toast((res && res.erro) || 'Não foi possível anexar o comprovante.');
-        }
-      } catch (err) {
-        toast(err.message);
-      }
+      const base64 = await lerArquivoBase64_(file);
+      const res = await api('anexarComprovantePagamento', { idPagamento, base64, nomeArquivo: file.name, mimeType: file.type }, false, false, 'Enviando...');
+      if (res && res.ok) { invalidarCacheFront(['pagamentos', 'vistos']); toast('Comprovante anexado!'); await renderCaches('sec-cache-hist'); }
     }
-
     async function excluirPagamentoUI(idPagamento) {
-      if (!confirm('Confirma a exclusão deste registro de pagamento?')) return;
-      const res = await api('deletarPagamento', { idPagamento }, false, false, 'Excluindo pagamento...');
-      if (res && res.ok) {
-        invalidarCacheFront(['pagamentos', 'vistos']);
-        toast(res.mensagem || 'Pagamento excluído.');
-        await renderCaches('sec-cache-hist');
-        atualizarNotificacoesComCache();
-      } else {
-        toast((res && res.erro) || 'Não foi possível excluir o pagamento.');
-      }
+      if (!confirm('Excluir este pagamento?')) return;
+      const res = await api('deletarPagamento', { idPagamento }, false, false, 'Excluindo...');
+      if (res && res.ok) { invalidarCacheFront(['pagamentos', 'vistos']); toast('Pagamento excluído.'); await renderCaches('sec-cache-hist'); }
     }
-
     async function salvarCacheBaseUI() {
       const musicoID = document.getElementById('cache-user')?.value || '';
-      const valRaw = String(document.getElementById('cache-val')?.value ?? '').trim();
-      if (!musicoID) return toast('Selecione um integrante.');
-      if (valRaw === '' || isNaN(Number(valRaw)) || Number(valRaw) < 0) {
-        return toast('Informe um valor válido para o cachê base.');
-      }
-
-      const res = await api('salvarCache', {
-        musicoID,
-        valor: valRaw
-      }, false, false, 'Atualizando cachê base...');
-      if (res && res.ok) {
-        invalidarCacheFront(['ganhos', 'usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios']);
-        toast(res.mensagem || 'Cachê base atualizado!');
-        await renderCaches('sec-cache-base');
-      } else {
-        toast((res && res.erro) || 'Não foi possível atualizar o cachê base.');
-      }
+      const valor = parseMoedaBR_(document.getElementById('cache-val')?.value || 0);
+      const res = await api('salvarCache', { musicoID, valor }, false, false, 'Atualizando...');
+      if (res && res.ok) { invalidarCacheFront(['ganhos', 'usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios']); toast('Cachê base atualizado!'); await renderCaches('sec-cache-base'); }
     }
-
     async function salvarCacheAdicionalUI() {
       const idEvento = document.getElementById('add-ev')?.value || '';
       const instrumento = document.getElementById('add-inst')?.value || '';
       const nomeAdicional = document.getElementById('add-nome')?.value.trim() || '';
-      const valRaw = String(document.getElementById('add-val')?.value ?? '').trim();
-
-      if (!idEvento) return toast('Selecione um evento.');
-      if (!nomeAdicional) return toast('Informe o nome do profissional.');
-      if (valRaw === '' || isNaN(Number(valRaw)) || Number(valRaw) < 0) {
-        return toast('Informe um valor válido para o adicional.');
-      }
-
-      const res = await api('salvarCache', {
-        idEvento,
-        valor: valRaw,
-        adicional: { instrumento, nomeAdicional }
-      }, false, false, 'Lançando adicional...');
-      if (res && res.ok) {
-        invalidarCacheFront(['ganhos']);
-        toast(res.mensagem || 'Adicional lançado com sucesso!');
-        await renderCaches('sec-cache-add');
-      } else {
-        toast((res && res.erro) || 'Não foi possível lançar o adicional.');
-      }
+      const valor = parseMoedaBR_(document.getElementById('add-val')?.value || 0);
+      const res = await api('salvarCache', { idEvento, valor, adicional: { instrumento, nomeAdicional } }, false, false, 'Lançando...');
+      if (res && res.ok) { invalidarCacheFront(['ganhos']); toast('Adicional lançado!'); await renderCaches('sec-cache-add'); }
     }
 
     /* ========================================================================
@@ -11978,68 +11256,31 @@
     async function renderConfig() {
       const box = document.getElementById('main-content');
       if (!box || !STATE.usuario) return;
-
       if (STATE.usuario.Perfil !== 'master') {
-        box.innerHTML = `
-          <div class="card">
-            <div class="alert alert-danger" style="margin-top:0;">Acesso exclusivo ao Produtor Master.</div>
-          </div>
-        `;
+        box.innerHTML = '<div class="card"><div class="alert alert-danger" style="margin-top:0;">Acesso exclusivo ao Produtor Master.</div></div>';
         return;
       }
-
       const c = STATE.config || {};
       const syncBruto = Number(c.SYNC_INTERVAL_MS);
-      const syncAtual = (!isNaN(syncBruto) && syncBruto >= 10000)
-        ? Math.min(syncBruto, 300000)
-        : 20000;
+      const syncAtual = (!isNaN(syncBruto) && syncBruto >= 10000) ? Math.min(syncBruto, 300000) : 20000;
 
       box.innerHTML = `
         <div class="card">
           <h3>Parâmetros Gerais da Banda e Integração Google Calendar</h3>
           <form id="form-config" class="grid-2">
-            <div class="form-group">
-              <label for="cfg-nome">Nome da Banda</label>
-              <input id="cfg-nome" value="${esc(c.NOME_BANDA || '')}" />
-            </div>
-            <div class="form-group">
-              <label for="cfg-banner">URL do Banner (Contratos A4)</label>
-              <input id="cfg-banner" value="${esc(c.BANNER_URL || '')}" placeholder="https://..." />
-            </div>
-            <div class="form-group">
-              <label for="cfg-gas">Preço Padrão Combustível (R$/L)</label>
-              <input type="number" step="0.01" id="cfg-gas" value="${esc(String(c.PRECO_GASOLINA || '6.10').replace(',', '.'))}" />
-            </div>
-            <div class="form-group">
-              <label for="cfg-kml">Consumo Padrão Veículo (km/L)</label>
-              <input type="number" step="0.1" id="cfg-kml" value="${esc(String(c.CONSUMO_KM_L || '9.5').replace(',', '.'))}" />
-            </div>
-            <div class="form-group">
-              <label for="cfg-praca">Valor Médio por Praça de Pedágio (R$)</label>
-              <input type="number" step="0.01" id="cfg-praca" value="${esc(String(c.VALOR_MEDIO_PRACA_PEDAGIO || '11.80').replace(',', '.'))}" />
-            </div>
+            <div class="form-group"><label for="cfg-nome">Nome da Banda</label><input id="cfg-nome" value="${esc(c.NOME_BANDA || '')}" /></div>
+            <div class="form-group"><label for="cfg-banner">URL do Banner (Contratos A4)</label><input id="cfg-banner" value="${esc(c.BANNER_URL || '')}" /></div>
+            <div class="form-group"><label for="cfg-gas">Preço Padrão Combustível</label><input type="text" inputmode="numeric" id="cfg-gas" value="${esc(moeda(c.PRECO_GASOLINA || 6.10))}" oninput="aplicarMascaraMoedaInput(this)" /></div>
+            <div class="form-group"><label for="cfg-kml">Consumo Padrão Veículo (km/L)</label><input type="number" step="0.1" id="cfg-kml" value="${esc(String(c.CONSUMO_KM_L || '9.5').replace(',', '.'))}" /></div>
+            <div class="form-group"><label for="cfg-praca">Valor Médio por Praça de Pedágio</label><input type="text" inputmode="numeric" id="cfg-praca" value="${esc(moeda(c.VALOR_MEDIO_PRACA_PEDAGIO || 11.80))}" oninput="aplicarMascaraMoedaInput(this)" /></div>
             <div class="form-group">
               <label for="cfg-sync-interval">Intervalo de Sync em Tempo Real (ms)</label>
-              <input
-                type="number"
-                id="cfg-sync-interval"
-                min="10000"
-                max="300000"
-                step="1000"
-                required
-                value="${esc(syncAtual)}"
-                oninput="atualizarHintSyncConfig_(this.value)"
-              />
-              <small id="cfg-sync-hint" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">
-                Verificação atual: <strong>${esc(formatarIntervaloSyncTxt_(syncAtual))}</strong> (mín. 10000 ms = 10s, máx. 300000 ms = 5 min; padrão 20000 ms).
-              </small>
+              <input type="number" id="cfg-sync-interval" min="10000" max="300000" step="1000" required value="${esc(syncAtual)}" oninput="atualizarHintSyncConfig_(this.value)" />
+              <small id="cfg-sync-hint" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Verificação atual: <strong>${esc(formatarIntervaloSyncTxt_(syncAtual))}</strong>.</small>
             </div>
             <div class="form-group" style="grid-column: 1 / -1;">
-              <label for="cfg-gcal-client">Google OAuth Client ID (login Google Calendar dos usuários)</label>
-              <input id="cfg-gcal-client" value="${esc(c.GOOGLE_CLIENT_ID || '')}" placeholder="Ex.: 1234567890-xxxx.apps.googleusercontent.com" />
-              <small style="color:var(--cor-texto-suave);">
-                Opcional: crie um ID de cliente OAuth Web no Google Cloud Console adicionando a URL do seu GitHub Pages em "Origens JavaScript autorizadas".
-              </small>
+              <label for="cfg-gcal-client">Google OAuth Client ID</label>
+              <input id="cfg-gcal-client" value="${esc(c.GOOGLE_CLIENT_ID || '')}" />
             </div>
             <div class="form-group actions-row">
               <button type="submit" class="btn btn-primary">💾 Salvar Configurações</button>
@@ -12053,41 +11294,26 @@
         e.preventDefault();
         const btnSubmit = e.currentTarget.querySelector('button[type="submit"]');
         const syncVal = Number(document.getElementById('cfg-sync-interval')?.value || 0);
-
-        if (isNaN(syncVal) || syncVal < 10000 || syncVal > 300000) {
-          return toast('Informe um intervalo de sync entre 10000 ms (10s) e 300000 ms (5 min).');
-        }
-
+        if (isNaN(syncVal) || syncVal < 10000 || syncVal > 300000) return toast('Informe um intervalo entre 10000 e 300000 ms.');
         const dados = {
           NOME_BANDA: document.getElementById('cfg-nome').value.trim(),
           BANNER_URL: document.getElementById('cfg-banner').value.trim(),
-          PRECO_GASOLINA: document.getElementById('cfg-gas').value,
+          PRECO_GASOLINA: String(parseMoedaBR_(document.getElementById('cfg-gas').value)),
           CONSUMO_KM_L: document.getElementById('cfg-kml').value,
-          VALOR_MEDIO_PRACA_PEDAGIO: document.getElementById('cfg-praca').value,
+          VALOR_MEDIO_PRACA_PEDAGIO: String(parseMoedaBR_(document.getElementById('cfg-praca').value)),
           SYNC_INTERVAL_MS: String(Math.round(syncVal)),
           GOOGLE_CLIENT_ID: document.getElementById('cfg-gcal-client').value.trim()
         };
-
         if (btnSubmit) btnSubmit.disabled = true;
         try {
           const res = await api('salvarConfig', dados, false, false, 'Salvando configurações...');
           if (res && res.ok) {
             STATE.config = Object.assign({}, STATE.config, dados);
             if (typeof aplicarVersaoApp === 'function') aplicarVersaoApp();
-            const elBanda = document.getElementById('sidebar-banda');
-            if (elBanda && dados.NOME_BANDA) {
-              elBanda.alt = dados.NOME_BANDA;
-              elBanda.title = dados.NOME_BANDA;
-            }
             if (typeof iniciarSyncTempoReal === 'function') iniciarSyncTempoReal();
-            const syncTxt = formatarIntervaloSyncTxt_(dados.SYNC_INTERVAL_MS);
-            toast(res.mensagem ? `${res.mensagem} (Sync: ${syncTxt})` : `Configurações salvas! (Sync: ${syncTxt})`);
-          } else {
-            toast((res && res.erro) || 'Não foi possível salvar as configurações.');
-          }
-        } finally {
-          if (btnSubmit) btnSubmit.disabled = false;
-        }
+            toast(res.mensagem || 'Configurações salvas!');
+          } else { toast(res?.erro || 'Erro ao salvar.'); }
+        } finally { if (btnSubmit) btnSubmit.disabled = false; }
       });
     }
   </script>
