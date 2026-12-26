@@ -1771,12 +1771,12 @@
       {
         id: 'agenda',
         label: '📅 Agenda de Shows',
-        perfis: PERFIS_BANDA_GERAL,
+        perfis: [...PERFIS_BANDA_GERAL, 'produtor_organizacional'],
         submenus: [
           { id: 'sec-agenda-filtros', label: 'Filtros da Agenda', desc: 'Filtrar shows por mês, status ou cidade', perfis: ['master', 'produtor_evento'], match: 'Filtros da Agenda' },
           { id: 'sec-agenda-cadastro', label: 'Cadastrar Novo Show', desc: 'Novo show, horários, cachê e participantes', perfis: ['master', 'produtor_evento'], match: 'Cadastrar Novo Show' },
           { id: 'sec-agenda-gcal', label: '📆 Minha Google Agenda', desc: 'Conectar Google e sincronizar BANDA REPRISE', perfis: PERFIS_BANDA_GERAL, match: 'Minha Google Agenda' },
-          { id: 'sec-agenda-calendario', label: '🗓️ Calendário', desc: 'Visão mensal/semanal clicável de eventos', perfis: PERFIS_BANDA_GERAL, match: 'cal-mensal-container' },
+          { id: 'sec-agenda-calendario', label: '🗓️ Calendário', desc: 'Visão mensal/semanal clicável de eventos', perfis: [...PERFIS_BANDA_GERAL, 'produtor_organizacional'], match: 'cal-mensal-container' },
           { id: 'sec-agenda-novo-usr', label: '➕ Adicionar Novo Evento', desc: 'Criar evento particular (visível só ao Master)', perfis: PERFIS_NAO_GESTORES, match: 'Adicionar Novo Evento' },
           { id: 'sec-agenda-particulares', label: '🔒 Eventos Particulares dos Músicos', desc: 'Compromissos adicionados pelos músicos', perfis: ['master'], match: 'Eventos Particulares dos Músicos' },
           { id: 'sec-agenda-lista', label: '📋 Lista Completa de Shows', desc: 'Todos os shows com edição, visto e links', perfis: ['master', 'produtor_evento'], match: 'Lista Completa de Shows' },
@@ -5027,7 +5027,7 @@
         <div id="sec-agenda-novo-usr" class="card sec-submenu-anchor" style="border-left:5px solid var(--reprise-logo-ini);">
           <h3>➕ Adicionar Novo Evento</h3>
           <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-            O evento fica salvo na sua agenda, aparece <strong>automaticamente apenas para o Produtor Master</strong> e, com o Google Calendar conectado, é gravado em <strong>BANDA REPRISE</strong> (obrigatória) + nas agendas extras que você marcar.
+            O evento fica salvo na sua agenda, aparece <strong>automaticamente apenas para o Produtor Master</strong> e, com o Google Calendar conectado, é gravado em <strong>BANDA REPRISE</strong> (obrigatória) + nas agendas extras que você selecionar.
           </p>
           <form id="form-sugestao-evento">
             <div class="grid-4">
@@ -5057,6 +5057,7 @@
       const perfil = STATE.usuario.Perfil;
       const podeEditar = ['master', 'produtor_evento'].includes(perfil);
       const isMaster = perfil === 'master';
+      const ehOrg = perfil === 'produtor_organizacional';
       const itemMenu = ITENS_MENU.find(i => i.id === 'agenda');
       const subsAgenda = obterSubmenusVisiveis_(itemMenu, perfil);
       const subAtivo = subSecaoId || (STATE.telaAtual === 'agenda' ? (STATE.subSecaoAtiva || '') : '');
@@ -5237,12 +5238,15 @@
         ]);
         if (vRes && vRes.ok) STATE.vistos = vRes.vistos || [];
 
+        const avisoCal = podeEditar
+          ? ''
+          : (ehOrg
+              ? `<div class="alert alert-info" style="margin-top:0; margin-bottom:14px;">📅 Consulta do calendário de shows da banda.</div>`
+              : `<div class="alert alert-info" style="margin-top:0; margin-bottom:14px;">📅 Toque em qualquer dia no calendário para adicionar um evento particular.</div>`);
+
         box.innerHTML = `
           ${barraSubmenus}
-          ${!podeEditar ? `
-          <div class="alert alert-info" style="margin-top:0; margin-bottom:14px;">
-            📅 Toque em qualquer dia no calendário para adicionar um evento particular.
-          </div>` : ''}
+          ${avisoCal}
           <div id="sec-agenda-calendario" class="card sec-submenu-anchor">
             <div class="cal-desktop-wrap">
               <div class="cal-toolbar">
@@ -5280,7 +5284,7 @@
       }
 
       // 5) ADICIONAR NOVO EVENTO PARTICULAR (zero chamadas ao GAS ao abrir)
-      if (subAtivo === 'sec-agenda-novo-usr' && !podeEditar) {
+      if (subAtivo === 'sec-agenda-novo-usr' && !podeEditar && !ehOrg) {
         box.innerHTML = `
           ${barraSubmenus}
           ${renderBlocoAdicionarEventoUsuario()}
@@ -6077,16 +6081,36 @@
       return inst ? `${perfil} • ${inst}` : perfil;
     }
 
+    function subtrairMinutosHora_(horaStr, minutos) {
+      const m = String(horaStr || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return '';
+      const total = Number(m[1]) * 60 + Number(m[2]) - Number(minutos || 0);
+      const norm = ((total % 1440) + 1440) % 1440;
+      return String(Math.floor(norm / 60)).padStart(2, '0') + ':' + String(norm % 60).padStart(2, '0');
+    }
+
+    function extrairAlimentacaoEvento_(ev) {
+      const cfgAlim = String((STATE.config && (STATE.config.ALIMENTACAO_PADRAO || STATE.config.ALIMENTACAO)) || '').trim();
+      const obs = String((ev && ev.Observacoes) || '').trim();
+      if (obs) {
+        const match = obs.match(/alimenta[cç][aã]o\s*[:\-–]\s*([^\n|;]+)/i);
+        if (match && match[1]) return match[1].trim();
+      }
+      return cfgAlim || 'Não informada nas observações';
+    }
+
     function renderResumoEventoSelecaoEquipe_(idEvento) {
       const resumoEl = document.getElementById('eq-resumo-evento');
       const acoesEl = document.getElementById('eq-acoes-topo');
+      const btnCompilar = document.getElementById('btn-compilar-cronograma');
       const ev = (STATE.eventos || []).find(e => !e.Eh_Evento_Usuario && String(e.ID_Evento) === String(idEvento));
 
       if (acoesEl) acoesEl.classList.toggle('hidden', !ev);
+      if (btnCompilar) btnCompilar.classList.toggle('hidden', !ev);
       if (!resumoEl) return;
 
       if (!ev) {
-        resumoEl.innerHTML = '<p style="font-size:0.88rem; color:var(--cor-texto-suave); margin:0;">Escolha um show acima para visualizar os detalhes, montar as equipes ou imprimir a escala.</p>';
+        resumoEl.innerHTML = '<p style="font-size:0.88rem; color:var(--cor-texto-suave); margin:0;">Escolha um show acima para visualizar os detalhes, montar as equipes, compilar o cronograma ou imprimir a escala.</p>';
         return;
       }
 
@@ -6184,6 +6208,7 @@
               </div>
               <div id="eq-acoes-topo" class="actions-row ${STATE.eqEventoId ? '' : 'hidden'}">
                 <button type="button" class="btn btn-primary" onclick="navegar('equipes', 'equipes-blocos')">👥 Abrir Equipes 1, 2 e 3</button>
+                <button type="button" id="btn-compilar-cronograma" class="btn btn-success ${STATE.eqEventoId ? '' : 'hidden'}" onclick="abrirResumoCronogramaEventoUI()">📋 Compilar Cronograma</button>
                 <button type="button" class="btn btn-accent" onclick="imprimirEquipesA4()">🖨️ Imprimir A4</button>
               </div>
             </div>
@@ -6222,6 +6247,7 @@
             </div>
             <div id="eq-acoes-topo" class="actions-row ${STATE.eqEventoId ? '' : 'hidden'}">
               <button type="button" class="btn btn-success" onclick="salvarTodasEquipesUI()">💾 Salvar Todas</button>
+              <button type="button" id="btn-compilar-cronograma" class="btn btn-primary ${STATE.eqEventoId ? '' : 'hidden'}" onclick="abrirResumoCronogramaEventoUI()">📋 Compilar Cronograma</button>
               <button type="button" class="btn btn-accent" onclick="imprimirEquipesA4()">🖨️ Imprimir A4</button>
             </div>
           </div>
@@ -6252,6 +6278,7 @@
       garantirEstadoEquipes_();
       const container = document.getElementById('equipes-blocos');
       const acoesTopo = document.getElementById('eq-acoes-topo');
+      const btnCompilar = document.getElementById('btn-compilar-cronograma');
       const idEv = String(idEvento || '').trim();
       STATE.eqEventoId = idEv;
 
@@ -6260,6 +6287,7 @@
         STATE.equipesEstado = { '1': [], '2': [], '3': [] };
         STATE.eqHorariosMap = { '1': {}, '2': {}, '3': {} };
         if (acoesTopo) acoesTopo.classList.add('hidden');
+        if (btnCompilar) btnCompilar.classList.add('hidden');
         if (container) {
           container.innerHTML = `
             <div class="card" style="grid-column: 1 / -1;">
@@ -6305,6 +6333,7 @@
       STATE.equipesCarregadasEventoId = idEv;
 
       if (acoesTopo) acoesTopo.classList.remove('hidden');
+      if (btnCompilar) btnCompilar.classList.remove('hidden');
       if (container) desenharBlocosEquipes(idEv, horariosMap);
     }
 
@@ -6453,6 +6482,118 @@
       });
       const res = await api('salvarTodasEquipes', { idEvento, equipesPayload });
       toast((res && res.ok) ? res.mensagem : ((res && res.erro) || 'Não foi possível salvar as equipes.'));
+    }
+
+    async function abrirResumoCronogramaEventoUI() {
+      garantirEstadoEquipes_();
+      const idEvento = String(document.getElementById('eq-evento')?.value || STATE.eqEventoId || '').trim();
+      if (!idEvento) return toast('Selecione um evento primeiro.');
+
+      const eventos = await carregarEventosCache();
+      const ev = (Array.isArray(eventos) ? eventos : []).find(
+        e => !e.Eh_Evento_Usuario && String(e.ID_Evento) === idEvento
+      );
+      if (!ev) return toast('Evento não encontrado.');
+
+      if (STATE.equipesCarregadasEventoId !== idEvento) {
+        await carregarEquipesEvento(idEvento);
+      }
+
+      const hMap = lerHorariosEquipesDOM();
+      const h1 = hMap['1'] || {};
+      const h2 = hMap['2'] || {};
+      const h3 = hMap['3'] || {};
+
+      const qtdCarrosAtivos = [
+        (STATE.equipesEstado['1'] || []).length > 0 || h1.saida,
+        (STATE.equipesEstado['2'] || []).length > 0 || h2.saida || h2.montagemInicio,
+        (STATE.equipesEstado['3'] || []).length > 0 || h3.saida || h3.montagemInicio
+      ].filter(Boolean).length;
+
+      const horaEvento = String(ev.Horario_Inicio_Evento || '').trim();
+      const limiteChegadaCarros = horaEvento ? subtrairMinutosHora_(horaEvento, 60) : '';
+      const horaAcustico = String(ev.Horario_Show_Acustico || '').trim();
+      const alimentacao = extrairAlimentacaoEvento_(ev);
+      const observacoes = String(ev.Observacoes || '').trim() || 'Sem observações registradas.';
+
+      const linhas = [
+        `CRONOGRAMA — ${ev.Local} (${ev.Cidade})`,
+        `Data: ${formatarDataBR(ev.Data)}`,
+        `Horário de saída (Equipe 1): ${h1.saida || '-'}`,
+        `Início da montagem de som: ${h1.montagemInicio || '-'}`,
+        `Término da montagem de som: ${h1.montagemFim || '-'}`,
+        `Início do evento: ${horaEvento || '-'}`
+      ];
+      if (horaAcustico) linhas.push(`Início do acústico: ${horaAcustico}`);
+      if (qtdCarrosAtivos >= 2) {
+        const chegadaTxt = limiteChegadaCarros ? `até ${limiteChegadaCarros} (mín. 1h antes do evento)` : 'definir (mín. 1h antes do evento)';
+        linhas.push(`Chegada do 2º carro no local: ${chegadaTxt}`);
+        if (qtdCarrosAtivos >= 3 || (STATE.equipesEstado['3'] || []).length > 0 || h3.saida) {
+          linhas.push(`Chegada do 3º carro no local: ${chegadaTxt}`);
+        }
+      }
+      linhas.push(`Alimentação: ${alimentacao}`);
+      linhas.push(`Observações: ${observacoes}`);
+
+      window._ultimoCronogramaCompilado = linhas.join('\n');
+
+      const modal = document.getElementById('modal-detalhe-evento');
+      const corpo = document.getElementById('modal-detalhe-corpo');
+      if (!modal || !corpo) return;
+
+      corpo.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
+          <div>
+            <span class="badge badge-ok">Cronograma Compilado</span>
+            <h3 style="margin:4px 0 0; color:var(--cor-primaria);">${esc(ev.Local)} — ${esc(ev.Cidade)}</h3>
+            <small style="color:var(--cor-texto-suave);">${formatarDataBR(ev.Data)}</small>
+          </div>
+          <button type="button" class="btn-icon" onclick="fecharModalEvento()">✕</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px; font-size:0.9rem;">
+          <div style="padding:8px 12px; background:#F8FAFC; border:1px solid var(--cor-borda); border-radius:8px;">
+            <strong>Horário de saída:</strong> ${esc(h1.saida || '-')}
+          </div>
+          <div style="padding:8px 12px; background:#F8FAFC; border:1px solid var(--cor-borda); border-radius:8px;">
+            <strong>Montagem de som:</strong> ${esc(h1.montagemInicio || '-')} às ${esc(h1.montagemFim || '-')}
+          </div>
+          <div style="padding:8px 12px; background:#F8FAFC; border:1px solid var(--cor-borda); border-radius:8px;">
+            <strong>Início do evento:</strong> ${esc(horaEvento || '-')}
+            ${horaAcustico ? `<br/><strong>Início do acústico:</strong> ${esc(horaAcustico)}` : ''}
+          </div>
+          ${qtdCarrosAtivos >= 2 ? `
+          <div style="padding:8px 12px; background:#FEF3C7; border:1px solid #F59E0B; border-radius:8px; color:#78350F;">
+            <strong>2º carro (chegada no local):</strong> ${limiteChegadaCarros ? `até <strong>${esc(limiteChegadaCarros)}</strong> (mín. 1h antes do evento)` : 'definir (mín. 1h antes do evento)'}
+            ${(qtdCarrosAtivos >= 3 || (STATE.equipesEstado['3'] || []).length > 0 || h3.saida)
+              ? `<br/><strong>3º carro (chegada no local):</strong> ${limiteChegadaCarros ? `até <strong>${esc(limiteChegadaCarros)}</strong> (mín. 1h antes do evento)` : 'definir (mín. 1h antes do evento)'}`
+              : ''}
+          </div>` : ''}
+          <div style="padding:8px 12px; background:#F8FAFC; border:1px solid var(--cor-borda); border-radius:8px;">
+            <strong>Alimentação:</strong> ${esc(alimentacao)}
+          </div>
+          <div style="padding:8px 12px; background:#F8FAFC; border:1px solid var(--cor-borda); border-radius:8px; white-space:pre-wrap;">
+            <strong>Observações:</strong> ${esc(observacoes)}
+          </div>
+        </div>
+
+        <div class="actions-row" style="margin-top:16px; justify-content:flex-end;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="copiarCronogramaCompiladoUI()">📋 Copiar Resumo</button>
+          <button type="button" class="btn btn-accent btn-sm" onclick="fecharModalEvento(); imprimirEquipesA4();">🖨️ Imprimir A4</button>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    async function copiarCronogramaCompiladoUI() {
+      const txt = String(window._ultimoCronogramaCompilado || '').trim();
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        toast('Cronograma copiado para a área de transferência!');
+      } catch (e) {
+        toast('Não foi possível copiar automaticamente neste navegador.');
+      }
     }
 
     async function imprimirEquipesA4() {
