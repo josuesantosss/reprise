@@ -608,6 +608,15 @@
       max-width: 100%;
     }
 
+    .login-version-label {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--cor-texto-suave);
+      letter-spacing: 0.4px;
+    }
+
     /* ========================================================================
        [BLOCO 02] CSS ESPECÍFICO (SUBMENUS, HUB, LOADER LOGO, SYNC E IMPRESSÃO)
        ======================================================================== */
@@ -1427,7 +1436,7 @@
         alt="Banda Reprise"
         class="login-logo"
       />
-      <p class="subtitle">Gestão de shows, equipes, som, iluminação e cachês</p>
+      <p class="subtitle">Gestão de eventos</p>
       <div id="aviso-url-gas" class="alert alert-warn hidden">
         Configure a constante <strong>GAS_WEBAPP_URL</strong> no [BLOCO 04] do <code>index.html</code> com a URL <code>/exec</code> do seu Google Apps Script.
       </div>
@@ -1443,6 +1452,7 @@
         <button type="submit" class="btn btn-primary btn-lg btn-block">Entrar</button>
       </form>
       <div id="login-erro" class="alert alert-danger hidden"></div>
+      <div id="login-version-display" class="login-version-label">Versão --</div>
     </div>
   </div>
 
@@ -1585,7 +1595,7 @@
       }, opcoes);
     })();
     
-     /* ========================================================================
+/* ========================================================================
 - [BLOCO 04] CONFIGURAÇÃO DA API, CACHE, SYNC TEMPO REAL E SUBMENUS
 - ======================================================================== */
 
@@ -3908,7 +3918,7 @@
     function sincronizarEventosFuturosGcalMaster(op) { return sincronizarEventosFuturosGcalUsuario(op); 
           }
     
-     /* ========================================================================
+/* ========================================================================
 - [BLOCO 08] NAVEGAÇÃO, HUB SOB DEMANDA, SYNC TEMPO REAL E DASHBOARD COMPACTO
 - ======================================================================== */
 
@@ -11206,7 +11216,7 @@
       else toast((r && r.erro) || 'Não foi possível redefinir a senha.');
     }
 
-     /* ========================================================================
+    /* ========================================================================
 - [BLOCO 20] CONFIGURAÇÕES (MASTER + SYNC TEMPO REAL + GCAL) E FECHAMENTO
 - ======================================================================== */
 
