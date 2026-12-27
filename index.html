@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v3.3.0" />
+  <meta name="app-version" content="v3.3.1" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -1585,7 +1585,7 @@
       }, opcoes);
     })();
     
-    /* ========================================================================
+        /* ========================================================================
      * [BLOCO 04] CONFIGURAÇÃO DA API, CACHE, SYNC TEMPO REAL E SUBMENUS
      * ======================================================================== */
 
@@ -1761,6 +1761,41 @@
     const PERFIS_REUNIOES = ['master', 'produtor_evento', 'produtor_organizacional'];
     const PERFIS_EQUIPES = ['master', 'produtor_evento', 'produtor_organizacional'];
     const PERFIS_NAO_GESTORES = ['produtor_musical', 'tecnico_som', 'tecnico_luz', 'roadie', 'musico'];
+
+    const MENUS_FIXOS_IDS = ['dashboard', 'agenda', 'pagamentos', 'arquivos'];
+
+    const PERFIS_CONFIGURAVEIS_MENU = [
+      { id: 'musico', label: 'Músico' },
+      { id: 'produtor_evento', label: 'Produtor de Evento' },
+      { id: 'produtor_musical', label: 'Produtor Musical' },
+      { id: 'produtor_organizacional', label: 'Produtor(a) Organizacional' },
+      { id: 'tecnico_som', label: 'Técnico de Som' },
+      { id: 'tecnico_luz', label: 'Técnico de Iluminação' },
+      { id: 'roadie', label: 'Roadie / Staff' }
+    ];
+
+    function obterMapaPermissoesMenu_() {
+      const raw = STATE.config && STATE.config.MENU_PERMISSOES_JSON;
+      if (!raw) return {};
+      if (typeof raw === 'object') return raw;
+      try {
+        const parsed = JSON.parse(String(raw));
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function itemMenuPermitidoPorConfig_(item, perfil) {
+      if (!item || !perfil) return false;
+      if (perfil === 'master') return true;
+      if (MENUS_FIXOS_IDS.includes(item.id)) return true;
+
+      const mapa = obterMapaPermissoesMenu_();
+      const listaPerfil = mapa[perfil];
+      if (Array.isArray(listaPerfil)) return listaPerfil.includes(item.id);
+      return item.perfis.includes('*') || item.perfis.includes(perfil);
+    }
 
     const ITENS_MENU = [
       { id: 'dashboard', label: '🏠 Dashboard', perfis: PERFIS_BANDA_GERAL, submenus: [] },
@@ -3908,7 +3943,7 @@
     function sincronizarEventosFuturosGcalMaster(op) { return sincronizarEventosFuturosGcalUsuario(op); 
           }
     
-    /* ========================================================================
+        /* ========================================================================
      * [BLOCO 08] NAVEGAÇÃO, HUB SOB DEMANDA, SYNC TEMPO REAL E DASHBOARD COMPACTO
      * ======================================================================== */
 
@@ -3922,10 +3957,16 @@
 
     function obterSubmenusVisiveis_(itemMenu, perfil) {
       if (!itemMenu || !Array.isArray(itemMenu.submenus)) return [];
+      const mapa = obterMapaPermissoesMenu_();
+      const liberadoPeloMaster = Array.isArray(mapa[perfil]) && mapa[perfil].includes(itemMenu.id);
+
       const vistos = new Set();
       const lista = [];
       itemMenu.submenus.forEach(sub => {
-        if (!sub || (!sub.perfis.includes('*') && !sub.perfis.includes(perfil))) return;
+        if (!sub) return;
+        const permitidoPadrao = sub.perfis.includes('*') || sub.perfis.includes(perfil);
+        if (!permitidoPadrao && !liberadoPeloMaster) return;
+        // Evita mostrar submenus exclusivos de não-gestores (sec-agenda-novo-usr) se já tiver sec-agenda-cadastro
         if (vistos.has(sub.id)) return;
         vistos.add(sub.id);
         lista.push(sub);
@@ -4048,7 +4089,6 @@
       if (boot.config) STATE.config = boot.config;
       if (boot.sync) registrarSyncEstado_(boot.sync, 'full');
 
-      // Evita que um bootstrap restrito com [] apague ou bloqueie buscas sob demanda do Cronograma
       if (Array.isArray(boot.eventos) && (!ehOrgBoot || boot.eventos.length > 0)) {
         STATE.eventos = boot.eventos;
         if (boot.eventos.length > 0) cacheFrontSet('eventos', boot.eventos);
@@ -4095,7 +4135,6 @@
       const ehOrg = perfil === 'produtor_organizacional';
 
       if (!ehOrg) {
-        // 1) Meus pagamentos individuais e comprovantes
         (STATE.pagamentos || [])
           .filter(p => String(p.Musico_ID) === meuId)
           .slice(0, 10)
@@ -4113,7 +4152,6 @@
             });
           });
 
-        // 2) Próximos shows da banda e eventos particulares dos músicos
         (STATE.eventos || [])
           .filter(ev => ev.Data >= hoje && String(ev.Status || '').toLowerCase() !== 'cancelado')
           .slice(0, 12)
@@ -4148,7 +4186,6 @@
           });
       }
 
-      // 3) Comunicados (liberados para todos, inclusive Produtor(a) Organizacional)
       const comsCache = cacheFrontGet('comunicados');
       const coms = (comsCache && comsCache.comunicados) ? comsCache.comunicados : [];
       coms.slice(0, 10).forEach(c => {
@@ -4166,7 +4203,6 @@
       });
 
       if (!ehOrg) {
-        // 4) Arquivos enviados por produtores
         const arqsCache = cacheFrontGet('arquivos');
         const arqs = (arqsCache && arqsCache.arquivos) ? arqsCache.arquivos : [];
         arqs.slice(0, 10).forEach(a => {
@@ -4224,12 +4260,10 @@
         }
       };
 
-      // Hub de submenus não exibe dados externos (apenas atalhos leves)
       const itemMenu = ITENS_MENU.find(i => i.id === tela);
       const subs = obterSubmenusVisiveis_(itemMenu, STATE.usuario.Perfil);
       if (subs.length > 0 && !sub) return;
 
-      // Dashboard (já pré-aquecido por aplicarBootstrap)
       if (tela === 'dashboard') {
         if (setAbas.has('AGENDA') || setAbas.has('EQUIPES') || setAbas.has('VISTOS')) {
           await renderDashboard();
@@ -4238,7 +4272,6 @@
         return;
       }
 
-      // Meus Pagamentos (já pré-aquecido por aplicarBootstrap)
       if (tela === 'pagamentos') {
         if (setAbas.has('PAGAMENTOS') || setAbas.has('VISTOS')) {
           await renderMeusPagamentos();
@@ -4247,7 +4280,6 @@
         return;
       }
 
-      // Agenda: atualiza apenas visões de leitura sem mexer nos formulários
       if (tela === 'agenda') {
         const mudouAgenda = setAbas.has('AGENDA') || setAbas.has('EVENTOS_SUGERIDOS') || setAbas.has('EQUIPES') || setAbas.has('VISTOS');
         if (!mudouAgenda) return;
@@ -4274,7 +4306,6 @@
         return;
       }
 
-      // Arquivos & Comunicados: atualiza apenas listas (já pré-aquecidas por aplicarBootstrap)
       if (tela === 'arquivos') {
         if (sub === 'sec-arq-com-form' || sub === 'sec-arq-upload') return;
         const mudouArq = setAbas.has('COMUNICADOS') || setAbas.has('ARQUIVOS') || setAbas.has('VISTOS');
@@ -4285,7 +4316,6 @@
         return;
       }
 
-      // Reuniões: atualiza apenas Documentos Salvos sem tocar no briefing/editor
       if (tela === 'reunioes') {
         if (sub === 'sec-reu-salvos' && setAbas.has('REUNIOES')) {
           if (usuarioEstaEditandoFormulario_()) return avisaPendente();
@@ -4296,7 +4326,6 @@
         return;
       }
 
-      // Contatos & Subs
       if (tela === 'contatos') {
         if (setAbas.has('CONTATOS') || setAbas.has('SUBS') || setAbas.has('USUARIOS')) {
           if (usuarioEstaEditandoFormulario_()) return avisaPendente();
@@ -4307,7 +4336,6 @@
         return;
       }
 
-      // Cachês e Ganhos: atualiza histórico, ganhos e resumo sem apagar formulários
       if (tela === 'caches') {
         const ehLeituraCache = ['sec-cache-hist', 'sec-cache-ganhos', 'sec-cache-resumo'].includes(sub);
         if (!ehLeituraCache) return;
@@ -4323,7 +4351,6 @@
         return;
       }
 
-      // Usuários Cadastrados (lista)
       if (tela === 'usuarios' && sub === 'sec-usr-lista') {
         if (setAbas.has('USUARIOS') || setAbas.has('PERFIS')) {
           if (usuarioEstaEditandoFormulario_()) return avisaPendente();
@@ -4334,7 +4361,6 @@
         return;
       }
 
-      // Despesas (tabela consolidada)
       if (tela === 'despesas' && sub === 'sec-desp-tabela' && setAbas.has('DESPESAS')) {
         if (usuarioEstaEditandoFormulario_()) return avisaPendente();
         await api('listarDespesas', {}, true, true);
@@ -4343,7 +4369,6 @@
         return;
       }
 
-      // Outras telas com edição/canvas: apenas avisa discretamente
       const mudouOutra =
         (tela === 'equipes' && (setAbas.has('EQUIPES') || setAbas.has('AGENDA') || setAbas.has('USUARIOS'))) ||
         (tela === 'som' && (setAbas.has('MESAS_SOM') || setAbas.has('MESA_SOM_CANAL') || setAbas.has('MESA_SOM_RETORNO'))) ||
@@ -4357,6 +4382,7 @@
       const res = await api('bootstrap', {}, false, true, 'Atualizando dados...');
       if (res.ok && res.bootstrap) {
         aplicarBootstrap(res.bootstrap);
+        montarMenu();
         toast('Dados atualizados da planilha!');
       }
       await navegar(STATE.telaAtual, STATE.subSecaoAtiva);
@@ -4386,9 +4412,10 @@
       STATE.submenusAbertos = {};
       if (telaInicial === 'reunioes') STATE.submenusAbertos.reunioes = true;
 
-      montarMenu();
       if (bootstrapInicial) aplicarBootstrap(bootstrapInicial);
       else verificarNotificacoes(true);
+
+      montarMenu();
 
       if (typeof iniciarSyncTempoReal === 'function') iniciarSyncTempoReal();
       navegar(telaInicial, '');
@@ -4426,7 +4453,7 @@
       nav.innerHTML = '';
 
       ITENS_MENU.forEach(item => {
-        if (!item.perfis.includes('*') && !item.perfis.includes(perfil)) return;
+        if (!itemMenuPermitidoPorConfig_(item, perfil)) return;
 
         const subs = obterSubmenusVisiveis_(item, perfil);
         const labelItem = obterLabelMenuItem_(item, perfil);
@@ -4458,12 +4485,8 @@
         }
 
         btn.onclick = () => {
-          if (subs.length > 0) {
-            STATE.submenusAbertos[item.id] = true;
-            navegar(item.id, '');
-          } else {
-            navegar(item.id, '');
-          }
+          STATE.submenusAbertos[item.id] = true;
+          navegar(item.id, '');
           if (window.innerWidth <= 860) toggleMenu(false);
         };
 
@@ -4593,7 +4616,7 @@
     async function navegar(tela, subSecaoId = '', ehSyncSilencioso = false) {
       const perfil = STATE.usuario ? STATE.usuario.Perfil : '';
       let itemMenu = ITENS_MENU.find(i => i.id === tela);
-      if (itemMenu && !itemMenu.perfis.includes('*') && !itemMenu.perfis.includes(perfil)) {
+      if (itemMenu && !itemMenuPermitidoPorConfig_(itemMenu, perfil)) {
         toast('Acesso não permitido para o seu perfil.');
         tela = obterTelaInicialUsuario_();
         subSecaoId = '';
@@ -4616,7 +4639,6 @@
         ? `${labelMenu} • ${subObj.label}`
         : labelMenu;
 
-      // Submenus sob demanda: clicar no item pai abre apenas o Hub leve (ZERO chamadas à API)
       if (subs.length > 0 && !subValidoId) {
         renderHubSubmenus_(itemMenu, subs);
         if (!ehSyncSilencioso) window.scrollTo(0, 0);
@@ -11225,8 +11247,8 @@
       else toast((r && r.erro) || 'Não foi possível redefinir a senha.');
     }
 
-    /* ========================================================================
-     * [BLOCO 20] CONFIGURAÇÕES (MASTER + SYNC TEMPO REAL + GCAL) E FECHAMENTO
+        /* ========================================================================
+     * [BLOCO 20] CONFIGURAÇÕES (MASTER + SYNC TEMPO REAL + GCAL + MENU)
      * ======================================================================== */
 
     function formatarIntervaloSyncTxt_(ms) {
@@ -11251,6 +11273,122 @@
         return;
       }
       el.innerHTML = `Verificação atual: <strong>${esc(formatarIntervaloSyncTxt_(n))}</strong> (mín. 10000 ms = 10s, máx. 300000 ms = 5 min; padrão 20000 ms).`;
+    }
+
+    function coletarPermissoesMenuCheckbox_() {
+      const mapa = {};
+      PERFIS_CONFIGURAVEIS_MENU.forEach(p => {
+        const marcados = Array.from(
+          document.querySelectorAll(`.chk-menu-perfil[data-perfil="${p.id}"]:checked`)
+        ).map(el => String(el.dataset.menuId || '').trim());
+
+        MENUS_FIXOS_IDS.forEach(fixo => {
+          if (!marcados.includes(fixo)) marcados.push(fixo);
+        });
+        mapa[p.id] = marcados;
+      });
+      return mapa;
+    }
+
+    function renderMatrizPermissoesMenuHtml_() {
+      const mapaAtual = obterMapaPermissoesMenu_();
+      const itensConfiguraveis = ITENS_MENU.filter(i => i.id !== 'config');
+
+      const linhas = itensConfiguraveis.map(item => {
+        const ehFixo = MENUS_FIXOS_IDS.includes(item.id);
+        const labelBase = item.label || item.id;
+
+        const colunas = PERFIS_CONFIGURAVEIS_MENU.map(p => {
+          const listaCfg = mapaAtual[p.id];
+          const padrao = item.perfis.includes('*') || item.perfis.includes(p.id);
+          const checked = ehFixo ? true : (Array.isArray(listaCfg) ? listaCfg.includes(item.id) : padrao);
+
+          return `
+            <td style="text-align:center;">
+              <input
+                type="checkbox"
+                class="chk-menu-perfil"
+                data-perfil="${esc(p.id)}"
+                data-menu-id="${esc(item.id)}"
+                ${checked ? 'checked' : ''}
+                ${ehFixo ? 'disabled title="Item fixo obrigatório"' : ''}
+              />
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr>
+            <td>
+              <strong>${esc(labelBase)}</strong>
+              ${ehFixo ? ' <span class="badge badge-ok">Fixo</span>' : ''}
+            </td>
+            ${colunas}
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div class="card" style="border-left:5px solid var(--reprise-logo-ini);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">🔐 Permissões de Menu por Perfil</h3>
+              <small style="color:var(--cor-texto-suave);">
+                Itens fixos (<strong>Dashboard</strong>, <strong>Agenda de Shows</strong>, <strong>Meus Pagamentos</strong> e <strong>Arquivos &amp; Comunicados</strong>) permanecem sempre ativos.
+              </small>
+            </div>
+            <div class="actions-row">
+              <button type="button" class="btn btn-outline btn-sm" onclick="restaurarPermissoesMenuPadraoUI()">↩️ Restaurar Padrão</button>
+              <button type="button" class="btn btn-success btn-sm" onclick="salvarPermissoesMenuMasterUI()">💾 Salvar Permissões do Menu</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Opção do Menu</th>
+                  ${PERFIS_CONFIGURAVEIS_MENU.map(p => `<th style="text-align:center;">${esc(p.label)}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>${linhas}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function salvarPermissoesMenuMasterUI() {
+      const mapa = coletarPermissoesMenuCheckbox_();
+      const jsonStr = JSON.stringify(mapa);
+      const dados = Object.assign({}, STATE.config || {}, {
+        MENU_PERMISSOES_JSON: jsonStr
+      });
+
+      const res = await api('salvarConfig', dados, false, false, 'Salvando permissões do menu...');
+      if (res && res.ok) {
+        STATE.config.MENU_PERMISSOES_JSON = jsonStr;
+        montarMenu();
+        toast('Permissões de menu salvas! Elas já valem para os demais usuários.');
+      } else {
+        toast((res && res.erro) || 'Não foi possível salvar as permissões do menu.');
+      }
+    }
+
+    async function restaurarPermissoesMenuPadraoUI() {
+      if (!confirm('Restaurar as permissões de menu para o padrão original do sistema?')) return;
+      const dados = Object.assign({}, STATE.config || {}, {
+        MENU_PERMISSOES_JSON: ''
+      });
+
+      const res = await api('salvarConfig', dados, false, false, 'Restaurando padrão do menu...');
+      if (res && res.ok) {
+        STATE.config.MENU_PERMISSOES_JSON = '';
+        montarMenu();
+        await renderConfig();
+        toast('Permissões do menu restauradas ao padrão.');
+      } else {
+        toast((res && res.erro) || 'Não foi possível restaurar o padrão.');
+      }
     }
 
     async function renderConfig() {
@@ -11288,6 +11426,7 @@
             </div>
           </form>
         </div>
+        ${renderMatrizPermissoesMenuHtml_()}
       `;
 
       document.getElementById('form-config')?.addEventListener('submit', async e => {
@@ -11302,7 +11441,8 @@
           CONSUMO_KM_L: document.getElementById('cfg-kml').value,
           VALOR_MEDIO_PRACA_PEDAGIO: String(parseMoedaBR_(document.getElementById('cfg-praca').value)),
           SYNC_INTERVAL_MS: String(Math.round(syncVal)),
-          GOOGLE_CLIENT_ID: document.getElementById('cfg-gcal-client').value.trim()
+          GOOGLE_CLIENT_ID: document.getElementById('cfg-gcal-client').value.trim(),
+          MENU_PERMISSOES_JSON: String((STATE.config && STATE.config.MENU_PERMISSOES_JSON) || '')
         };
         if (btnSubmit) btnSubmit.disabled = true;
         try {
