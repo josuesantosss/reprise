@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v4.0.1" />
+  <meta name="app-version" content="v4.0.2" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -1771,6 +1771,7 @@
     const PERFIS_REUNIOES = ['master', 'produtor_evento', 'produtor_organizacional'];
     const PERFIS_EQUIPES = ['master', 'produtor_evento', 'produtor_organizacional'];
     const PERFIS_NAO_GESTORES = ['produtor_musical', 'tecnico_som', 'tecnico_luz', 'roadie', 'musico'];
+    const PERFIS_AGENDA_USUARIO = ['produtor_musical', 'tecnico_som', 'tecnico_luz', 'roadie', 'musico'];
 
     const ITENS_MENU = [
       { id: 'dashboard', label: '🏠 Dashboard', perfis: PERFIS_BANDA_GERAL, submenus: [] },
@@ -1795,8 +1796,8 @@
           { id: 'sec-agenda-gcal', label: '⚙️ Minha Google Agenda', desc: 'Conectar Google e sincronizar BANDA REPRISE', perfis: PERFIS_BANDA_GERAL, match: 'Minha Google Agenda' },
           { id: 'sec-agenda-particulares', label: '🔒 Eventos Particulares dos Músicos', desc: 'Compromissos adicionados pelos músicos', perfis: ['master'], match: 'Eventos Particulares dos Músicos' },
           { id: 'sec-agenda-lista', label: '📋 Lista Completa de Shows', desc: 'Todos os shows com edição, visto e links', perfis: ['master', 'produtor_evento'], match: 'Lista Completa de Shows' },
-          { id: 'sec-agenda-novo-usr', label: '➕ Adicionar Novo Evento', desc: 'Criar evento particular (visível só ao Master)', perfis: PERFIS_NAO_GESTORES, match: 'Adicionar Novo Evento' },
-          { id: 'sec-agenda-lista', label: '📋 Meus Shows e Eventos', desc: 'Seus shows confirmados e compromissos', perfis: PERFIS_NAO_GESTORES, match: 'Meus Shows e Eventos' }
+          { id: 'sec-agenda-novo-usr', label: '➕ Adicionar Novo Evento', desc: 'Criar evento particular (visível só ao Master)', perfis: PERFIS_AGENDA_USUARIO, match: 'Adicionar Novo Evento' },
+          { id: 'sec-agenda-lista', label: '📋 Meus Shows e Eventos', desc: 'Seus shows confirmados e compromissos', perfis: PERFIS_AGENDA_USUARIO, match: 'Meus Shows e Eventos' }
         ]
       },
       {
