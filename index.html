@@ -608,6 +608,15 @@
       max-width: 100%;
     }
 
+    .login-version-label {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--cor-texto-suave);
+      letter-spacing: 0.4px;
+    }
+
     /* ========================================================================
        [BLOCO 02] CSS ESPECÍFICO (SUBMENUS, HUB, LOADER LOGO, SYNC E IMPRESSÃO)
        ======================================================================== */
@@ -1443,6 +1452,7 @@
         <button type="submit" class="btn btn-primary btn-lg btn-block">Entrar</button>
       </form>
       <div id="login-erro" class="alert alert-danger hidden"></div>
+      <div id="login-version-display" class="login-version-label">Versão --</div>
     </div>
   </div>
 
@@ -3981,8 +3991,10 @@
 
     function aplicarVersaoApp() {
       const versao = obterVersaoApp();
-      const el = document.getElementById('app-version-display');
-      if (el) el.textContent = 'Versão ' + versao;
+      const elSide = document.getElementById('app-version-display');
+      const elLogin = document.getElementById('login-version-display');
+      if (elSide) elSide.textContent = 'Versão ' + versao;
+      if (elLogin) elLogin.textContent = 'Versão ' + versao;
       document.title = STATE.config.NOME_BANDA || 'Banda Reprise';
     }
 
