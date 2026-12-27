@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v4.0.3" />
+  <meta name="app-version" content="v4.0.4" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -1595,9 +1595,9 @@
       }, opcoes);
     })();
     
-/* ========================================================================
-- [BLOCO 04] CONFIGURAÇÃO DA API, CACHE, SYNC TEMPO REAL E SUBMENUS
-- ======================================================================== */
+    /* ========================================================================
+     * [BLOCO 04] CONFIGURAÇÃO DA API, CACHE, SYNC TEMPO REAL E SUBMENUS
+     * ======================================================================== */
 
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
     const LOGO_BANDA_URL = 'https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png';
@@ -1903,7 +1903,8 @@
 
     function obterLabelMenuItem_(item, perfil) {
       if (!item) return '';
-      if (item.labelPorPerfil && perfil && item.labelPorPerfil[perfil]) return item.labelPorPerfil[perfil];
+      const p = normalizarPerfil_(perfil);
+      if (item.labelPorPerfil && p && item.labelPorPerfil[p]) return item.labelPorPerfil[p];
       return item.label || '';
     }
 
