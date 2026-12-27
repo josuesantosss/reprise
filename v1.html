@@ -3957,10 +3957,16 @@
 
     function obterSubmenusVisiveis_(itemMenu, perfil) {
       if (!itemMenu || !Array.isArray(itemMenu.submenus)) return [];
+      const mapa = obterMapaPermissoesMenu_();
+      const liberadoPeloMaster = Array.isArray(mapa[perfil]) && mapa[perfil].includes(itemMenu.id);
+
       const vistos = new Set();
       const lista = [];
       itemMenu.submenus.forEach(sub => {
-        if (!sub || (!sub.perfis.includes('*') && !sub.perfis.includes(perfil))) return;
+        if (!sub) return;
+        const permitidoPadrao = sub.perfis.includes('*') || sub.perfis.includes(perfil);
+        if (!permitidoPadrao && !liberadoPeloMaster) return;
+        // Evita mostrar submenus exclusivos de não-gestores (sec-agenda-novo-usr) se já tiver sec-agenda-cadastro
         if (vistos.has(sub.id)) return;
         vistos.add(sub.id);
         lista.push(sub);
