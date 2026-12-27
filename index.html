@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v4.0.4" />
+  <meta name="app-version" content="v4.0.5" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -2774,9 +2774,9 @@
       }
     }
     
-         /* ========================================================================
-     * [BLOCO 07] GOOGLE CALENDAR (TODOS + AGENDA "BANDA REPRISE") E APPLE .ICS
-     * ======================================================================== */
+     /* ========================================================================
+          * [BLOCO 07] GOOGLE CALENDAR (TODOS + AGENDA "BANDA REPRISE") E APPLE .ICS
+          * ======================================================================== */
 
     const LEMBRETES_CALENDARIO_MIN = [10080, 4320, 180]; // 1 semana, 3 dias e 3 horas
     const GCAL_SCOPES = 'https://www.googleapis.com/auth/calendar';
@@ -2887,7 +2887,6 @@
       return ag && String(ag.nome || '').trim().toUpperCase() === GCAL_NOME_AGENDA_PADRAO;
     }
 
-    // Mantém o nome original para compatibilidade com iniciarApp() no [BLOCO 08], agora liberado para TODOS os perfis
     function atualizarBotaoGcalMaster() {
       const btn = document.getElementById('btn-master-gcal');
       if (!btn) return;
@@ -2921,7 +2920,7 @@
 
       const clientId = String(STATE.config.GOOGLE_CLIENT_ID || '').trim();
       if (!clientId) {
-        if (STATE.usuario.Perfil === 'master') {
+        if (normalizarPerfil_(STATE.usuario.Perfil) === 'master') {
           toast('Informe o "Google OAuth Client ID" na tela ⚙️ Configurações para liberar o login.');
           navegar('config');
         } else {
@@ -3041,13 +3040,11 @@
         agendas = rList.agendas;
       }
 
-      // 1) Se já salvamos um ID e ele ainda existe com permissão de gravação, reutiliza
       if (STATE.gcalBandaRepriseId) {
         const porId = agendas.find(a => a.id === STATE.gcalBandaRepriseId && agendaGravavelGcal_(a));
         if (porId) return { ok: true, id: porId.id, criada: false, agenda: porId };
       }
 
-      // 2) Procura agenda "BANDA REPRISE" pertencente ao usuário (priorizando secundária se houver conflito)
       const existentesNome = agendas.filter(a => ehAgendaBandaReprise_(a) && a.accessRole === 'owner');
       const existente = existentesNome.find(a => !a.primary) || existentesNome[0] || null;
       if (existente) {
@@ -3056,7 +3053,6 @@
         return { ok: true, id: existente.id, criada: false, agenda: existente };
       }
 
-      // 3) Não existe ainda — cria a agenda secundária "BANDA REPRISE" na conta Google do usuário
       const resp = await fetch('https://www.googleapis.com/calendar/v3/calendars', {
         method: 'POST',
         headers: {
@@ -3085,7 +3081,6 @@
       const novoId = String(criada.id || '');
       if (!novoId) return { ok: false, status: 500, erro: 'ID da agenda BANDA REPRISE não retornado.' };
 
-      // Tenta aplicar cor roxa da identidade Banda Reprise (opcional)
       try {
         await fetch(
           'https://www.googleapis.com/calendar/v3/users/me/calendarList/' + encodeURIComponent(novoId) + '?colorRgbFormat=true',
@@ -3198,7 +3193,6 @@
           (data.items || []).forEach(item => {
             if (item.status === 'cancelled') return;
 
-            // Ignora eventos já sincronizados pelo WebApp para não duplicar no calendário HTML
             const priv = (item.extendedProperties && item.extendedProperties.private) || {};
             if (String(priv.repriseApp || '') === 'true') return;
 
@@ -3337,7 +3331,7 @@
     function renderCardGoogleAgendasUsuario() {
       if (!STATE.usuario) return '';
       carregarEstadoGcalDoUsuarioAtual_();
-      const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
+      const podeEditar = ['master', 'produtor_evento'].includes(normalizarPerfil_(STATE.usuario.Perfil));
 
       if (!gcalUsuarioConectado_()) {
         return `
@@ -3425,7 +3419,6 @@
       `;
     }
 
-    // Alias mantido para compatibilidade
     function renderCardGoogleAgendasMaster() {
       return renderCardGoogleAgendasUsuario();
     }
@@ -3554,10 +3547,10 @@
         reminders: {
           useDefault: false,
           overrides: [
-            { method: 'popup', minutes: LEMBRETES_CALENDARIO_MIN[0] }, // 1 semana (10080)
+            { method: 'popup', minutes: LEMBRETES_CALENDARIO_MIN[0] },
             { method: 'email', minutes: LEMBRETES_CALENDARIO_MIN[0] },
-            { method: 'popup', minutes: LEMBRETES_CALENDARIO_MIN[1] }, // 3 dias (4320)
-            { method: 'popup', minutes: LEMBRETES_CALENDARIO_MIN[2] }  // 3 horas (180)
+            { method: 'popup', minutes: LEMBRETES_CALENDARIO_MIN[1] },
+            { method: 'popup', minutes: LEMBRETES_CALENDARIO_MIN[2] }
           ]
         }
       };
@@ -3700,7 +3693,6 @@
       return { ok: true, status: resp.status, acao: existente ? 'atualizado' : 'criado' };
     }
 
-    // Salva um show/evento da plataforma EXCLUSIVAMENTE na agenda BANDA REPRISE do usuário logado
     async function enviarEventoGcalBandaReprise_(ev) {
       if (!gcalUsuarioConectado_()) return false;
       try {
@@ -3713,7 +3705,6 @@
       }
     }
 
-    // Salva evento criado pelo usuário na agenda BANDA REPRISE (obrigatória) + agendas extras escolhidas por ele
     async function salvarEventoUsuarioNoGoogle_(ev, extrasIds = []) {
       if (!gcalUsuarioConectado_()) return { ok: false, salvos: 0, total: 0, erros: 0 };
 
@@ -3761,7 +3752,6 @@
           return;
         }
 
-        // Garante sempre que a agenda "BANDA REPRISE" exista na conta de quem logar
         const rep = await garantirAgendaBandaRepriseGcal_(rAg.agendas);
         if (!rep.ok) {
           toast('Não foi possível criar/acessar a agenda ' + GCAL_NOME_AGENDA_PADRAO + ': ' + rep.erro);
@@ -3885,7 +3875,6 @@
       return 'https://calendar.google.com/calendar/render?' + params.toString();
     }
 
-    // URL HTTPS no GAS (?api=ics) que entrega um .ics real com os 3 alarmes para iPhone/iPad/Mac
     function montarUrlCalendarioApple(ev) {
       const d = montarDadosCalendarioEvento_(ev);
       if (!d || !GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1) return '#';
@@ -3927,8 +3916,7 @@
     function gerenciarBotaoGcalMaster() { return gerenciarBotaoGcalUsuario(); }
     function conectarGoogleCalendarMaster() { return conectarGoogleCalendarUsuario(); }
     function enviarEventoGcalOAuthMaster(ev) { return enviarEventoGcalBandaReprise_(ev); }
-    function sincronizarEventosFuturosGcalMaster(op) { return sincronizarEventosFuturosGcalUsuario(op); 
-          }
+    function sincronizarEventosFuturosGcalMaster(op) { return sincronizarEventosFuturosGcalUsuario(op); }
     
     /* ========================================================================
      * [BLOCO 08] NAVEGAÇÃO, HUB SOB DEMANDA, SYNC TEMPO REAL E DASHBOARD COMPACTO
