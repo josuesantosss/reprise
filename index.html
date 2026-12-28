@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v4.0.6" />
+  <meta name="app-version" content="v4.0.7" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -4769,8 +4769,8 @@
     }
 
     /* ========================================================================
-     * [BLOCO 09] AGENDA — CARREGAMENTO SOB DEMANDA POR SUBMENU E GCAL
-     * ======================================================================== */
+- [BLOCO 09] AGENDA — CARREGAMENTO SOB DEMANDA POR SUBMENU (AGENDA INTERNA)
+- ======================================================================== */
 
     function renderizarCheckboxesParticipantesEvento(selecionados = [], containerId = 'ev-participantes-grid', chkClass = 'chk-ev-participante') {
       const box = document.getElementById(containerId);
@@ -4852,7 +4852,7 @@
         <div id="sec-agenda-novo-usr" class="card sec-submenu-anchor" style="border-left:5px solid var(--reprise-logo-ini);">
           <h3>➕ Adicionar Novo Evento Particular</h3>
           <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-            O evento fica salvo na sua agenda, aparece <strong>automaticamente apenas para o Produtor Master</strong> e, com o Google Calendar conectado, é gravado em <strong>BANDA REPRISE</strong> (obrigatória) + nas agendas extras que você selecionar.
+            O evento fica salvo na agenda interna do aplicativo e aparece <strong>automaticamente apenas para você e para o Produtor Master</strong>.
           </p>
           <form id="form-sugestao-evento">
             <div class="grid-4">
@@ -4864,8 +4864,6 @@
               <div class="form-group"><label for="sug-end">Endereço</label><input type="text" id="sug-end" placeholder="Rua / Av." /></div>
               <div class="form-group" style="grid-column: 1 / -1;"><label for="sug-obs">Observações</label><input type="text" id="sug-obs" placeholder="Contato, detalhes do evento..." /></div>
             </div>
-
-            ${renderCheckboxesAgendasDestinoUsuario('chk-sug-gcal-extra')}
 
             <div class="actions-row" style="justify-content:flex-end;">
               <button type="submit" class="btn btn-primary">➕ Adicionar na Agenda</button>
@@ -4887,7 +4885,6 @@
       const subsAgenda = obterSubmenusVisiveis_(itemMenu, perfil);
       const subAtivo = subSecaoId || (STATE.telaAtual === 'agenda' ? (STATE.subSecaoAtiva || '') : '');
 
-      // Se nenhum submenu foi selecionado (ou perfil não tem acesso a ele), exibe o Hub sem consultar APIs
       if (!subAtivo || !subsAgenda.some(s => s.id === subAtivo)) {
         if (itemMenu && subsAgenda.length) renderHubSubmenus_(itemMenu, subsAgenda);
         return;
@@ -4896,9 +4893,8 @@
       STATE.subSecaoAtiva = subAtivo;
       box.dataset.subMode = 'single';
       const barraSubmenus = renderBarraSubmenusHtml_(itemMenu, subsAgenda, subAtivo);
-      const gcalAtivo = gcalUsuarioConectado_();
 
-      // 1) FILTROS DA AGENDA (carrega eventos/vistos sob demanda e exibe resultados logo abaixo)
+      // 1) FILTROS DA AGENDA
       if (subAtivo === 'sec-agenda-filtros' && podeEditar) {
         const [eventos, vRes] = await Promise.all([
           carregarEventosCache(),
@@ -4911,7 +4907,6 @@
           <div id="sec-agenda-filtros" class="card sec-submenu-anchor">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
               <h3 style="margin:0;">Filtros da Agenda</h3>
-              <button type="button" class="btn ${gcalAtivo ? 'btn-success' : 'btn-outline'} btn-sm" onclick="gerenciarBotaoGcalUsuario()">${gcalAtivo ? '🔄 Sincronizar Google Agenda' : '📆 Conectar Google Calendar'}</button>
             </div>
             <div class="grid-4">
               <div class="form-group"><label for="flt-mes">Mês</label><input type="month" id="flt-mes" /></div>
@@ -4944,7 +4939,7 @@
         return;
       }
 
-      // 2) CADASTRAR NOVO SHOW (consulta apenas usuários ativos sob demanda)
+      // 2) CADASTRAR / EDITAR SHOW
       if (subAtivo === 'sec-agenda-cadastro' && podeEditar) {
         STATE.editandoEventoId = '';
         const uRes = await api('listarUsuariosAtivos', {}, true);
@@ -4955,22 +4950,29 @@
           <div id="sec-agenda-cadastro" class="card sec-submenu-anchor">
             <h3 id="titulo-form-evento">Cadastrar Novo Show</h3>
             <form id="form-evento" class="grid-4">
-              <div class="form-group"><label>Data *</label><input type="date" id="ev-data" required /></div>
-              <div class="form-group"><label>Cidade *</label><input type="text" id="ev-cidade" required /></div>
-              <div class="form-group"><label>Local *</label><input type="text" id="ev-local" required /></div>
-              <div class="form-group"><label>CEP</label><input type="text" id="ev-cep" placeholder="00000-000" /></div>
-              <div class="form-group"><label>Endereço</label><input type="text" id="ev-end" /></div>
-              <div class="form-group"><label>Início Evento</label><input type="time" id="ev-h-ini" /></div>
-              <div class="form-group"><label>Show Acústico</label><input type="time" id="ev-h-acu" /></div>
-              <div class="form-group"><label>Show Banda</label><input type="time" id="ev-h-ban" /></div>
-              <div class="form-group"><label>Cachê Total (R$)</label><input type="number" step="0.01" id="ev-cache" /></div>
-              <div class="form-group"><label>Status</label>
+              <div class="form-group"><label for="ev-data">Data *</label><input type="date" id="ev-data" required /></div>
+              <div class="form-group"><label for="ev-cidade">Cidade *</label><input type="text" id="ev-cidade" required /></div>
+              <div class="form-group"><label for="ev-local">Local *</label><input type="text" id="ev-local" required /></div>
+              <div class="form-group"><label for="ev-cep">CEP</label><input type="text" id="ev-cep" placeholder="00000-000" /></div>
+              <div class="form-group"><label for="ev-end">Endereço</label><input type="text" id="ev-end" /></div>
+              <div class="form-group"><label for="ev-h-ini">Início Evento</label><input type="time" id="ev-h-ini" /></div>
+              <div class="form-group"><label for="ev-h-acu">Show Acústico</label><input type="time" id="ev-h-acu" /></div>
+              <div class="form-group"><label for="ev-h-ban">Show Banda</label><input type="time" id="ev-h-ban" /></div>
+              <div class="form-group"><label for="ev-cache">Cachê Total (R$)</label><input type="number" step="0.01" id="ev-cache" /></div>
+              <div class="form-group"><label for="ev-status">Status</label>
                 <select id="ev-status"><option>Confirmado</option><option>Orçamento</option><option>Cancelado</option></select>
               </div>
-              <div class="form-group"><label>Observações</label><input type="text" id="ev-obs" /></div>
-              <div class="form-group" style="display:flex; align-items:flex-end; gap:6px;">
-                <button type="submit" class="btn btn-success btn-block" id="btn-salvar-ev">+ Salvar Show</button>
+              <div class="form-group"><label for="ev-bateria">Estrutura de bateria</label>
+                <select id="ev-bateria">
+                  <option value="Acústica" selected>Acústica</option>
+                  <option value="Eletrônica">Eletrônica</option>
+                  <option value="Possui corpo">Possui corpo</option>
+                </select>
+              </div>
+              <div class="form-group"><label for="ev-obs">Observações</label><input type="text" id="ev-obs" /></div>
+              <div class="form-group" style="grid-column: 1 / -1; display:flex; justify-content:flex-end; gap:8px;">
                 <button type="button" class="btn btn-outline hidden" id="btn-cancelar-edicao" onclick="renderAgenda('sec-agenda-cadastro')">Cancelar</button>
+                <button type="submit" class="btn btn-success" id="btn-salvar-ev">+ Salvar Show</button>
               </div>
 
               <div class="evt-part-box">
@@ -4985,13 +4987,6 @@
                   </div>
                 </div>
                 <div id="ev-participantes-grid" class="evt-part-grid"></div>
-              </div>
-
-              <div style="grid-column: 1 / -1; margin-top:-4px;">
-                <label class="evt-part-item" style="background:#FAF5FC; border-color:#C4B5FD; cursor:not-allowed; display:inline-flex; max-width:100%;">
-                  <input type="checkbox" checked disabled />
-                  <span>📆 No Google Calendar, os shows da banda são salvos exclusivamente na agenda <strong>BANDA REPRISE</strong>.</span>
-                </label>
               </div>
             </form>
           </div>
@@ -5018,22 +5013,13 @@
             Horario_Show_Banda: document.getElementById('ev-h-ban').value,
             Cache_Total: document.getElementById('ev-cache').value,
             Status: document.getElementById('ev-status').value,
+            Estrutura_Bateria: document.getElementById('ev-bateria').value || 'Acústica',
             Observacoes: document.getElementById('ev-obs').value,
             Participantes_IDs: participantes
           };
           const res = await api(STATE.editandoEventoId ? 'atualizarEvento' : 'criarEvento', dados);
           if (res && res.ok) {
-            if (gcalUsuarioConectado_()) {
-              const okGcal = await enviarEventoGcalBandaReprise_({
-                ...dados,
-                ID_Evento: dados.ID_Evento || res.idEvento || ''
-              });
-              toast(okGcal
-                ? `Show salvo e sincronizado exclusivamente na agenda "${GCAL_NOME_AGENDA_PADRAO}"!`
-                : 'Show salvo na agenda, mas falhou ao enviar para o Google Calendar.');
-            } else {
-              toast(res.mensagem);
-            }
+            toast(res.mensagem);
             invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
             await renderAgenda('sec-agenda-cadastro');
             verificarNotificacoes(true);
@@ -5044,18 +5030,7 @@
         return;
       }
 
-      // 3) MINHA GOOGLE AGENDA (zero chamadas ao GAS ao abrir)
-      if (subAtivo === 'sec-agenda-gcal') {
-        box.innerHTML = `
-          ${barraSubmenus}
-          <div id="sec-agenda-gcal" class="sec-submenu-anchor">
-            ${renderCardGoogleAgendasUsuario()}
-          </div>
-        `;
-        return;
-      }
-
-      // 4) CALENDÁRIO MENSAL / SEMANAL CLICÁVEL
+      // 3) CALENDÁRIO MENSAL / SEMANAL CLICÁVEL (AGENDA INTERNA)
       if (subAtivo === 'sec-agenda-calendario') {
         const [eventos, vRes] = await Promise.all([
           carregarEventosCache(),
@@ -5066,8 +5041,8 @@
         const avisoCal = podeEditar
           ? ''
           : (ehOrg
-              ? `<div class="alert alert-info" style="margin-top:0; margin-bottom:14px;">📅 Consulta do calendário de shows da banda.</div>`
-              : `<div class="alert alert-info" style="margin-top:0; margin-bottom:14px;">📅 Toque em qualquer dia no calendário para adicionar um evento particular.</div>`);
+              ? `<div class="alert alert-info" style="margin-top:0; margin-bottom:14px;">📅 Consulta do calendário interno de shows da banda.</div>`
+              : `<div class="alert alert-info" style="margin-top:0; margin-bottom:14px;">📅 Toque em qualquer dia no calendário interno para adicionar um evento particular.</div>`);
 
         box.innerHTML = `
           ${barraSubmenus}
@@ -5108,7 +5083,7 @@
         return;
       }
 
-      // 5) ADICIONAR NOVO EVENTO PARTICULAR (zero chamadas ao GAS ao abrir)
+      // 4) ADICIONAR NOVO EVENTO PARTICULAR
       if (subAtivo === 'sec-agenda-novo-usr' && !podeEditar && !ehOrg) {
         box.innerHTML = `
           ${barraSubmenus}
@@ -5119,10 +5094,6 @@
         if (formSug) {
           formSug.addEventListener('submit', async e => {
             e.preventDefault();
-            const extrasIds = obterAgendasExtrasSelecionadas('chk-sug-gcal-extra');
-            STATE.gcalAgendasExtrasIds = extrasIds;
-            localStorage.setItem(gcalChave_('extras_ids'), JSON.stringify(extrasIds));
-
             const payload = {
               Data: document.getElementById('sug-data').value,
               Cidade: document.getElementById('sug-cidade').value.trim(),
@@ -5135,26 +5106,7 @@
 
             const res = await api('sugerirEvento', payload);
             if (res && res.ok) {
-              let msgFinal = res.mensagem;
-              if (gcalUsuarioConectado_()) {
-                const gRes = await salvarEventoUsuarioNoGoogle_({
-                  ID_Evento: res.idSugestao || '',
-                  Data: payload.Data,
-                  Cidade: payload.Cidade,
-                  Local: payload.Local,
-                  Endereco: payload.Endereco,
-                  CEP: payload.CEP,
-                  Horario_Inicio_Evento: payload.Horario_Inicio,
-                  Observacoes: payload.Observacoes,
-                  Status: 'Confirmado',
-                  Eh_Evento_Usuario: true
-                }, extrasIds);
-
-                msgFinal = gRes.ok
-                  ? `Evento salvo no app e em ${gRes.salvos} agenda(s) do Google (incluindo ${GCAL_NOME_AGENDA_PADRAO})!`
-                  : `Evento salvo no app, mas falhou ao enviar para o Google Calendar (${gRes.erro || 'verifique sua conexão'}).`;
-              }
-              toast(msgFinal);
+              toast(res.mensagem || 'Evento salvo na agenda interna!');
               invalidarCacheFront(['eventos', 'eventosSugeridos']);
               await renderAgenda('sec-agenda-novo-usr');
               atualizarNotificacoesComCache();
@@ -5166,7 +5118,7 @@
         return;
       }
 
-      // 6) EVENTOS PARTICULARES DOS MÚSICOS (EXCLUSIVO MASTER)
+      // 5) EVENTOS PARTICULARES DOS MÚSICOS (EXCLUSIVO MASTER)
       if (subAtivo === 'sec-agenda-particulares' && isMaster) {
         const [, sRes] = await Promise.all([
           carregarEventosCache(),
@@ -5181,7 +5133,7 @@
         return;
       }
 
-      // 7) LISTA COMPLETA DE SHOWS / MEUS SHOWS E EVENTOS
+      // 6) LISTA COMPLETA DE SHOWS / MEUS SHOWS E EVENTOS
       if (subAtivo === 'sec-agenda-lista') {
         const [eventos, vRes] = await Promise.all([
           carregarEventosCache(),
@@ -5229,6 +5181,13 @@
               <div class="form-group"><label for="pop-ev-status">Status</label>
                 <select id="pop-ev-status"><option>Confirmado</option><option>Orçamento</option><option>Cancelado</option></select>
               </div>
+              <div class="form-group"><label for="pop-ev-bateria">Estrutura de bateria</label>
+                <select id="pop-ev-bateria">
+                  <option value="Acústica" selected>Acústica</option>
+                  <option value="Eletrônica">Eletrônica</option>
+                  <option value="Possui corpo">Possui corpo</option>
+                </select>
+              </div>
               <div class="form-group"><label for="pop-ev-h-ini">Início Evento</label><input type="time" id="pop-ev-h-ini" /></div>
               <div class="form-group"><label for="pop-ev-h-acu">Show Acústico</label><input type="time" id="pop-ev-h-acu" /></div>
               <div class="form-group"><label for="pop-ev-h-ban">Show Banda</label><input type="time" id="pop-ev-h-ban" /></div>
@@ -5249,11 +5208,6 @@
               </div>
               <div id="pop-ev-participantes-grid" class="evt-part-grid"></div>
             </div>
-
-            <label class="evt-part-item" style="background:#FAF5FC; border-color:#C4B5FD; cursor:not-allowed; margin-bottom:10px;">
-              <input type="checkbox" checked disabled />
-              <span>📆 Salvo exclusivamente na agenda <strong>BANDA REPRISE</strong> do Google Calendar.</span>
-            </label>
 
             <div class="actions-row" style="justify-content:flex-end;">
               <button type="button" class="btn btn-outline" onclick="fecharPopupNovoEventoCal()">Cancelar</button>
@@ -5281,23 +5235,14 @@
             Horario_Show_Banda: document.getElementById('pop-ev-h-ban').value,
             Cache_Total: document.getElementById('pop-ev-cache').value,
             Status: document.getElementById('pop-ev-status').value,
+            Estrutura_Bateria: document.getElementById('pop-ev-bateria').value || 'Acústica',
             Observacoes: document.getElementById('pop-ev-obs').value.trim(),
             Participantes_IDs: participantes
           };
           const res = await api('criarEvento', dados);
           if (res && res.ok) {
             fecharPopupNovoEventoCal();
-            if (gcalUsuarioConectado_()) {
-              const okGcal = await enviarEventoGcalBandaReprise_({
-                ...dados,
-                ID_Evento: res.idEvento || ''
-              });
-              toast(okGcal
-                ? `Show salvo e sincronizado exclusivamente na agenda "${GCAL_NOME_AGENDA_PADRAO}"!`
-                : 'Show salvo na agenda, mas falhou ao enviar para o Google Calendar.');
-            } else {
-              toast(res.mensagem);
-            }
+            toast(res.mensagem);
             invalidarCacheFront(['eventos', 'dashboard', 'ganhos']);
             await renderAgenda(STATE.subSecaoAtiva || 'sec-agenda-calendario');
             verificarNotificacoes(true);
@@ -5313,7 +5258,7 @@
             <button type="button" class="btn-icon" onclick="fecharPopupNovoEventoCal()">✕</button>
           </div>
           <p style="font-size:0.86rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-            Este evento ficará salvo na sua agenda, aparecerá <strong>automaticamente apenas para o Produtor Master</strong> e será enviado à sua agenda <strong>BANDA REPRISE</strong> (obrigatória) + nas agendas extras que você selecionar.
+            Este evento ficará salvo na agenda interna e aparecerá <strong>automaticamente apenas para você e para o Produtor Master</strong>.
           </p>
           <form id="form-pop-sugestao">
             <div class="grid-2">
@@ -5326,8 +5271,6 @@
             </div>
             <div class="form-group"><label for="pop-sug-obs">Observações</label><textarea id="pop-sug-obs" rows="3" placeholder="Detalhes do evento, contato..."></textarea></div>
 
-            ${renderCheckboxesAgendasDestinoUsuario('pop-chk-sug-gcal-extra')}
-
             <div class="actions-row" style="justify-content:flex-end;">
               <button type="button" class="btn btn-outline" onclick="fecharPopupNovoEventoCal()">Cancelar</button>
               <button type="submit" class="btn btn-primary">➕ Salvar na Agenda</button>
@@ -5337,10 +5280,6 @@
 
         document.getElementById('form-pop-sugestao').addEventListener('submit', async e => {
           e.preventDefault();
-          const extrasIds = obterAgendasExtrasSelecionadas('pop-chk-sug-gcal-extra');
-          STATE.gcalAgendasExtrasIds = extrasIds;
-          localStorage.setItem(gcalChave_('extras_ids'), JSON.stringify(extrasIds));
-
           const payload = {
             Data: document.getElementById('pop-sug-data').value,
             Cidade: document.getElementById('pop-sug-cidade').value.trim(),
@@ -5354,26 +5293,7 @@
           const res = await api('sugerirEvento', payload);
           if (res && res.ok) {
             fecharPopupNovoEventoCal();
-            let msgFinal = res.mensagem;
-            if (gcalUsuarioConectado_()) {
-              const gRes = await salvarEventoUsuarioNoGoogle_({
-                ID_Evento: res.idSugestao || '',
-                Data: payload.Data,
-                Cidade: payload.Cidade,
-                Local: payload.Local,
-                Endereco: payload.Endereco,
-                CEP: payload.CEP,
-                Horario_Inicio_Evento: payload.Horario_Inicio,
-                Observacoes: payload.Observacoes,
-                Status: 'Confirmado',
-                Eh_Evento_Usuario: true
-              }, extrasIds);
-
-              msgFinal = gRes.ok
-                ? `Evento salvo no app e em ${gRes.salvos} agenda(s) do Google (incluindo ${GCAL_NOME_AGENDA_PADRAO})!`
-                : `Evento salvo no app, mas falhou ao enviar para o Google Calendar (${gRes.erro || 'verifique sua conexão'}).`;
-            }
-            toast(msgFinal);
+            toast(res.mensagem || 'Evento salvo na agenda interna!');
             invalidarCacheFront(['eventos', 'eventosSugeridos']);
             await renderAgenda(STATE.subSecaoAtiva || 'sec-agenda-calendario');
             atualizarNotificacoesComCache();
@@ -5412,6 +5332,8 @@
       document.getElementById('ev-end').value = s.Endereco || '';
       document.getElementById('ev-h-ini').value = s.Horario_Inicio || s.Horario_Inicio_Evento || '';
       document.getElementById('ev-obs').value = s.Observacoes || '';
+      const selBat = document.getElementById('ev-bateria');
+      if (selBat) selBat.value = 'Acústica';
       document.getElementById('btn-salvar-ev').textContent = '+ Salvar Show';
       document.getElementById('btn-cancelar-edicao').classList.add('hidden');
       renderizarCheckboxesParticipantesEvento([]);
@@ -5476,8 +5398,8 @@
     }
     
     /* ========================================================================
-     * [BLOCO 10] AGENDA — CALENDÁRIOS, MODAL, EDIÇÃO E EXCLUSÃO SOB DEMANDA
-     * ======================================================================== */
+    - [BLOCO 10] AGENDA — CALENDÁRIOS, MODAL, EDIÇÃO E EXCLUSÃO SOB DEMANDA
+    - ======================================================================== */
 
     function podeVerObservacoesInternasAgenda_() {
       const perfil = STATE.usuario ? String(STATE.usuario.Perfil || '').trim() : '';
@@ -5498,39 +5420,28 @@
     }
 
     function atualizarVisoesAgenda(eventos, podeEditar) {
-      const eventosCal = typeof obterEventosCalendarioHtml_ === 'function'
-        ? obterEventosCalendarioHtml_(eventos)
-        : (eventos || []);
-      desenharCalendarioMensal(eventosCal);
-      desenharAgendaSemanal(eventosCal);
-      desenharListaAgenda(eventos, podeEditar);
+      const listaEventos = Array.isArray(eventos) ? eventos : [];
+      desenharCalendarioMensal(listaEventos);
+      desenharAgendaSemanal(listaEventos);
+      desenharListaAgenda(listaEventos, podeEditar);
     }
 
     function mudarMesCalendario(delta) {
       STATE.calMesRef = new Date(STATE.calMesRef.getFullYear(), STATE.calMesRef.getMonth() + delta, 1);
-      const eventosCal = typeof obterEventosCalendarioHtml_ === 'function'
-        ? obterEventosCalendarioHtml_(STATE.eventos)
-        : STATE.eventos;
-      desenharCalendarioMensal(eventosCal);
+      desenharCalendarioMensal(STATE.eventos || []);
     }
 
     function mudarSemanaCalendario(deltaDias) {
       STATE.calSemanaRef = new Date(STATE.calSemanaRef.getFullYear(), STATE.calSemanaRef.getMonth(), STATE.calSemanaRef.getDate() + deltaDias);
-      const eventosCal = typeof obterEventosCalendarioHtml_ === 'function'
-        ? obterEventosCalendarioHtml_(STATE.eventos)
-        : STATE.eventos;
-      desenharAgendaSemanal(eventosCal);
+      desenharAgendaSemanal(STATE.eventos || []);
     }
 
     function irHojeCalendario() {
       const agora = new Date();
       STATE.calMesRef = new Date(agora.getFullYear(), agora.getMonth(), 1);
       STATE.calSemanaRef = agora;
-      const eventosCal = typeof obterEventosCalendarioHtml_ === 'function'
-        ? obterEventosCalendarioHtml_(STATE.eventos)
-        : STATE.eventos;
-      desenharCalendarioMensal(eventosCal);
-      desenharAgendaSemanal(eventosCal);
+      desenharCalendarioMensal(STATE.eventos || []);
+      desenharAgendaSemanal(STATE.eventos || []);
     }
 
     function desenharCalendarioMensal(eventos) {
@@ -5574,15 +5485,6 @@
               <span class="cal-dia-add">+</span>
             </div>
             ${evsDia.map(ev => {
-              if (ev.Eh_Google_Externo) {
-                const bg = ev.Cor_Agenda || '#0F766E';
-                const fg = typeof corTextoContraste_ === 'function' ? corTextoContraste_(bg) : '#FFFFFF';
-                const hTxt = ev.Dia_Inteiro ? '' : (ev.Horario_Inicio_Evento ? `<strong>${esc(ev.Horario_Inicio_Evento)}</strong> ` : '');
-                return `<button type="button" class="cal-pill" style="background:${esc(bg)}; color:${esc(fg)};" title="Google Agenda: ${esc(ev.Nome_Agenda)} — ${esc(ev.Local)}" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
-                  📆 ${hTxt}${esc(ev.Local)}
-                </button>`;
-              }
-
               let cls = '';
               if (ev.Eh_Evento_Usuario) cls = 'usuario-privado';
               else if (String(ev.Status || '').toLowerCase() === 'cancelado') cls = 'cancelado';
@@ -5634,35 +5536,19 @@
               </span>
             </div>
             ${evsDia.length
-              ? evsDia.map(ev => {
-                  if (ev.Eh_Google_Externo) {
-                    const bg = ev.Cor_Agenda || '#0F766E';
-                    const fg = typeof corTextoContraste_ === 'function' ? corTextoContraste_(bg) : '#FFFFFF';
-                    return `
-                      <div style="padding:8px; background:#F0FDFA; border-radius:6px; margin-bottom:6px; border-left:4px solid ${esc(bg)}; cursor:pointer;" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
-                        <strong>📆 ${esc(ev.Local)}</strong>
-                        <span class="badge" style="background:${esc(bg)}; color:${esc(fg)};">${esc(ev.Nome_Agenda)}</span>
-                        <div style="font-size:0.83rem; color:#475569;">
-                          ${ev.Dia_Inteiro ? 'Dia inteiro' : (`Início: ${esc(ev.Horario_Inicio_Evento || '-')}${ev.Horario_Fim_Evento ? ' às ' + esc(ev.Horario_Fim_Evento) : ''}`)}
-                          ${ev.Endereco ? ` | 📍 ${esc(ev.Endereco)}` : ''}
-                        </div>
-                      </div>
-                    `;
-                  }
-
-                  return `
-                    <div style="padding:8px; background:${ev.Eh_Evento_Usuario ? '#F7EEFC' : '#F8FAFC'}; border-radius:6px; margin-bottom:6px; border-left:3px solid ${ev.Eh_Evento_Usuario ? 'var(--reprise-logo-ini)' : 'var(--cor-primaria)'}; cursor:pointer;" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
-                      <strong>${ev.Eh_Evento_Usuario ? '📝 ' : ''}${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
-                      ${ev.Eh_Evento_Usuario
-                        ? `<span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? esc(ev.Autor_Nome) : 'Meu Evento'}</span>`
-                        : (ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : '')}
-                      ${!ev.Eh_Evento_Usuario && jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
-                      <div style="font-size:0.83rem; color:#475569;">
-                        ${!ev.Eh_Evento_Usuario && ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')}${ev.Eh_Evento_Usuario ? '' : ` | Banda: ${esc(ev.Horario_Show_Banda || '-')}`}
-                      </div>
+              ? evsDia.map(ev => `
+                  <div style="padding:8px; background:${ev.Eh_Evento_Usuario ? '#F7EEFC' : '#F8FAFC'}; border-radius:6px; margin-bottom:6px; border-left:3px solid ${ev.Eh_Evento_Usuario ? 'var(--reprise-logo-ini)' : 'var(--cor-primaria)'}; cursor:pointer;" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
+                    <strong>${ev.Eh_Evento_Usuario ? '📝 ' : ''}${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
+                    ${ev.Eh_Evento_Usuario
+                      ? `<span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? esc(ev.Autor_Nome) : 'Meu Evento'}</span>`
+                      : (ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : '')}
+                    ${!ev.Eh_Evento_Usuario && ev.Estrutura_Bateria ? ` <span class="badge">🥁 ${esc(ev.Estrutura_Bateria)}</span>` : ''}
+                    ${!ev.Eh_Evento_Usuario && jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
+                    <div style="font-size:0.83rem; color:#475569;">
+                      ${!ev.Eh_Evento_Usuario && ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')}${ev.Eh_Evento_Usuario ? '' : ` | Banda: ${esc(ev.Horario_Show_Banda || '-')}`}
                     </div>
-                  `;
-                }).join('')
+                  </div>
+                `).join('')
               : '<small style="color:#94A3B8;">Toque para adicionar um evento neste dia.</small>'}
           </div>
         `;
@@ -5671,8 +5557,7 @@
     }
 
     function abrirModalEvento(idEvento) {
-      const ev = (STATE.eventos || []).find(e => String(e.ID_Evento) === String(idEvento))
-        || (STATE.gcalEventosExternos || []).find(e => String(e.ID_Evento) === String(idEvento));
+      const ev = (STATE.eventos || []).find(e => String(e.ID_Evento) === String(idEvento));
       if (!ev) return;
 
       const podeEditar = ['master', 'produtor_evento'].includes(STATE.usuario.Perfil);
@@ -5682,32 +5567,6 @@
       const modal = document.getElementById('modal-detalhe-evento');
       const corpo = document.getElementById('modal-detalhe-corpo');
       if (!modal || !corpo) return;
-
-      if (ev.Eh_Google_Externo) {
-        const bg = ev.Cor_Agenda || '#0F766E';
-        const fg = typeof corTextoContraste_ === 'function' ? corTextoContraste_(bg) : '#FFFFFF';
-        const obsGcal = sanitizarObservacoesAgendaFront_(ev.Observacoes);
-        corpo.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <div class="actions-row">
-              <span class="badge">${formatarDataBR(ev.Data)}</span>
-              <span class="badge" style="background:${esc(bg)}; color:${esc(fg)};">📆 Google: ${esc(ev.Nome_Agenda)}</span>
-            </div>
-            <button type="button" class="btn-icon" onclick="fecharModalEvento()">✕</button>
-          </div>
-          <h3 style="margin-bottom:6px; color:var(--cor-primaria);">${esc(ev.Local)}</h3>
-          ${ev.Endereco ? `<p style="margin-bottom:8px;">📍 ${esc(ev.Endereco)}</p>` : ''}
-          <p><strong>Horário:</strong> ${ev.Dia_Inteiro ? 'Dia inteiro' : (esc(ev.Horario_Inicio_Evento || '-') + (ev.Horario_Fim_Evento ? ' às ' + esc(ev.Horario_Fim_Evento) : ''))}</p>
-          ${obsGcal ? `<p style="margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere;"><strong>Detalhes:</strong> ${esc(obsGcal)}</p>` : ''}
-          <div class="actions-row" style="margin-top:16px;">
-            ${podeEditar ? `<button type="button" class="btn btn-success btn-sm" onclick="preencherCadastroComEventoGcal('${esc(ev.ID_Evento)}')">Usar como Show da Banda</button>` : ''}
-            ${ev.Html_Link ? `<a href="${esc(ev.Html_Link)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">📆 Abrir na Google Agenda</a>` : ''}
-            ${renderBotaoCalendarioApple(ev)}
-          </div>
-        `;
-        modal.classList.remove('hidden');
-        return;
-      }
 
       if (ev.Eh_Evento_Usuario) {
         const obsUsr = sanitizarObservacoesAgendaFront_(ev.Observacoes);
@@ -5726,7 +5585,6 @@
           ${ev.Criado_Em ? `<p style="margin-top:6px; font-size:0.82rem; color:var(--cor-texto-suave);">Registrado em ${esc(ev.Criado_Em)}.</p>` : ''}
           ${!ehAutor ? `<div class="alert alert-warn" style="margin-top:10px;">🔒 Somente <strong>${esc(ev.Autor_Nome)}</strong> pode excluir este evento.</div>` : ''}
           <div class="actions-row" style="margin-top:16px;">
-            ${renderBotaoGoogleAgenda(ev)}
             ${renderBotaoCalendarioApple(ev)}
             ${isMaster ? `<button type="button" class="btn btn-success btn-sm" onclick="preencherCadastroComSugestao('${esc(ev.ID_Evento)}')">Usar como Show da Banda</button>` : ''}
             ${ehAutor ? `<button type="button" class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
@@ -5742,6 +5600,7 @@
           <div class="actions-row">
             <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
             ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : ''}
+            ${ev.Estrutura_Bateria ? `<span class="badge">🥁 ${esc(ev.Estrutura_Bateria)}</span>` : ''}
           </div>
           <button type="button" class="btn-icon" onclick="fecharModalEvento()">✕</button>
         </div>
@@ -5753,13 +5612,13 @@
             Saída: <strong>${esc(ev.Minha_Saida || '-')}</strong> | Montagem: <strong>${esc(ev.Minha_Montagem_Inicio || '-')} às ${esc(ev.Minha_Montagem_Fim || '-')}</strong>
           </div>
         ` : ''}
+        <p><strong>Estrutura de Bateria:</strong> ${esc(ev.Estrutura_Bateria || '-')}</p>
         <p><strong>Início Evento:</strong> ${esc(ev.Horario_Inicio_Evento || '-')}</p>
         <p><strong>Show Acústico:</strong> ${esc(ev.Horario_Show_Acustico || '-')}</p>
         <p><strong>Show Banda:</strong> ${esc(ev.Horario_Show_Banda || '-')}</p>
         ${obsEv ? `<p style="margin-top:8px;"><strong>Observações:</strong> ${esc(obsEv)}</p>` : ''}
         <div class="actions-row" style="margin-top:16px;">
           ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'modal')}
-          ${renderBotaoGoogleAgenda(ev)}
           ${renderBotaoCalendarioApple(ev)}
           ${podeEditar ? `<button type="button" class="btn btn-outline btn-sm" onclick="fecharModalEvento(); editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
         </div>
@@ -5808,7 +5667,6 @@
                   ${obsUsr ? `<p><small>Obs: ${esc(obsUsr)}</small></p>` : ''}
                 </div>
                 <div class="actions-row">
-                  ${renderBotaoGoogleAgenda(ev)}
                   ${renderBotaoCalendarioApple(ev)}
                   ${isMaster ? `<button type="button" class="btn btn-success btn-sm" onclick="preencherCadastroComSugestao('${esc(ev.ID_Evento)}')">Usar como Show</button>` : ''}
                   ${ehAutor ? `<button type="button" class="btn btn-danger btn-sm" onclick="excluirSugestaoUI('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
@@ -5825,16 +5683,16 @@
               <div style="min-width:0; flex:1;">
                 <div class="actions-row" style="margin-bottom:4px;">
                   <span class="badge">${formatarDataBR(ev.Data)} • ${esc(ev.Status)}</span>
+                  ${ev.Estrutura_Bateria ? `<span class="badge">🥁 ${esc(ev.Estrutura_Bateria)}</span>` : ''}
                   ${ev.Participo ? `<span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')} • Saída ${esc(ev.Minha_Saida || '-')}</span>` : ''}
                 </div>
                 <h4 style="margin-top:4px;">${esc(ev.Local)} — ${esc(ev.Cidade)}</h4>
                 <p><small>${esc(ev.Endereco || '')} ${ev.CEP ? '(CEP: ' + esc(ev.CEP) + ')' : ''}</small></p>
-                <p><small>Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
+                <p><small>Bateria: ${esc(ev.Estrutura_Bateria || '-')} | Início: ${esc(ev.Horario_Inicio_Evento || '-')} | Acústico: ${esc(ev.Horario_Show_Acustico || '-')} | Banda: ${esc(ev.Horario_Show_Banda || '-')}</small></p>
                 ${obsEv ? `<p><small>Obs: ${esc(obsEv)}</small></p>` : ''}
               </div>
               <div class="actions-row">
                 ${renderBotaoVisto('EVENTO', ev.ID_Evento, 'agenda')}
-                ${renderBotaoGoogleAgenda(ev)}
                 ${renderBotaoCalendarioApple(ev)}
                 ${podeEditar ? `<button type="button" class="btn btn-outline btn-sm" onclick="editarEventoUI('${esc(ev.ID_Evento)}')">Editar</button>` : ''}
                 ${podeEditar ? `<button type="button" class="btn btn-danger btn-sm" onclick="excluirEvento('${esc(ev.ID_Evento)}')">Excluir</button>` : ''}
@@ -5846,11 +5704,21 @@
       }).join('');
     }
 
+    function resolverEstruturaBateriaEdicao_(ev) {
+      const direta = String((ev && ev.Estrutura_Bateria) || '').trim();
+      if (direta) return direta;
+      const match = String((ev && ev.Observacoes) || '').match(/bateria\s*[:\-–]\s*(ac[úu]stica|eletr[ôo]nica|possui\s+corpo)/i);
+      if (!match) return 'Acústica';
+      const val = match[1].toLowerCase();
+      if (val.indexOf('eletr') === 0) return 'Eletrônica';
+      if (val.indexOf('possui') === 0) return 'Possui corpo';
+      return 'Acústica';
+    }
+
     async function editarEventoUI(idEvento) {
       const ev = (STATE.eventos || []).find(e => String(e.ID_Evento) === String(idEvento));
       if (!ev || ev.Eh_Evento_Usuario) return;
 
-      // Abre o submenu de cadastro sob demanda caso não esteja visível no DOM
       if (!document.getElementById('titulo-form-evento')) {
         await navegar('agenda', 'sec-agenda-cadastro');
       }
@@ -5858,7 +5726,6 @@
       const tituloEl = document.getElementById('titulo-form-evento');
       if (!tituloEl) return toast('Não foi possível abrir o formulário de edição.');
 
-      // Define editandoEventoId após navegar() para não ser resetado por renderAgenda()
       STATE.editandoEventoId = ev.ID_Evento;
       tituloEl.textContent = 'Editando Show: ' + ev.Local;
 
@@ -5872,6 +5739,19 @@
       document.getElementById('ev-h-ban').value = ev.Horario_Show_Banda || '';
       document.getElementById('ev-cache').value = ev.Cache_Total !== undefined ? ev.Cache_Total : '';
       document.getElementById('ev-status').value = ev.Status || 'Confirmado';
+
+      const selBat = document.getElementById('ev-bateria');
+      if (selBat) {
+        const batVal = resolverEstruturaBateriaEdicao_(ev);
+        if (!Array.from(selBat.options).some(o => o.value === batVal)) {
+          const opt = document.createElement('option');
+          opt.value = batVal;
+          opt.textContent = batVal;
+          selBat.appendChild(opt);
+        }
+        selBat.value = batVal;
+      }
+
       document.getElementById('ev-obs').value = ev.Observacoes || '';
       renderizarCheckboxesParticipantesEvento(ev.Participantes_IDs || []);
 
@@ -7149,8 +7029,9 @@
         const alimValorNum = parseMoedaBR_(d.alimValor);
         const alimResumo = `${d.alimTipo || 'Não informada'}${(d.alimTipo === 'Fornecida pela banda' && alimValorNum > 0) ? ' (' + moeda(alimValorNum) + ')' : ''}`;
         const duracaoHmm = formatarDuracaoHmm_(parseDuracaoHmmParaHoras_(d.horasBanda));
+        const estruturaBateria = String(d.bateriaTipo || 'Acústica').trim();
         const obsPartes = [
-          d.bateriaTipo ? `Bateria: ${d.bateriaTipo}` : '',
+          estruturaBateria ? `Bateria: ${estruturaBateria}` : '',
           `Alimentação: ${alimResumo}`,
           d.formacao ? `Formação: ${d.formacao}` : '',
           duracaoHmm ? `Duração: ${duracaoHmm}` : '',
@@ -7170,6 +7051,7 @@
           Horario_Show_Banda: String(d.hBanda || '').trim(),
           Cache_Total: valorContratoNum,
           Status: 'Orçamento',
+          Estrutura_Bateria: estruturaBateria,
           Observacoes: obsPartes.join(' | '),
           Participantes_IDs: participantes,
           Suprimir_Push: true
@@ -7183,7 +7065,7 @@
           const statusBox = document.getElementById('reu-orcamento-status');
           if (statusBox) {
             statusBox.classList.remove('hidden');
-            statusBox.innerHTML = `✅ Orçamento <strong>${esc(local)}</strong> criado para <strong>${formatarDataBR(dataEvento)}</strong> com <strong>${participantes.length}</strong> participante(s). Quando o Master mudar para <strong>Confirmado</strong>, ele aparecerá para os participantes e para a produtora organizacional.`;
+            statusBox.innerHTML = `✅ Orçamento <strong>${esc(local)}</strong> criado para <strong>${formatarDataBR(dataEvento)}</strong> (${esc(estruturaBateria)}) com <strong>${participantes.length}</strong> participante(s). Quando o Master mudar para <strong>Confirmado</strong>, ele aparecerá para os participantes e para a produtora organizacional.`;
           }
         } else {
           toast((res && res.erro) || 'Não foi possível criar o orçamento na agenda.');
