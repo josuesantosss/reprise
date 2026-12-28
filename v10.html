@@ -2613,8 +2613,8 @@
     function gerenciarBotaoGcalMaster() { conectarGoogleCalendarMaster(); }
     
     /* ========================================================================
-     * [BLOCO 08] NAVEGAÇÃO, HUB SOB DEMANDA, SYNC TEMPO REAL E DASHBOARD COMPACTO
-     * ======================================================================== */
+- [BLOCO 08] NAVEGAÇÃO, HUB SOB DEMANDA, SYNC TEMPO REAL E DASHBOARD COMPACTO
+- ======================================================================== */
 
     let _ultimoAvisoSyncPendente = 0;
 
@@ -2957,9 +2957,7 @@
         }
 
         if (sub === 'sec-agenda-calendario' && document.getElementById('cal-mensal-container')) {
-          const evCal = typeof obterEventosCalendarioHtml_ === 'function'
-            ? obterEventosCalendarioHtml_(STATE.eventos)
-            : STATE.eventos;
+          const evCal = Array.isArray(STATE.eventos) ? STATE.eventos : [];
           desenharCalendarioMensal(evCal);
           desenharAgendaSemanal(evCal);
         } else if (sub === 'sec-agenda-lista' && document.getElementById('lista-agenda-container')) {
@@ -3049,7 +3047,7 @@
       const res = await api('bootstrap', {}, false, true, 'Atualizando dados...');
       if (res.ok && res.bootstrap) {
         aplicarBootstrap(res.bootstrap);
-        toast('Dados atualizados da planilha!');
+        toast('Dados atualizados do banco D1!');
       }
       await navegar(STATE.telaAtual, STATE.subSecaoAtiva);
     }
@@ -3067,12 +3065,6 @@
       }
 
       aplicarVersaoApp();
-      atualizarBotaoGcalMaster();
-
-      if (normalizarPerfil_(STATE.usuario.Perfil) === 'produtor_organizacional') {
-        const btnGcal = document.getElementById('btn-master-gcal');
-        if (btnGcal) btnGcal.classList.add('hidden');
-      }
 
       const telaInicial = obterTelaInicialUsuario_();
       STATE.submenusAbertos = {};
@@ -3398,6 +3390,7 @@
                     <div class="dash-show-cidade" title="${esc(s.Cidade)}">📍 ${esc(s.Cidade)}</div>
                   </div>
                   <div class="dash-show-meta">
+                    ${s.Estrutura_Bateria ? `<span class="dash-chip"><strong>Bat.:</strong> ${esc(s.Estrutura_Bateria)}</span>` : ''}
                     <span class="dash-chip"><strong>Saída:</strong> ${esc(s.Minha_Saida || '-')}</span>
                     <span class="dash-chip"><strong>Mont.:</strong> ${esc(montagemTxt)}</span>
                     <span class="dash-chip"><strong>Início:</strong> ${esc(s.Horario_Inicio_Evento || '-')}</span>
@@ -4092,8 +4085,8 @@
     }
     
     /* ========================================================================
-    - [BLOCO 10] AGENDA — CALENDÁRIOS, MODAL, EDIÇÃO E EXCLUSÃO SOB DEMANDA
-    - ======================================================================== */
+- [BLOCO 10] AGENDA — CALENDÁRIOS, MODAL, EDIÇÃO E EXCLUSÃO SOB DEMANDA
+- ======================================================================== */
 
     function podeVerObservacoesInternasAgenda_() {
       const perfil = STATE.usuario ? String(STATE.usuario.Perfil || '').trim() : '';
@@ -5646,7 +5639,7 @@
       }
       box.classList.remove('hidden');
       box.innerHTML = `
-        <strong>🗺️ Logística Google Maps (Origem fixa: CEP ${esc(r.origemCEP)}):</strong><br/>
+        <strong>🗺️ Logística (Origem fixa: CEP ${esc(r.origemCEP)}):</strong><br/>
         <strong>Distância:</strong> ${r.distanciaKmIda} km (ida) • <strong>${r.distanciaKmIdaVolta} km (ida/volta)</strong><br/>
         <strong>Tempo de Viagem:</strong> ${esc(r.tempoViagemIda)} (ida) • ${esc(r.tempoViagemIdaVolta)} (ida/volta)<br/>
         <strong>Pedágios:</strong> ${r.temPedagio
@@ -9811,7 +9804,7 @@
     }
 
     /* ========================================================================
-- [BLOCO 20] CONFIGURAÇÕES (MASTER + SYNC TEMPO REAL + GCAL) E FECHAMENTO
+- [BLOCO 20] CONFIGURAÇÕES (MASTER + SYNC TEMPO REAL) E FECHAMENTO
 - ======================================================================== */
 
     function formatarIntervaloSyncTxt_(ms) {
@@ -9851,7 +9844,7 @@
 
       box.innerHTML = `
         <div class="card">
-          <h3>Parâmetros Gerais da Banda e Integração Google Calendar</h3>
+          <h3>Parâmetros Gerais da Banda e Sincronização</h3>
           <form id="form-config" class="grid-2">
             <div class="form-group"><label for="cfg-nome">Nome da Banda</label><input id="cfg-nome" value="${esc(c.NOME_BANDA || '')}" /></div>
             <div class="form-group"><label for="cfg-banner">URL do Banner (Contratos A4)</label><input id="cfg-banner" value="${esc(c.BANNER_URL || '')}" /></div>
@@ -9863,13 +9856,8 @@
               <input type="number" id="cfg-sync-interval" min="10000" max="300000" step="1000" required value="${esc(syncAtual)}" oninput="atualizarHintSyncConfig_(this.value)" />
               <small id="cfg-sync-hint" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Verificação atual: <strong>${esc(formatarIntervaloSyncTxt_(syncAtual))}</strong>.</small>
             </div>
-            <div class="form-group" style="grid-column: 1 / -1;">
-              <label for="cfg-gcal-client">Google OAuth Client ID</label>
-              <input id="cfg-gcal-client" value="${esc(c.GOOGLE_CLIENT_ID || '')}" />
-            </div>
-            <div class="form-group actions-row">
+            <div class="form-group actions-row" style="grid-column: 1 / -1;">
               <button type="submit" class="btn btn-primary">💾 Salvar Configurações</button>
-              <button type="button" class="btn btn-outline" onclick="conectarGoogleCalendarMaster()">📆 Testar Login Google Calendar</button>
             </div>
           </form>
         </div>
@@ -9886,8 +9874,7 @@
           PRECO_GASOLINA: String(parseMoedaBR_(document.getElementById('cfg-gas').value)),
           CONSUMO_KM_L: document.getElementById('cfg-kml').value,
           VALOR_MEDIO_PRACA_PEDAGIO: String(parseMoedaBR_(document.getElementById('cfg-praca').value)),
-          SYNC_INTERVAL_MS: String(Math.round(syncVal)),
-          GOOGLE_CLIENT_ID: document.getElementById('cfg-gcal-client').value.trim()
+          SYNC_INTERVAL_MS: String(Math.round(syncVal))
         };
         if (btnSubmit) btnSubmit.disabled = true;
         try {
