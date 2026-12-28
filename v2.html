@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v1.0.0" />
+  <meta name="app-version" content="v1.0.1" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -6695,8 +6695,8 @@
     }
 
     /* ========================================================================
-     * [BLOCO 13] REUNIÕES / CONTRATOS (SUBMENUS SOB DEMANDA + ORÇAMENTO AGENDA)
-     * ======================================================================== */
+- [BLOCO 13] REUNIÕES / CONTRATOS (SUBMENUS SOB DEMANDA + ORÇAMENTO AGENDA)
+- ======================================================================== */
 
     const PLUS_EXTRAS_OPCOES = [
       'Saxofone', 'Trombone', 'Percussão',
@@ -6756,6 +6756,7 @@
           .filter(Boolean),
         pocketExtras: Array.from(document.querySelectorAll('.chk-reu-pocket-extra:checked')).map(c => c.value),
         plusExtras: Array.from(document.querySelectorAll('.chk-reu-plus-extra:checked')).map(c => c.value),
+        bateriaTipo: document.getElementById('reu-bateria-tipo')?.value || 'Acústica',
         somTipo: document.getElementById('reu-som-tipo')?.value || 'Locado pelo contratante',
         somValor: document.getElementById('reu-som-valor')?.value || '',
         luzTipo: document.getElementById('reu-luz-tipo')?.value || 'Locado pelo contratante',
@@ -6851,6 +6852,7 @@
           chk.checked = setPlus.has(chk.value);
         });
 
+        setVal('reu-bateria-tipo', d.bateriaTipo || 'Acústica');
         setVal('reu-som-tipo', d.somTipo || 'Locado pelo contratante');
         setVal('reu-luz-tipo', d.luzTipo || 'Locado pelo contratante');
         setVal('reu-alim-tipo', d.alimTipo || 'Fornecida pelo contratante');
@@ -6959,6 +6961,7 @@
         const alimResumo = `${d.alimTipo || 'Não informada'}${(d.alimTipo === 'Fornecida pela banda' && alimValorNum > 0) ? ' (' + moeda(alimValorNum) + ')' : ''}`;
         const duracaoHmm = formatarDuracaoHmm_(parseDuracaoHmmParaHoras_(d.horasBanda));
         const obsPartes = [
+          d.bateriaTipo ? `Bateria: ${d.bateriaTipo}` : '',
           `Alimentação: ${alimResumo}`,
           d.formacao ? `Formação: ${d.formacao}` : '',
           duracaoHmm ? `Duração: ${duracaoHmm}` : '',
@@ -7216,7 +7219,18 @@
               <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
                 <h4 style="color:var(--cor-primaria); margin-bottom:10px;">5. Estrutura Técnica e Alimentação</h4>
 
-                <div class="grid-3">
+                <div class="grid-4">
+                  <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label for="reu-bateria-tipo">Estrutura de bateria</label>
+                      <select id="reu-bateria-tipo">
+                        <option value="Acústica" selected>Acústica</option>
+                        <option value="Eletrônica">Eletrônica</option>
+                        <option value="Possui corpo">Possui corpo</option>
+                      </select>
+                    </div>
+                  </div>
+
                   <div style="padding:10px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px; min-width:0;">
                     <div class="form-group">
                       <label for="reu-som-tipo">Estrutura do Som</label>
@@ -7594,6 +7608,7 @@
         descricaoFormacao = 'Completa (Bateria, Baixo, Guitarra, Trompete, Voz 1, Voz 2, Roadie e Técnico de som)';
       }
 
+      const bateriaTipo = d.bateriaTipo || 'Acústica';
       const somTipo = d.somTipo || '';
       const somValor = parseMoedaBR_(d.somValor);
       const luzTipo = d.luzTipo || '';
@@ -7631,7 +7646,8 @@
              <strong>Início da Banda:</strong> ${hBanda ? `${esc(hBanda)}${esc(bandaFim)}` : '-'} |
              <strong>Duração Show Banda:</strong> ${durBandaHmm ? esc(durBandaHmm) : '-'}</p>
           <p><strong>Formação:</strong> ${esc(descricaoFormacao)} (${(d.participantesIds || []).length} participante(s) selecionado(s))</p>
-          <p><strong>Estrutura de Som:</strong> ${esc(somTipo)}${(somTipo !== 'Locado pelo contratante' && somValor > 0) ? ' (' + moeda(somValor) + ')' : ''} |
+          <p><strong>Estrutura de Bateria:</strong> ${esc(bateriaTipo)} |
+             <strong>Estrutura de Som:</strong> ${esc(somTipo)}${(somTipo !== 'Locado pelo contratante' && somValor > 0) ? ' (' + moeda(somValor) + ')' : ''} |
              <strong>Iluminação:</strong> ${esc(luzTipo)}${(luzTipo !== 'Locado pelo contratante' && luzValor > 0) ? ' (' + moeda(luzValor) + ')' : ''} |
              <strong>Alimentação:</strong> ${esc(alimTipo)}${(alimTipo === 'Fornecida pela banda' && alimValor > 0) ? ' (' + moeda(alimValor) + ')' : ''}</p>
           <hr style="margin:10px 0;" />
@@ -7707,7 +7723,7 @@
       } else {
         toast((res && res.erro) || 'Não foi possível salvar o documento.');
       }
-    } 
+    }
 
     /* ========================================================================
      * [BLOCO 14] CONTATOS & SUBS (SUBMENUS SOB DEMANDA + SUBSTITUTOS)
