@@ -1818,7 +1818,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
-      if (typeof D1_API_URL === 'undefined' || !D1_API_URL || D1_API_URL.indexOf('COLE_AQUI') !== -1) {
+      if (typeof D1_API_URL === 'undefined' || !D1_API_URL || D1_API_URL.indexOf('https://reprise-d1-api.josue-trumpet.workers.dev/') !== -1) {
         document.getElementById('aviso-url-gas')?.classList.remove('hidden');
       }
       if (!STATE.token) return;
