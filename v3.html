@@ -8307,8 +8307,8 @@
     }
 
     /* ========================================================================
-     * [BLOCO 16] ARQUIVOS & COMUNICADOS (SUBMENUS SOB DEMANDA + PERMISSÕES)
-     * ======================================================================== */
+       [BLOCO 16] ARQUIVOS & COMUNICADOS + MENSAGENS DE VOZ
+       ======================================================================== */
 
     function rotuloEventoComunicado(idEvento) {
       if (!idEvento || idEvento === 'GERAL') return 'Geral da Banda';
@@ -8565,7 +8565,67 @@
         return;
       }
 
-      // 2) ENVIAR ARQUIVO NO GOOGLE DRIVE (restrito a PERFIS_PRODUTORES)
+      // 2) GRAVAR MENSAGEM DE VOZ (EXCLUSIVO PRODUTORES)
+      if (subAtivo === 'sec-arq-voz-form') {
+        if (!podeComunicar) {
+          box.innerHTML = `
+            ${barraSubmenus}
+            <div id="sec-arq-voz-form" class="card sec-submenu-anchor">
+              <div class="alert alert-danger" style="margin-top:0;">Apenas produtores podem gravar mensagens de voz.</div>
+            </div>
+          `;
+          return;
+        }
+
+        const eventosRes = await carregarEventosCache();
+        const showsBanda = (Array.isArray(eventosRes) ? eventosRes : []).filter(e => !e.Eh_Evento_Usuario);
+
+        box.innerHTML = `
+          ${barraSubmenus}
+          <div id="sec-arq-voz-form" class="card sec-submenu-anchor voz-recorder-card">
+            <h3>🎙️ Gravar Mensagem de Voz</h3>
+            <p style="font-size:0.85rem; color:var(--cor-texto-suave); margin-bottom:12px;">
+              Grave um aviso curto (até 3 minutos). O áudio será armazenado no Google Drive e notificado para quem precisa recebê-lo.
+            </p>
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="voz-ev">Evento</label>
+                <select id="voz-ev">
+                  <option value="GERAL">Geral da Banda</option>
+                  ${showsBanda.map(e => `<option value="${esc(e.ID_Evento)}">${formatarDataBR(e.Data)} — ${esc(e.Local)} (${esc(e.Cidade)})</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="voz-titulo">Título da Mensagem de Voz *</label>
+                <input type="text" id="voz-titulo" required maxlength="120" placeholder="Ex.: Ajuste de passagem de som / Aviso de van" />
+              </div>
+            </div>
+
+            <div class="voz-status-bar">
+              <span id="voz-rec-dot" class="voz-rec-dot"></span>
+              <span id="voz-timer" class="voz-timer">00:00</span>
+              <span id="voz-status-txt" style="font-size:0.88rem; color:var(--cor-texto-suave); flex:1;">Pronto para gravar</span>
+            </div>
+
+            <div class="actions-row" style="margin-bottom:10px;">
+              <button type="button" id="btn-voz-iniciar" class="btn btn-danger" onclick="iniciarGravacaoVozUI()">🎙️ Iniciar Gravação</button>
+              <button type="button" id="btn-voz-parar" class="btn btn-outline hidden" onclick="pararGravacaoVozUI()">⏹️ Parar</button>
+              <button type="button" id="btn-voz-limpar" class="btn btn-outline hidden" onclick="limparGravacaoVozUI()">🗑️ Descartar</button>
+              <button type="button" id="btn-voz-enviar" class="btn btn-success hidden" onclick="enviarMensagemVozUI()">📤 Enviar Mensagem de Voz</button>
+              <button type="button" class="btn btn-outline" onclick="navegar('arquivos', 'sec-arq-voz-lista')">Ouvir Mensagens →</button>
+            </div>
+
+            <div id="voz-preview-wrap" class="hidden" style="margin-top:8px;">
+              <label style="font-size:0.84rem; font-weight:700;">Prévia do áudio gravado:</label>
+              <audio id="voz-preview-audio" class="voz-audio-el" controls preload="metadata"></audio>
+            </div>
+            <div id="voz-upload-status" class="alert alert-info hidden" style="margin-top:12px;"></div>
+          </div>
+        `;
+        return;
+      }
+
+      // 3) ENVIAR ARQUIVO NO GOOGLE DRIVE (restrito a PERFIS_PRODUTORES)
       if (subAtivo === 'sec-arq-upload') {
         if (!podeUploadDrive) {
           box.innerHTML = `
@@ -8610,7 +8670,7 @@
         return;
       }
 
-      // 3) COMUNICADOS DA PRODUÇÃO (consulta apenas comunicados e vistos)
+      // 4) COMUNICADOS DA PRODUÇÃO (consulta apenas comunicados e vistos)
       if (subAtivo === 'sec-arq-com-lista') {
         const [cRes, vRes] = await Promise.all([
           api('listarComunicados', {}),
@@ -8665,7 +8725,68 @@
         return;
       }
 
-      // 4) ARQUIVOS NO GOOGLE DRIVE (restrito a PERFIS_BANDA_GERAL; consulta apenas arquivos e vistos)
+      // 5) PLAYER DE MENSAGENS DE VOZ (TODOS OS PERFIS)
+      if (subAtivo === 'sec-arq-voz-lista') {
+        const [vResLista, vResVistos] = await Promise.all([
+          api('listarMensagensVoz', {}),
+          api('listarVistos', {}, true)
+        ]);
+
+        if (vResVistos && vResVistos.ok) STATE.vistos = vResVistos.vistos || [];
+
+        if (!vResLista || !vResLista.ok) {
+          box.innerHTML = `
+            ${barraSubmenus}
+            <div id="sec-arq-voz-lista" class="card sec-submenu-anchor">
+              <div class="alert alert-danger" style="margin-top:0;">${esc((vResLista && vResLista.erro) || 'Não foi possível carregar as mensagens de voz.')}</div>
+            </div>
+          `;
+          return;
+        }
+
+        const mensagens = Array.isArray(vResLista.mensagens) ? vResLista.mensagens : [];
+        await garantirEventosParaRotulo_(mensagens);
+
+        box.innerHTML = `
+          ${barraSubmenus}
+          ${!podeComunicar ? `
+          <div class="alert alert-info" style="margin-top:0; margin-bottom:14px;">
+            🎧 Ouça as mensagens de voz abaixo e clique em <strong>Marcar como Visto</strong> para confirmar recebimento ao Produtor Master.
+          </div>` : ''}
+          <div id="sec-arq-voz-lista" class="card sec-submenu-anchor">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+              <h3 style="margin:0;">🎧 Mensagens de Voz da Produção (${mensagens.length})</h3>
+              ${podeComunicar ? `<button type="button" class="btn btn-danger btn-sm" onclick="navegar('arquivos', 'sec-arq-voz-form')">+ Gravar Nova</button>` : ''}
+            </div>
+            ${mensagens.length ? mensagens.map(m => {
+              const streamUrl = m.URL_Stream || m.URL_Drive || '';
+              return `
+                <div class="voz-player-card">
+                  <div class="comunicado-header">
+                    <div style="min-width:0; flex:1;">
+                      <span class="badge">${esc(rotuloEventoComunicado(m.ID_Evento))}</span>
+                      ${m.Duracao ? ` <span class="badge badge-ok">⏱️ ${esc(m.Duracao)}</span>` : ''}
+                      <h4 style="margin-top:6px; color:var(--cor-primaria); font-size:1.05rem;">${esc(m.Titulo)}</h4>
+                      <small style="color:var(--cor-texto-suave);">Gravado por <strong>${esc(m.Autor)}</strong> em ${esc(m.Data_Envio)}</small>
+                    </div>
+                    <div class="actions-row">
+                      ${renderBotaoVisto('VOZ', m.ID_Voz, 'arquivos')}
+                      ${podeComunicar ? `<button type="button" class="btn btn-danger btn-sm" onclick="excluirMensagemVozUI('${esc(m.ID_Voz)}')">Excluir</button>` : ''}
+                    </div>
+                  </div>
+                  ${streamUrl
+                    ? `<audio class="voz-audio-el" controls preload="none" src="${esc(streamUrl)}">Seu navegador não suporta reprodução de áudio.</audio>`
+                    : `<div class="alert alert-warn" style="margin-top:6px;">Áudio indisponível.</div>`}
+                  ${renderResumoVistosMaster('VOZ', m.ID_Voz)}
+                </div>
+              `;
+            }).join('') : '<p style="color:#64748B;">Nenhuma mensagem de voz enviada até o momento.</p>'}
+          </div>
+        `;
+        return;
+      }
+
+      // 6) ARQUIVOS NO GOOGLE DRIVE (restrito a PERFIS_BANDA_GERAL; consulta apenas arquivos e vistos)
       if (subAtivo === 'sec-arq-lista') {
         if (!podeVerDrive) {
           box.innerHTML = `
@@ -8849,6 +8970,183 @@
         }
       } catch (err) {
         toast((err && err.message) || 'Falha ao ler ou enviar o arquivo.');
+      }
+    }
+
+    /* ========================================================================
+       [VOZ] FUNÇÕES DO GRAVADOR DE VOZ (MEDIA RECORDER)
+       ======================================================================== */
+    let _vozMediaRecorder = null;
+    let _vozStream = null;
+    let _vozChunks = [];
+    let _vozBlobFinal = null;
+    let _vozMimeType = 'audio/webm';
+    let _vozTimerInterval = null;
+    let _vozSegundos = 0;
+
+    function formatarTempoVoz_(seg) {
+      const s = Math.max(0, Math.floor(Number(seg || 0)));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    async function iniciarGravacaoVozUI() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return toast('Seu navegador não suporta gravação de áudio.');
+      }
+      try {
+        limparGravacaoVozUI(true);
+        _vozStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const candidatos = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+        const suporte = candidatos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+        _vozMimeType = suporte || '';
+        _vozMediaRecorder = _vozMimeType
+          ? new MediaRecorder(_vozStream, { mimeType: _vozMimeType })
+          : new MediaRecorder(_vozStream);
+
+        _vozChunks = [];
+        _vozSegundos = 0;
+
+        _vozMediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) _vozChunks.push(e.data);
+        };
+
+        _vozMediaRecorder.onstop = () => {
+          clearInterval(_vozTimerInterval);
+          if (_vozStream) { _vozStream.getTracks().forEach(t => t.stop()); _vozStream = null; }
+          const tipoReal = (_vozMediaRecorder && _vozMediaRecorder.mimeType) || _vozMimeType || 'audio/webm';
+          _vozMimeType = tipoReal;
+          _vozBlobFinal = new Blob(_vozChunks, { type: tipoReal });
+          const url = URL.createObjectURL(_vozBlobFinal);
+          const audioEl = document.getElementById('voz-preview-audio');
+          if (audioEl) audioEl.src = url;
+          document.getElementById('voz-preview-wrap')?.classList.remove('hidden');
+          document.getElementById('voz-rec-dot')?.classList.remove('gravando');
+          const stTxt = document.getElementById('voz-status-txt');
+          if (stTxt) stTxt.textContent = `Gravação concluída (${formatarTempoVoz_(_vozSegundos)}). Ouça a prévia e envie.`;
+          document.getElementById('btn-voz-iniciar')?.classList.remove('hidden');
+          document.getElementById('btn-voz-parar')?.classList.add('hidden');
+          document.getElementById('btn-voz-limpar')?.classList.remove('hidden');
+          document.getElementById('btn-voz-enviar')?.classList.remove('hidden');
+        };
+
+        _vozMediaRecorder.start();
+        document.getElementById('voz-rec-dot')?.classList.add('gravando');
+        const stTxt = document.getElementById('voz-status-txt');
+        if (stTxt) stTxt.textContent = 'Gravando... (máx. 3 min)';
+        document.getElementById('btn-voz-iniciar')?.classList.add('hidden');
+        document.getElementById('btn-voz-parar')?.classList.remove('hidden');
+        document.getElementById('btn-voz-limpar')?.classList.add('hidden');
+        document.getElementById('btn-voz-enviar')?.classList.add('hidden');
+
+        const timerEl = document.getElementById('voz-timer');
+        if (timerEl) timerEl.textContent = '00:00';
+        _vozTimerInterval = setInterval(() => {
+          _vozSegundos += 1;
+          if (timerEl) timerEl.textContent = formatarTempoVoz_(_vozSegundos);
+          if (_vozSegundos >= 180) pararGravacaoVozUI();
+        }, 1000);
+      } catch (err) {
+        toast('Permita o uso do microfone no navegador para gravar a mensagem.');
+      }
+    }
+
+    function pararGravacaoVozUI() {
+      clearInterval(_vozTimerInterval);
+      if (_vozMediaRecorder && _vozMediaRecorder.state !== 'inactive') {
+        _vozMediaRecorder.stop();
+      }
+    }
+
+    function limparGravacaoVozUI(silencioso = false) {
+      clearInterval(_vozTimerInterval);
+      if (_vozStream) { _vozStream.getTracks().forEach(t => t.stop()); _vozStream = null; }
+      _vozChunks = [];
+      _vozBlobFinal = null;
+      _vozSegundos = 0;
+      const audioEl = document.getElementById('voz-preview-audio');
+      if (audioEl) audioEl.src = '';
+      document.getElementById('voz-preview-wrap')?.classList.add('hidden');
+      document.getElementById('voz-rec-dot')?.classList.remove('gravando');
+      document.getElementById('btn-voz-iniciar')?.classList.remove('hidden');
+      document.getElementById('btn-voz-parar')?.classList.add('hidden');
+      document.getElementById('btn-voz-limpar')?.classList.add('hidden');
+      document.getElementById('btn-voz-enviar')?.classList.add('hidden');
+      const timerEl = document.getElementById('voz-timer');
+      if (timerEl) timerEl.textContent = '00:00';
+      const stTxt = document.getElementById('voz-status-txt');
+      if (stTxt) stTxt.textContent = 'Pronto para gravar';
+      if (!silencioso) toast('Gravação descartada.');
+    }
+
+    async function enviarMensagemVozUI() {
+      if (!PERFIS_COMUNICADOS.includes(STATE.usuario.Perfil)) {
+        return toast('Apenas produtores podem enviar mensagens de voz.');
+      }
+      const tituloEl = document.getElementById('voz-titulo');
+      const titulo = tituloEl?.value.trim() || '';
+      if (!titulo) {
+        tituloEl?.focus();
+        return toast('O título da mensagem de voz é obrigatório!');
+      }
+      if (!_vozBlobFinal || _vozBlobFinal.size === 0) {
+        return toast('Grave um áudio antes de enviar.');
+      }
+      if (_vozBlobFinal.size > 15 * 1024 * 1024) {
+        return toast('O áudio excede o limite de 15 MB.');
+      }
+
+      const idEvento = document.getElementById('voz-ev')?.value || 'GERAL';
+      const ext = _vozMimeType.includes('mp4') ? 'm4a' : (_vozMimeType.includes('ogg') ? 'ogg' : 'webm');
+      const nomeArquivo = `voz_${Date.now()}.${ext}`;
+      const duracao = formatarTempoVoz_(_vozSegundos);
+
+      try {
+        const base64 = await lerBase64ArquivoComun_(_vozBlobFinal);
+        const res = await api(
+          'enviarMensagemVoz',
+          { idEvento, titulo, duracao, nomeArquivo, mimeType: _vozMimeType, base64 },
+          false,
+          false,
+          'Salvando áudio no Drive...'
+        );
+        if (res && res.ok) {
+          invalidarCacheFront(['mensagensVoz', 'vistos']);
+          await api('listarMensagensVoz', {}, true, true);
+          atualizarNotificacoesComCache();
+          toast(res.mensagem || 'Mensagem de voz enviada e notificada!');
+          if (tituloEl) tituloEl.value = '';
+          limparGravacaoVozUI(true);
+          const statusEl = document.getElementById('voz-upload-status');
+          if (statusEl) {
+            statusEl.classList.remove('hidden');
+            statusEl.innerHTML = `
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span>✅ Áudio <strong>"${esc(titulo)}"</strong> salvo no Drive e notificado!</span>
+                <button type="button" class="btn btn-primary btn-sm" onclick="navegar('arquivos', 'sec-arq-voz-lista')">Ouvir Mensagens →</button>
+              </div>
+            `;
+          }
+        } else {
+          toast((res && res.erro) || 'Não foi possível enviar a mensagem de voz.');
+        }
+      } catch (err) {
+        toast((err && err.message) || 'Falha ao processar o áudio.');
+      }
+    }
+
+    async function excluirMensagemVozUI(idVoz) {
+      if (!PERFIS_COMUNICADOS.includes(STATE.usuario.Perfil)) {
+        return toast('Apenas produtores podem excluir mensagens de voz.');
+      }
+      if (!confirm('Deseja excluir esta mensagem de voz?')) return;
+      const res = await api('deletarMensagemVoz', { idVoz }, false, false, 'Excluindo áudio...');
+      if (res && res.ok) {
+        invalidarCacheFront(['mensagensVoz', 'vistos']);
+        toast(res.mensagem || 'Mensagem de voz excluída.');
+        await renderArquivos('sec-arq-voz-lista');
+        atualizarNotificacoesComCache();
+      } else {
+        toast((res && res.erro) || 'Não foi possível excluir a mensagem de voz.');
       }
     }
 
