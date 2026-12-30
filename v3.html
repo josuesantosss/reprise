@@ -1784,10 +1784,15 @@
       calMesRef: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
       calSemanaRef: new Date(),
       editandoEventoId: '',
+      eqEventoId: '',
+      equipesCarregadasEventoId: '',
+      eqHorariosMap: { '1': {}, '2': {}, '3': {} },
       equipesEstado: { '1': [], '2': [], '3': [] },
       reunioesLista: [],
       reuniaoRotaAtual: null,
       mesaSomAtual: 'PreSonus StudioLive 32R',
+      somMesaCarregadaNome: '',
+      somCacheKeyUsada: '',
       mesasSomLista: [],
       mesasSomInfo: [],
       cenaSomAtual: null,
@@ -1797,9 +1802,12 @@
       luzItens: [],
       luzSelecionadoId: null,
       luzEventoId: 'GERAL',
+      luzMapaCarregadoEventoId: '',
+      luzDirty: false,
       cenasLuzLista: [],
       cenaLuzSelecionadaId: '',
       luzCenaAnexoPendente: '',
+      luzFiltroEventoCenas: '',
       notificacoes: []
     };
 
@@ -1822,6 +1830,125 @@
       if (!p || !Array.isArray(perfis)) return false;
       return perfis.includes('*') || perfis.map(normalizarPerfil_).includes(p);
     }
+
+    const ITENS_MENU = [
+      { id: 'dashboard', label: '🏠 Dashboard', perfis: PERFIS_BANDA_GERAL, submenus: [] },
+      {
+        id: 'reunioes',
+        label: '📄 Reuniões / Contratos',
+        perfis: PERFIS_REUNIOES,
+        submenus: [
+          { id: 'sec-reu-briefing', label: '📋 Briefing / Pré-Contrato', desc: 'Contratante, rota, horários, banda e estrutura', perfis: PERFIS_REUNIOES, match: 'Detalhes Antecipados do Evento' },
+          { id: 'sec-reu-editor', label: '📄 Editor A4 / Imprimir', desc: 'Redigir, formatar, salvar e imprimir em A4', perfis: PERFIS_REUNIOES, match: 'Editor de Reuniões / Contratos' },
+          { id: 'sec-reu-salvos', label: '🗂️ Documentos Salvos', desc: 'Abrir atas e pré-contratos salvos', perfis: PERFIS_REUNIOES, match: 'Documentos Salvos' }
+        ]
+      },
+      {
+        id: 'agenda',
+        label: '📅 Agenda de Shows',
+        perfis: [...PERFIS_BANDA_GERAL, 'produtor_organizacional'],
+        submenus: [
+          { id: 'sec-agenda-filtros', label: '🔍 Filtros da Agenda', desc: 'Filtrar shows por mês, status ou cidade', perfis: ['master', 'produtor_evento'], match: 'Filtros da Agenda' },
+          { id: 'sec-agenda-calendario', label: '🗓️ Calendário', desc: 'Visão mensal/semanal clicável de eventos', perfis: [...PERFIS_BANDA_GERAL, 'produtor_organizacional'], match: 'cal-mensal-container' },
+          { id: 'sec-agenda-cadastro', label: '➕ Cadastrar Novo Show', desc: 'Novo show, horários, cachê e participantes', perfis: ['master', 'produtor_evento'], match: 'Cadastrar Novo Show' },
+          { id: 'sec-agenda-particulares', label: '🔒 Eventos Particulares dos Músicos', desc: 'Compromissos adicionados pelos músicos', perfis: ['master'], match: 'Eventos Particulares dos Músicos' },
+          { id: 'sec-agenda-lista', label: '📋 Lista Completa de Shows', desc: 'Todos os shows com edição, visto e links', perfis: ['master', 'produtor_evento'], match: 'Lista Completa de Shows' },
+          { id: 'sec-agenda-novo-usr', label: '➕ Adicionar Novo Evento', desc: 'Criar evento particular (visível só ao Master)', perfis: PERFIS_AGENDA_USUARIO, match: 'Adicionar Novo Evento' },
+          { id: 'sec-agenda-lista', label: '📋 Meus Shows e Eventos', desc: 'Seus shows confirmados e compromissos', perfis: PERFIS_AGENDA_USUARIO, match: 'Meus Shows e Eventos' }
+        ]
+      },
+      {
+        id: 'despesas',
+        label: '⛽ Despesas',
+        perfis: ['master', 'produtor_evento'],
+        submenus: [
+          { id: 'sec-desp-calc', label: 'Calcular Despesas de Viagem', desc: 'Rotas, combustível e pedágios (até 3 carros)', perfis: ['master', 'produtor_evento'], match: 'Calcular Despesas de Viagem' },
+          { id: 'sec-desp-tabela', label: 'Total Consolidado por Evento', desc: 'Histórico de despesas salvas por show', perfis: ['master', 'produtor_evento'], match: 'Total Consolidado por Evento' }
+        ]
+      },
+      {
+        id: 'equipes',
+        label: '👥 Equipes e Horários',
+        labelPorPerfil: { produtor_organizacional: '🗓️ Cronograma' },
+        perfis: PERFIS_EQUIPES,
+        submenus: [
+          { id: 'sec-eq-selecao', label: 'Selecionar Evento', desc: 'Escolher o show e ações de salvar/imprimir', perfis: PERFIS_EQUIPES, match: 'Selecionar Evento para Montar Equipes' },
+          { id: 'equipes-blocos', label: 'Equipes 1, 2 e 3', desc: 'Escalar integrantes, saída e montagem', perfis: PERFIS_EQUIPES, match: 'equipes-blocos' }
+        ]
+      },
+      {
+        id: 'contatos',
+        label: '📞 Contatos & Subs',
+        perfis: ['master', 'produtor_evento'],
+        submenus: [
+          { id: 'sec-cont-banda', label: 'Contatos da Banda', desc: 'Telefones, e-mails e emergência', perfis: ['master', 'produtor_evento'], match: 'Contatos da Banda' },
+          { id: 'sec-cont-subs', label: 'Músicos Substitutos (SUBS)', desc: 'Cadastro e consulta de substitutos', perfis: ['master'], match: 'Músicos Substitutos' }
+        ]
+      },
+      {
+        id: 'caches',
+        label: '💰 Cachês e Ganhos',
+        perfis: ['master'],
+        submenus: [
+          { id: 'sec-cache-base', label: 'Cachê Base — Integrante Fixo', desc: 'Atualizar o cachê fixo por integrante', perfis: ['master'], match: 'Cachê Base — Integrante Fixo' },
+          { id: 'sec-cache-add', label: 'Lançar Cachê de Adicional por Evento', desc: 'Registrar extras e participações por show', perfis: ['master'], match: 'Lançar Cachê de Adicional por Evento' },
+          { id: 'sec-cache-pag', label: '💳 Confirmar Pagamentos e Comprovante', desc: 'Marcar shows pagos, anexar comprovante e avisar', perfis: ['master'], match: 'Confirmar Pagamentos e Enviar Comprovante' },
+          { id: 'sec-cache-hist', label: '📂 Histórico de Pagamentos e Comprovantes', desc: 'Consultar recibos, anexar e ver confirmações', perfis: ['master'], match: 'Histórico de Pagamentos e Comprovantes' },
+          { id: 'sec-cache-ganhos', label: 'Ganhos Automáticos por Integrante', desc: 'Total acumulado por escalas de shows', perfis: ['master'], match: 'Ganhos Automáticos por Integrante' },
+          { id: 'sec-cache-resumo', label: 'Resumo Financeiro por Evento', desc: 'Bruto, fixos, adicionais, despesas e saldo', perfis: ['master'], match: 'Resumo Financeiro por Evento' }
+        ]
+      },
+      { id: 'pagamentos', label: '💳 Meus Pagamentos', perfis: PERFIS_BANDA_GERAL, submenus: [] },
+      {
+        id: 'arquivos',
+        label: '📁 Arquivos & Comunicados',
+        labelPorPerfil: { produtor_organizacional: '📢 Comunicados' },
+        perfis: ['*'],
+        submenus: [
+          { id: 'sec-arq-com-form', label: '📝 Publicar Comunicado', desc: 'Enviar aviso em texto para toda a banda', perfis: PERFIS_COMUNICADOS, match: 'Publicar Comunicado' },
+          { id: 'sec-arq-voz-form', label: '🎙️ Gravar Mensagem de Voz', desc: 'Enviar áudio curto para a banda no Drive', perfis: PERFIS_COMUNICADOS, match: 'Gravar Mensagem de Voz' },
+          { id: 'sec-arq-upload', label: '⬆️ Enviar Arquivo', desc: 'Subir PDFs, áudios ou mapas ao Drive', perfis: PERFIS_PRODUTORES, match: 'Enviar Arquivo para o Google Drive' },
+          { id: 'sec-arq-com-lista', label: '📢 Comunicados da Produção', desc: 'Ler avisos publicados e confirmar visto', perfis: ['*'], match: 'Comunicados da Produção' },
+          { id: 'sec-arq-voz-lista', label: '🎧 Mensagens de Voz', desc: 'Ouvir áudios da produção e confirmar visto', perfis: ['*'], match: 'Mensagens de Voz da Produção' },
+          { id: 'sec-arq-lista', label: '📁 Arquivos no Google Drive', desc: 'Acessar documentos compartilhados', perfis: PERFIS_BANDA_GERAL, match: 'Arquivos no Google Drive' }
+        ]
+      },
+      {
+        id: 'som',
+        label: '🎛️ Mapa de Som',
+        perfis: ['master', 'tecnico_som', 'roadie'],
+        submenus: [
+          { id: 'sec-som-config', label: 'Configuração e Cenas', desc: 'Selecionar mesa, salvar e subir cena', perfis: ['master', 'tecnico_som', 'roadie'], match: 'Configuração da Mesa de Som' },
+          { id: 'sec-som-mesas', label: 'Mesas Cadastradas', desc: 'Comparar mesas e baixar cenas salvas', perfis: ['master', 'tecnico_som', 'roadie'], match: 'Mesas de Som Cadastradas' },
+          { id: 'sec-som-canais', label: '32 Canais de Entrada', desc: 'Patch de instrumentos, cabos e obs', perfis: ['master', 'tecnico_som', 'roadie'], match: '32 Canais de Entrada' },
+          { id: 'sec-som-retornos', label: 'Saídas de Retorno', desc: 'Mixes auxiliares e destinatários', perfis: ['master', 'tecnico_som', 'roadie'], match: 'Saídas de Retorno' }
+        ]
+      },
+      {
+        id: 'luz',
+        label: '💡 Mapa de Iluminação',
+        perfis: ['master', 'tecnico_luz', 'roadie'],
+        submenus: [
+          { id: 'sec-luz-mesas', label: 'Mesas de Luz e Cenas', desc: 'Cadastrar consoles e arquivos de cena', perfis: ['master', 'tecnico_luz', 'roadie'], match: 'Mesas de Luz e Cenas' },
+          { id: 'sec-luz-palco', label: 'Mapa de Palco', desc: 'Planta baixa e vista frontal interativas', perfis: ['master', 'tecnico_luz', 'roadie'], match: 'Mapa de Palco — Iluminação' }
+        ]
+      },
+      {
+        id: 'usuarios',
+        label: '👤 Cadastrar Usuários',
+        perfis: ['master'],
+        submenus: [
+          { id: 'sec-usr-novo', label: 'Cadastrar Novo Usuário', desc: 'Novo integrante, perfil e instrumento', perfis: ['master'], match: 'Cadastrar Novo Usuário' },
+          { id: 'sec-usr-lista', label: 'Usuários Cadastrados', desc: 'Ativar, inativar e resetar senhas', perfis: ['master'], match: 'Usuários Cadastrados' }
+        ]
+      },
+      { id: 'config', label: '⚙️ Configurações', perfis: ['master'], submenus: [] }
+    ];
+
+    const ADICIONAIS_OPCOES = [
+      'Saxofone', 'Trombone', 'Percussão', 'Sanfona', 'Teclado',
+      'Dançarino(a) 1', 'Dançarino(a) 2', 'Dançarino(a) 3', 'Dançarino(a) 4'
+    ];
 
     function obterLabelMenuItem_(item, perfil) {
       if (!item) return '';
