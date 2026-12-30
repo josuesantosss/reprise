@@ -2413,11 +2413,11 @@
 
     
     /* ========================================================================
-     * [BLOCO 06] NOTIFICAÇÕES E MOTOR DE SINCRONIZAÇÃO EM TEMPO REAL
-     * ======================================================================== */
+       [BLOCO 06] NOTIFICAÇÕES E MOTOR DE SINCRONIZAÇÃO EM TEMPO REAL
+       ======================================================================== */
 
     const ABAS_DO_BOOTSTRAP_SYNC = new Set([
-      'CONFIG', 'AGENDA', 'EQUIPES', 'ARQUIVOS', 'COMUNICADOS',
+      'CONFIG', 'AGENDA', 'EQUIPES', 'ARQUIVOS', 'COMUNICADOS', 'MENSAGENS_VOZ',
       'PAGAMENTOS', 'VISTOS', 'EVENTOS_SUGERIDOS', 'USUARIOS'
     ]);
 
@@ -2642,6 +2642,10 @@
       atualizarSinoNotificacoes();
       const dd = document.getElementById('notif-dropdown');
       if (dd) dd.classList.add('hidden');
+      if (destino === 'arquivos' && id.startsWith('VOZ_')) {
+        navegar('arquivos', 'sec-arq-voz-lista');
+        return;
+      }
       navegar(destino);
     }
 
