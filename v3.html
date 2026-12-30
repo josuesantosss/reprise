@@ -8311,8 +8311,8 @@
     }
 
     /* ========================================================================
-     * [BLOCO 17] MAPA DE SOM 32R (SUBMENUS SOB DEMANDA, CENAS E IMPRESSÃO A4)
-     * ======================================================================== */
+       [BLOCO 17] MAPA DE SOM 32R (SUBMENUS SOB DEMANDA, CENAS E IMPRESSÃO A4)
+       ======================================================================== */
 
     const SOM_QTD_CANAIS = 32;
     const SOM_QTD_RETORNOS = 16;
@@ -8453,7 +8453,6 @@
         (mesmoContexto && STATE.somCacheKeyUsada && cacheFrontGet(STATE.somCacheKeyUsada))
       );
 
-      // Reaproveita estado local ao alternar entre submenus ou quando há rascunho não salvo
       if (!forcarReload && STATE.somMesaCarregadaNome && mesmoContexto && (cacheAtivo || temAlteracoesLocaisSom_())) {
         return { ok: true, reutilizado: true };
       }
@@ -8651,7 +8650,6 @@
       const canaisPreenchidos = STATE.canaisSom.filter(c => c.instrumento).length;
       const retornosPreenchidos = STATE.retornosSom.filter(r => r.destinatario || r.instrumento).length;
 
-      // 1) CONFIGURAÇÃO E CENAS
       if (subAtivo === 'sec-som-config') {
         box.innerHTML = `
           ${barraSubmenus}
@@ -8715,7 +8713,6 @@
         return;
       }
 
-      // 2) MESAS CADASTRADAS
       if (subAtivo === 'sec-som-mesas') {
         const mapaInfo = {};
         (STATE.mesasSomInfo || []).map(obterInfoMesaSom_).filter(Boolean).forEach(info => {
@@ -8788,7 +8785,6 @@
         return;
       }
 
-      // 3) 32 CANAIS DE ENTRADA
       if (subAtivo === 'sec-som-canais') {
         box.innerHTML = `
           ${barraSubmenus}
@@ -8845,7 +8841,6 @@
         return;
       }
 
-      // 4) SAÍDAS DE RETORNO (16 AUX / MIX)
       if (subAtivo === 'sec-som-retornos') {
         box.innerHTML = `
           ${barraSubmenus}
@@ -9016,11 +9011,7 @@
         Cabo: r.cabo
       }));
 
-      const payload = {
-        nomeMesa,
-        canais: canaisPayload,
-        retornos: retornosPayload
-      };
+      const payload = { nomeMesa, canais: canaisPayload, retornos: retornosPayload };
 
       const fileInp = document.getElementById('som-cena-input');
       const file = fileInp && fileInp.files ? fileInp.files[0] : null;
@@ -9035,13 +9026,7 @@
         }
       }
 
-      const res = await api(
-        'salvarMesaSomCompleta',
-        payload,
-        false,
-        false,
-        'Salvando mesa completa...'
-      );
+      const res = await api('salvarMesaSomCompleta', payload, false, false, 'Salvando mesa completa...');
 
       if (res && res.ok) {
         STATE.canaisSom.forEach(c => { c.dirty = false; });
@@ -9068,12 +9053,7 @@
         const cenaBase64 = await lerBase64ArquivoSom_(file);
         const res = await api(
           'uploadCenaMesaSom',
-          {
-            nomeMesa,
-            cenaBase64,
-            cenaNome: file.name,
-            cenaMimeType: file.type || 'application/octet-stream'
-          },
+          { nomeMesa, cenaBase64, cenaNome: file.name, cenaMimeType: file.type || 'application/octet-stream' },
           false,
           false,
           'Enviando cena ao Drive...'
@@ -9110,12 +9090,7 @@
         const cenaBase64 = await lerBase64ArquivoSom_(file);
         const res = await api(
           'uploadCenaMesaSom',
-          {
-            nomeMesa,
-            cenaBase64,
-            cenaNome: file.name,
-            cenaMimeType: file.type || 'application/octet-stream'
-          },
+          { nomeMesa, cenaBase64, cenaNome: file.name, cenaMimeType: file.type || 'application/octet-stream' },
           false,
           false,
           'Enviando cena ao Drive...'
@@ -9150,8 +9125,8 @@
     }
 
     /* ========================================================================
-     * [BLOCO 18] MAPA DE ILUMINAÇÃO (SUBMENUS SOB DEMANDA, CENAS E A4 PAISAGEM)
-     * ======================================================================== */
+       [BLOCO 18] MAPA DE ILUMINAÇÃO (SUBMENUS SOB DEMANDA, CENAS E A4 PAISAGEM)
+       ======================================================================== */
 
     const LUZ_TIPOS_CONFIG = {
       moving:  { label: 'Moving',     sigla: 'MV', corPadrao: '#FACC15' },
@@ -9335,7 +9310,6 @@
       box.dataset.subMode = 'single';
       const barraSubmenus = renderBarraSubmenusHtml_(itemMenu, subsLuz, subAtivo);
 
-      // 1) MESAS DE LUZ E CENAS (carrega apenas eventos via cache e listarCenasLuz)
       if (subAtivo === 'sec-luz-mesas') {
         const [eventosRes, cRes] = await Promise.all([
           carregarEventosCache(),
@@ -9467,7 +9441,6 @@
         return;
       }
 
-      // 2) MAPA DE PALCO (carrega apenas eventos via cache e carregarMapaLuz do evento selecionado)
       if (subAtivo === 'sec-luz-palco') {
         const eventosRes = await carregarEventosCache();
         const showsBanda = (Array.isArray(eventosRes) ? eventosRes : []).filter(e => !e.Eh_Evento_Usuario);
@@ -9593,12 +9566,7 @@
       const itensRender = STATE.luzItens.map(it => {
         const cfg = obterConfigTipoLuz_(it.tipo);
         contadores[it.tipo] = (contadores[it.tipo] || 0) + 1;
-        return {
-          ...it,
-          sigla: cfg.sigla + contadores[it.tipo],
-          label: cfg.label,
-          fg: corTextoContrasteLuz_(it.cor)
-        };
+        return { ...it, sigla: cfg.sigla + contadores[it.tipo], label: cfg.label, fg: corTextoContrasteLuz_(it.cor) };
       });
 
       const montarNoHtml = (item, leftPct, topPct, vista) => {
@@ -9611,10 +9579,7 @@
             title="${esc(item.label)} (${item.sigla}) — X:${item.x}% Y:${item.y}% Z:${item.z}% • ${item.rot}°"
             style="left:${leftPct}%; top:${topPct}%; background:${esc(item.cor)}; color:${esc(item.fg)}; cursor:${podeEditar ? 'grab' : 'pointer'};"
           >
-            <span
-              aria-hidden="true"
-              style="position:absolute; inset:-6px; transform:rotate(${item.rot}deg); pointer-events:none; display:flex; align-items:flex-start; justify-content:center;"
-            >
+            <span aria-hidden="true" style="position:absolute; inset:-6px; transform:rotate(${item.rot}deg); pointer-events:none; display:flex; align-items:flex-start; justify-content:center;">
               <span style="width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:7px solid ${esc(item.cor)}; filter:drop-shadow(0 0 2px #000);"></span>
             </span>
             <span style="position:relative; z-index:1; pointer-events:none;">${esc(item.sigla)}</span>
@@ -9625,11 +9590,7 @@
       const preencherCanvas = (canvas, vista) => {
         if (!canvas) return;
         canvas.querySelectorAll('.luz-item').forEach(el => el.remove());
-        const html = itensRender.map(it => {
-          const topPct = vista === 'topo' ? it.y : (100 - it.z);
-          return montarNoHtml(it, it.x, topPct, vista);
-        }).join('');
-        canvas.insertAdjacentHTML('beforeend', html);
+        canvas.insertAdjacentHTML('beforeend', itensRender.map(it => montarNoHtml(it, it.x, vista === 'topo' ? it.y : (100 - it.z), vista)).join(''));
       };
 
       preencherCanvas(canvasTopo, 'topo');
@@ -9640,7 +9601,6 @@
       const panel = document.getElementById('luz-inspetor-panel');
       if (!panel) return;
       garantirEstadoLuz_();
-
       const podeEditar = Boolean(STATE.usuario && ['master', 'tecnico_luz'].includes(STATE.usuario.Perfil));
       const it = STATE.luzItens.find(x => x.id === STATE.luzSelecionadoId);
 
@@ -9652,18 +9612,8 @@
       }
 
       const cfg = obterConfigTipoLuz_(it.tipo);
-
       if (!podeEditar) {
-        panel.innerHTML = `
-          <div style="padding:10px 12px; border:1px solid var(--cor-borda); border-radius:8px; background:#F8FAFC; font-size:0.86rem;">
-            <strong>${esc(cfg.label)}</strong> •
-            X: <strong>${it.x}%</strong> |
-            Y: <strong>${it.y}%</strong> |
-            Altura (Z): <strong>${it.z}%</strong> |
-            Rotação: <strong>${it.rot}°</strong> |
-            Cor: <span style="display:inline-block; width:12px; height:12px; border-radius:3px; border:1px solid #64748B; vertical-align:middle; background:${esc(it.cor)};"></span> <code>${esc(it.cor)}</code>
-          </div>
-        `;
+        panel.innerHTML = `<div style="padding:10px 12px; border:1px solid var(--cor-borda); border-radius:8px; background:#F8FAFC; font-size:0.86rem;"><strong>${esc(cfg.label)}</strong> • X: <strong>${it.x}%</strong> | Y: <strong>${it.y}%</strong> | Z: <strong>${it.z}%</strong> | Rotação: <strong>${it.rot}°</strong></div>`;
         return;
       }
 
@@ -9676,120 +9626,56 @@
               <button type="button" class="btn btn-danger btn-sm" onclick="removerItemLuzSelecionado()">Remover</button>
             </div>
           </div>
-
           <div class="grid-4" style="gap:8px; align-items:end;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="luz-ed-tipo">Tipo</label>
-              <select id="luz-ed-tipo" onchange="atualizarItemLuzProp('tipo', this.value)">
-                <option value="moving" ${it.tipo === 'moving' ? 'selected' : ''}>Moving</option>
-                <option value="strobe" ${it.tipo === 'strobe' ? 'selected' : ''}>Strobe</option>
-                <option value="painel" ${it.tipo === 'painel' ? 'selected' : ''}>Painel LED</option>
-                <option value="espelho" ${it.tipo === 'espelho' ? 'selected' : ''}>Espelho</option>
-              </select>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="luz-ed-cor">Cor</label>
-              <input type="color" id="luz-ed-cor" value="${esc(it.cor)}" oninput="atualizarItemLuzProp('cor', this.value)" style="padding:2px; min-height:38px;" />
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="luz-ed-rot">Rotação (°)</label>
-              <input type="number" id="luz-ed-rot" min="0" max="359" step="5" value="${it.rot}" oninput="atualizarItemLuzProp('rot', this.value)" />
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="luz-ed-x">X Horizontal (%)</label>
-              <input type="number" id="luz-ed-x" min="4" max="96" step="0.5" value="${it.x}" oninput="atualizarItemLuzProp('x', this.value)" />
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="luz-ed-y">Y Profund. (%)</label>
-              <input type="number" id="luz-ed-y" min="4" max="96" step="0.5" value="${it.y}" oninput="atualizarItemLuzProp('y', this.value)" />
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="luz-ed-z">Z Altura (%)</label>
-              <input type="number" id="luz-ed-z" min="4" max="96" step="0.5" value="${it.z}" oninput="atualizarItemLuzProp('z', this.value)" />
-            </div>
+            <div class="form-group" style="margin-bottom:0;"><label for="luz-ed-tipo">Tipo</label><select id="luz-ed-tipo" onchange="atualizarItemLuzProp('tipo', this.value)"><option value="moving" ${it.tipo === 'moving' ? 'selected' : ''}>Moving</option><option value="strobe" ${it.tipo === 'strobe' ? 'selected' : ''}>Strobe</option><option value="painel" ${it.tipo === 'painel' ? 'selected' : ''}>Painel LED</option><option value="espelho" ${it.tipo === 'espelho' ? 'selected' : ''}>Espelho</option></select></div>
+            <div class="form-group" style="margin-bottom:0;"><label for="luz-ed-cor">Cor</label><input type="color" id="luz-ed-cor" value="${esc(it.cor)}" oninput="atualizarItemLuzProp('cor', this.value)" style="padding:2px; min-height:38px;" /></div>
+            <div class="form-group" style="margin-bottom:0;"><label for="luz-ed-rot">Rotação (°)</label><input type="number" id="luz-ed-rot" min="0" max="359" step="5" value="${it.rot}" oninput="atualizarItemLuzProp('rot', this.value)" /></div>
+            <div class="form-group" style="margin-bottom:0;"><label for="luz-ed-x">X Horizontal (%)</label><input type="number" id="luz-ed-x" min="4" max="96" step="0.5" value="${it.x}" oninput="atualizarItemLuzProp('x', this.value)" /></div>
+            <div class="form-group" style="margin-bottom:0;"><label for="luz-ed-y">Y Profund. (%)</label><input type="number" id="luz-ed-y" min="4" max="96" step="0.5" value="${it.y}" oninput="atualizarItemLuzProp('y', this.value)" /></div>
+            <div class="form-group" style="margin-bottom:0;"><label for="luz-ed-z">Z Altura (%)</label><input type="number" id="luz-ed-z" min="4" max="96" step="0.5" value="${it.z}" oninput="atualizarItemLuzProp('z', this.value)" /></div>
           </div>
         </div>
       `;
     }
 
     function vincularEventosDragLuz_() {
-      const canvases = [
-        document.getElementById('palco-canvas-topo'),
-        document.getElementById('palco-canvas-frontal')
-      ].filter(Boolean);
-
+      const canvases = [document.getElementById('palco-canvas-topo'), document.getElementById('palco-canvas-frontal')].filter(Boolean);
       canvases.forEach(canvas => {
         canvas.addEventListener('pointerdown', e => {
           const el = e.target.closest('.luz-item');
           if (!el) return;
           const id = el.dataset.id || '';
           if (!id) return;
-
           STATE.luzSelecionadoId = id;
           const podeEditar = Boolean(STATE.usuario && ['master', 'tecnico_luz'].includes(STATE.usuario.Perfil));
           renderizarPalcoLuz();
           renderizarInspetorLuz_();
-
           if (!podeEditar) return;
-          const rect = canvas.getBoundingClientRect();
-          _luzDragEstado = {
-            id,
-            vista: canvas.dataset.vista || 'topo',
-            canvas,
-            rect,
-            pointerId: e.pointerId
-          };
+          _luzDragEstado = { id, vista: canvas.dataset.vista || 'topo', canvas, pointerId: e.pointerId };
           const novoEl = canvas.querySelector(`.luz-item[data-id="${id}"]`);
-          if (novoEl && novoEl.setPointerCapture) {
-            try { novoEl.setPointerCapture(e.pointerId); } catch (err) {}
-          }
+          if (novoEl && novoEl.setPointerCapture) { try { novoEl.setPointerCapture(e.pointerId); } catch (err) {} }
           e.preventDefault();
         });
       });
 
       if (!window._luzGlobalDragBound) {
         window._luzGlobalDragBound = true;
-
         document.addEventListener('pointermove', e => {
-          if (!_luzDragEstado) return;
-          if (_luzDragEstado.pointerId !== e.pointerId) return;
+          if (!_luzDragEstado || _luzDragEstado.pointerId !== e.pointerId) return;
           const it = STATE.luzItens.find(x => x.id === _luzDragEstado.id);
           if (!it) return;
-
           const rect = _luzDragEstado.canvas.getBoundingClientRect();
           if (!rect.width || !rect.height) return;
-
-          const pctX = clampLuzCoord_(((e.clientX - rect.left) / rect.width) * 100, it.x);
+          it.x = clampLuzCoord_(((e.clientX - rect.left) / rect.width) * 100, it.x);
           const pctYRaw = ((e.clientY - rect.top) / rect.height) * 100;
-
-          it.x = pctX;
-          if (_luzDragEstado.vista === 'topo') {
-            it.y = clampLuzCoord_(pctYRaw, it.y);
-          } else {
-            it.z = clampLuzCoord_(100 - pctYRaw, it.z);
-          }
-
+          if (_luzDragEstado.vista === 'topo') it.y = clampLuzCoord_(pctYRaw, it.y);
+          else it.z = clampLuzCoord_(100 - pctYRaw, it.z);
           const nodeTopo = document.querySelector(`#palco-canvas-topo .luz-item[data-id="${it.id}"]`);
-          if (nodeTopo) {
-            nodeTopo.style.left = it.x + '%';
-            nodeTopo.style.top = it.y + '%';
-          }
+          if (nodeTopo) { nodeTopo.style.left = it.x + '%'; nodeTopo.style.top = it.y + '%'; }
           const nodeFrontal = document.querySelector(`#palco-canvas-frontal .luz-item[data-id="${it.id}"]`);
-          if (nodeFrontal) {
-            nodeFrontal.style.left = it.x + '%';
-            nodeFrontal.style.top = (100 - it.z) + '%';
-          }
-
-          const inpX = document.getElementById('luz-ed-x');
-          const inpY = document.getElementById('luz-ed-y');
-          const inpZ = document.getElementById('luz-ed-z');
-          if (inpX) inpX.value = it.x;
-          if (inpY) inpY.value = it.y;
-          if (inpZ) inpZ.value = it.z;
-
+          if (nodeFrontal) { nodeFrontal.style.left = it.x + '%'; nodeFrontal.style.top = (100 - it.z) + '%'; }
           if (!STATE.luzDirty) marcarMapaLuzDirty_();
         });
-
         const encerrarDrag = () => {
           if (!_luzDragEstado) return;
           _luzDragEstado = null;
@@ -9803,20 +9689,10 @@
 
     function adicionarItemLuz(tipo) {
       garantirEstadoLuz_();
-      if (!STATE.usuario || !['master', 'tecnico_luz'].includes(STATE.usuario.Perfil)) {
-        return toast('Apenas Master ou Técnico de Iluminação podem editar o mapa.');
-      }
+      if (!STATE.usuario || !['master', 'tecnico_luz'].includes(STATE.usuario.Perfil)) return toast('Sem permissão.');
       const cfg = obterConfigTipoLuz_(tipo);
       const offset = (STATE.luzItens.length % 7) * 5;
-      const novo = {
-        id: gerarIdItemLuz_(),
-        tipo: normalizarTipoLuz_(tipo),
-        x: clampLuzCoord_(30 + offset, 50),
-        y: clampLuzCoord_(30 + (STATE.luzItens.length % 4) * 10, 40),
-        z: 78,
-        rot: 0,
-        cor: cfg.corPadrao
-      };
+      const novo = { id: gerarIdItemLuz_(), tipo: normalizarTipoLuz_(tipo), x: clampLuzCoord_(30 + offset, 50), y: clampLuzCoord_(30 + (STATE.luzItens.length % 4) * 10, 40), z: 78, rot: 0, cor: cfg.corPadrao };
       STATE.luzItens.push(novo);
       STATE.luzSelecionadoId = novo.id;
       marcarMapaLuzDirty_();
@@ -9828,17 +9704,10 @@
       garantirEstadoLuz_();
       const it = STATE.luzItens.find(x => x.id === STATE.luzSelecionadoId);
       if (!it) return;
-
-      if (campo === 'tipo') {
-        it.tipo = normalizarTipoLuz_(valor);
-      } else if (campo === 'cor') {
-        if (/^#[0-9a-fA-F]{3,6}$/.test(String(valor || ''))) it.cor = String(valor);
-      } else if (campo === 'rot') {
-        it.rot = normalizarRotacaoLuz_(valor);
-      } else if (campo === 'x' || campo === 'y' || campo === 'z') {
-        it[campo] = clampLuzCoord_(valor, it[campo]);
-      }
-
+      if (campo === 'tipo') it.tipo = normalizarTipoLuz_(valor);
+      else if (campo === 'cor' && /^#[0-9a-fA-F]{3,6}$/.test(String(valor || ''))) it.cor = String(valor);
+      else if (campo === 'rot') it.rot = normalizarRotacaoLuz_(valor);
+      else if (campo === 'x' || campo === 'y' || campo === 'z') it[campo] = clampLuzCoord_(valor, it[campo]);
       marcarMapaLuzDirty_();
       renderizarPalcoLuz();
       if (campo === 'tipo') renderizarInspetorLuz_();
@@ -9848,12 +9717,7 @@
       garantirEstadoLuz_();
       const it = STATE.luzItens.find(x => x.id === STATE.luzSelecionadoId);
       if (!it) return;
-      const copia = {
-        ...it,
-        id: gerarIdItemLuz_(),
-        x: clampLuzCoord_(it.x + 6, it.x),
-        y: clampLuzCoord_(it.y + 6, it.y)
-      };
+      const copia = { ...it, id: gerarIdItemLuz_(), x: clampLuzCoord_(it.x + 6, it.x), y: clampLuzCoord_(it.y + 6, it.y) };
       STATE.luzItens.push(copia);
       STATE.luzSelecionadoId = copia.id;
       marcarMapaLuzDirty_();
@@ -9874,13 +9738,7 @@
     async function trocarEventoMapaLuzUI(novoEventoId) {
       garantirEstadoLuz_();
       const alvo = String(novoEventoId || 'GERAL').trim() || 'GERAL';
-      if (alvo !== STATE.luzEventoId && STATE.luzDirty) {
-        if (!confirm('Existem alterações não salvas neste mapa de palco. Deseja descartar e trocar de evento?')) {
-          const sel = document.getElementById('luz-ev-select');
-          if (sel) sel.value = STATE.luzEventoId;
-          return;
-        }
-      }
+      if (alvo !== STATE.luzEventoId && STATE.luzDirty && !confirm('Descartar alterações não salvas?')) return;
       STATE.luzEventoId = alvo;
       STATE.luzMapaCarregadoEventoId = '';
       STATE.luzDirty = false;
@@ -9889,9 +9747,7 @@
     }
 
     async function recarregarMapaLuzUI() {
-      if (STATE.luzDirty && !confirm('Descartar alterações não salvas e recarregar o mapa da planilha?')) {
-        return;
-      }
+      if (STATE.luzDirty && !confirm('Descartar alterações não salvas?')) return;
       invalidarCacheFront(['luz_' + (STATE.luzEventoId || 'GERAL')]);
       STATE.luzDirty = false;
       await renderMapaLuz(true, 'sec-luz-palco');
@@ -9900,231 +9756,66 @@
 
     async function salvarMapaLuzUI() {
       garantirEstadoLuz_();
-      if (!STATE.usuario || !['master', 'tecnico_luz'].includes(STATE.usuario.Perfil)) {
-        return toast('Apenas Master ou Técnico de Iluminação podem salvar.');
-      }
-
       const idEvento = STATE.luzEventoId || 'GERAL';
-      const payloadItens = STATE.luzItens.map(it => ({
-        ID_Item: it.id,
-        Tipo: it.tipo,
-        X: it.x,
-        Y: it.y,
-        Z: it.z,
-        z: it.z,
-        Rotações: it.rot,
-        Cor: it.cor
-      }));
-
-      const res = await api(
-        'salvarMapaLuz',
-        { idEvento, itensJson: JSON.stringify(payloadItens) },
-        false,
-        false,
-        'Salvando mapa de luz...'
-      );
-
-      if (res && res.ok) {
-        STATE.luzDirty = false;
-        invalidarCacheFront(['luz_']);
-        atualizarBannerPendenciasLuz_();
-        toast(res.mensagem || 'Mapa de iluminação salvo!');
-      } else {
-        toast((res && res.erro) || 'Não foi possível salvar o mapa de iluminação.');
-      }
+      const payloadItens = STATE.luzItens.map(it => ({ ID_Item: it.id, Tipo: it.tipo, X: it.x, Y: it.y, Z: it.z, z: it.z, Rotações: it.rot, Cor: it.cor }));
+      const res = await api('salvarMapaLuz', { idEvento, itensJson: JSON.stringify(payloadItens) }, false, false, 'Salvando mapa de luz...');
+      if (res && res.ok) { STATE.luzDirty = false; invalidarCacheFront(['luz_']); atualizarBannerPendenciasLuz_(); toast(res.mensagem || 'Mapa salvo!'); }
+      else toast((res && res.erro) || 'Falha ao salvar mapa.');
     }
 
-    function filtrarCenasLuzEventoUI(idEv) {
-      STATE.luzFiltroEventoCenas = String(idEv || '').trim();
-      renderMapaLuz(false, 'sec-luz-mesas');
-    }
-
-    async function recarregarCenasLuzUI() {
-      invalidarCacheFront(['luz_cenas_']);
-      await renderMapaLuz(true, 'sec-luz-mesas');
-      toast('Lista de cenas de luz atualizada.');
-    }
-
-    function abrirMapaDoEventoLuzEl(el) {
-      if (!el) return;
-      const evId = String(el.dataset.ev || 'GERAL').trim() || 'GERAL';
-      if (evId !== STATE.luzEventoId && STATE.luzDirty) {
-        if (!confirm('Há alterações não salvas no mapa atual. Deseja descartar e abrir o mapa deste evento?')) return;
-        STATE.luzDirty = false;
-      }
-      STATE.luzEventoId = evId;
-      STATE.luzMapaCarregadoEventoId = '';
-      navegar('luz', 'sec-luz-palco');
-    }
-
-    function editarCenaLuzEl(el) {
-      if (!el) return;
-      const id = String(el.dataset.id || '').trim();
-      if (!id) return;
-      STATE.cenaLuzSelecionadaId = id;
-      renderMapaLuz(false, 'sec-luz-mesas');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function limparFormCenaLuzUI() {
-      STATE.cenaLuzSelecionadaId = '';
-      renderMapaLuz(false, 'sec-luz-mesas');
-    }
+    function filtrarCenasLuzEventoUI(idEv) { STATE.luzFiltroEventoCenas = String(idEv || '').trim(); renderMapaLuz(false, 'sec-luz-mesas'); }
+    async function recarregarCenasLuzUI() { invalidarCacheFront(['luz_cenas_']); await renderMapaLuz(true, 'sec-luz-mesas'); toast('Lista atualizada.'); }
+    function abrirMapaDoEventoLuzEl(el) { if (!el) return; STATE.luzEventoId = String(el.dataset.ev || 'GERAL').trim() || 'GERAL'; STATE.luzMapaCarregadoEventoId = ''; navegar('luz', 'sec-luz-palco'); }
+    function editarCenaLuzEl(el) { if (!el) return; STATE.cenaLuzSelecionadaId = String(el.dataset.id || '').trim(); renderMapaLuz(false, 'sec-luz-mesas'); }
+    function limparFormCenaLuzUI() { STATE.cenaLuzSelecionadaId = ''; renderMapaLuz(false, 'sec-luz-mesas'); }
 
     async function salvarCenaMesaLuzUI() {
-      garantirEstadoLuz_();
       const nomeMesa = document.getElementById('luz-cena-mesa')?.value.trim() || '';
       const idEvento = document.getElementById('luz-cena-ev')?.value || 'GERAL';
-      if (!nomeMesa) return toast('Informe o nome da mesa / console de iluminação.');
-
-      const payload = {
-        idCena: STATE.cenaLuzSelecionadaId || '',
-        nomeMesa,
-        idEvento
-      };
-
-      const fileInp = document.getElementById('luz-cena-file');
-      const file = fileInp && fileInp.files ? fileInp.files[0] : null;
+      if (!nomeMesa) return toast('Informe o nome da mesa.');
+      const payload = { idCena: STATE.cenaLuzSelecionadaId || '', nomeMesa, idEvento };
+      const file = document.getElementById('luz-cena-file')?.files?.[0] || null;
       if (file) {
-        if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado para arquivo de cena: até 15 MB.');
-        try {
-          payload.cenaBase64 = await lerBase64ArquivoLuz_(file);
-          payload.cenaNome = file.name;
-          payload.cenaMimeType = file.type || 'application/octet-stream';
-        } catch (err) {
-          return toast(err.message);
-        }
+        if (file.size > 15 * 1024 * 1024) return toast('Limite: até 15 MB.');
+        payload.cenaBase64 = await lerBase64ArquivoLuz_(file);
+        payload.cenaNome = file.name;
+        payload.cenaMimeType = file.type || 'application/octet-stream';
       }
-
-      const res = await api(
-        'salvarCenaMesaLuz',
-        payload,
-        false,
-        false,
-        'Salvando cena de luz...'
-      );
-
-      if (res && res.ok) {
-        STATE.cenaLuzSelecionadaId = '';
-        invalidarCacheFront(['luz_cenas_']);
-        toast(res.mensagem || 'Mesa/cena de luz salva!');
-        await renderMapaLuz(true, 'sec-luz-mesas');
-      } else {
-        toast((res && res.erro) || 'Não foi possível salvar a mesa/cena de luz.');
-      }
+      const res = await api('salvarCenaMesaLuz', payload, false, false, 'Salvando cena de luz...');
+      if (res && res.ok) { STATE.cenaLuzSelecionadaId = ''; invalidarCacheFront(['luz_cenas_']); toast(res.mensagem || 'Salvo!'); await renderMapaLuz(true, 'sec-luz-mesas'); }
+      else toast((res && res.erro) || 'Falha ao salvar.');
     }
 
-    function abrirSeletorCenaLuzEl(el) {
-      if (!el) return;
-      STATE.luzCenaAnexoPendente = String(el.dataset.id || '').trim();
-      const inp = document.getElementById('luz-cena-avulsa-input');
-      if (!inp || !STATE.luzCenaAnexoPendente) return;
-      inp.value = '';
-      inp.click();
-    }
-
+    function abrirSeletorCenaLuzEl(el) { if (!el) return; STATE.luzCenaAnexoPendente = String(el.dataset.id || '').trim(); const inp = document.getElementById('luz-cena-avulsa-input'); if (inp) { inp.value = ''; inp.click(); } }
     async function processarUploadCenaLuzAvulsa(inp) {
-      const file = inp && inp.files ? inp.files[0] : null;
-      const idCena = STATE.luzCenaAnexoPendente;
-      STATE.luzCenaAnexoPendente = '';
+      const file = inp?.files?.[0]; const idCena = STATE.luzCenaAnexoPendente; STATE.luzCenaAnexoPendente = '';
       if (!file || !idCena) return;
-      if (file.size > 15 * 1024 * 1024) return toast('Limite recomendado: até 15 MB.');
-
       const cena = STATE.cenasLuzLista.find(c => c.ID_Cena === idCena);
-
-      try {
-        const cenaBase64 = await lerBase64ArquivoLuz_(file);
-        const res = await api(
-          'uploadCenaMesaLuz',
-          {
-            idCena,
-            nomeMesa: cena ? cena.Nome_Mesa : '',
-            idEvento: cena ? cena.ID_Evento : 'GERAL',
-            cenaBase64,
-            cenaNome: file.name,
-            cenaMimeType: file.type || 'application/octet-stream'
-          },
-          false,
-          false,
-          'Enviando cena de luz...'
-        );
-        if (res && res.ok) {
-          invalidarCacheFront(['luz_cenas_']);
-          toast(res.mensagem || 'Arquivo de cena anexado!');
-          await renderMapaLuz(true, 'sec-luz-mesas');
-        } else {
-          toast((res && res.erro) || 'Não foi possível anexar a cena.');
-        }
-      } catch (err) {
-        toast(err.message);
-      }
+      const cenaBase64 = await lerBase64ArquivoLuz_(file);
+      const res = await api('uploadCenaMesaLuz', { idCena, nomeMesa: cena ? cena.Nome_Mesa : '', idEvento: cena ? cena.ID_Evento : 'GERAL', cenaBase64, cenaNome: file.name, cenaMimeType: file.type || 'application/octet-stream' }, false, false, 'Enviando...');
+      if (res && res.ok) { invalidarCacheFront(['luz_cenas_']); toast('Cena anexada!'); await renderMapaLuz(true, 'sec-luz-mesas'); }
     }
-
-    function excluirCenaLuzEl(el) {
-      if (!el) return;
-      const idCena = String(el.dataset.id || '').trim();
-      if (!idCena) return;
-      excluirCenaLuzUI(idCena);
-    }
-
+    function excluirCenaLuzEl(el) { if (el && el.dataset.id) excluirCenaLuzUI(el.dataset.id); }
     async function excluirCenaLuzUI(idCena) {
-      if (!confirm('Confirma a exclusão desta mesa / cena de iluminação?')) return;
-      const res = await api('deletarCenaMesaLuz', { idCena }, false, false, 'Excluindo cena...');
-      if (res && res.ok) {
-        if (STATE.cenaLuzSelecionadaId === idCena) STATE.cenaLuzSelecionadaId = '';
-        invalidarCacheFront(['luz_cenas_']);
-        toast(res.mensagem || 'Cena excluída.');
-        await renderMapaLuz(true, 'sec-luz-mesas');
-      } else {
-        toast((res && res.erro) || 'Não foi possível excluir a cena.');
-      }
+      if (!confirm('Excluir esta cena?')) return;
+      const res = await api('deletarCenaMesaLuz', { idCena }, false, false, 'Excluindo...');
+      if (res && res.ok) { invalidarCacheFront(['luz_cenas_']); toast('Cena excluída.'); await renderMapaLuz(true, 'sec-luz-mesas'); }
     }
 
     function imprimirMapaLuzPaisagem() {
       garantirEstadoLuz_();
       const hdr = document.getElementById('luz-print-header');
       const tbl = document.getElementById('luz-print-tabela');
-
-      if (hdr) {
-        hdr.innerHTML = gerarCabecalhoA4(
-          'MAPA DE PALCO — ILUMINAÇÃO (PAISAGEM)',
-          `<strong>Evento:</strong> ${esc(rotuloEventoLuz_(STATE.luzEventoId))} • <strong>Equipamentos:</strong> ${STATE.luzItens.length}`
-        );
-      }
-
+      if (hdr) hdr.innerHTML = gerarCabecalhoA4('MAPA DE PALCO — ILUMINAÇÃO (PAISAGEM)', `<strong>Evento:</strong> ${esc(rotuloEventoLuz_(STATE.luzEventoId))} • <strong>Equipamentos:</strong> ${STATE.luzItens.length}`);
       if (tbl) {
         const cont = { moving: 0, strobe: 0, painel: 0, espelho: 0 };
         const linhas = STATE.luzItens.map(it => {
           const cfg = obterConfigTipoLuz_(it.tipo);
           cont[it.tipo] = (cont[it.tipo] || 0) + 1;
-          return `
-            <tr>
-              <td style="text-align:center;"><strong>${esc(cfg.sigla + cont[it.tipo])}</strong></td>
-              <td>${esc(cfg.label)}</td>
-              <td style="text-align:center;">${it.x}%</td>
-              <td style="text-align:center;">${it.y}%</td>
-              <td style="text-align:center;">${it.z}%</td>
-              <td style="text-align:center;">${it.rot}°</td>
-              <td style="text-align:center;">
-                <span style="display:inline-block; width:11px; height:11px; border:1px solid #334155; background:${esc(it.cor)}; vertical-align:middle; margin-right:4px;"></span>
-                ${esc(it.cor)}
-              </td>
-            </tr>
-          `;
+          return `<tr><td style="text-align:center;"><strong>${esc(cfg.sigla + cont[it.tipo])}</strong></td><td>${esc(cfg.label)}</td><td style="text-align:center;">${it.x}%</td><td style="text-align:center;">${it.y}%</td><td style="text-align:center;">${it.z}%</td><td style="text-align:center;">${it.rot}°</td><td style="text-align:center;">${esc(it.cor)}</td></tr>`;
         }).join('');
-
-        tbl.innerHTML = `
-          <table class="a4-print-table">
-            <thead>
-              <tr><th>ID</th><th>Equipamento</th><th>X</th><th>Y (Profund.)</th><th>Z (Altura)</th><th>Rotação</th><th>Cor</th></tr>
-            </thead>
-            <tbody>
-              ${linhas || '<tr><td colspan="7">Nenhum equipamento posicionado neste mapa.</td></tr>'}
-            </tbody>
-          </table>
-        `;
+        tbl.innerHTML = `<table class="a4-print-table"><thead><tr><th>ID</th><th>Equipamento</th><th>X</th><th>Y</th><th>Z</th><th>Rotação</th><th>Cor</th></tr></thead><tbody>${linhas || '<tr><td colspan="7">Sem itens.</td></tr>'}</tbody></table>`;
       }
-
       document.body.classList.add('print-paisagem');
       const restaurar = () => document.body.classList.remove('print-paisagem');
       window.addEventListener('afterprint', restaurar, { once: true });
@@ -10133,8 +9824,8 @@
     }
 
     /* ========================================================================
-     * [BLOCO 19] CADASTRAR USUÁRIOS — MASTER (SUBMENUS SOB DEMANDA)
-     * ======================================================================== */
+       [BLOCO 19] CADASTRAR USUÁRIOS — MASTER (SUBMENUS SOB DEMANDA)
+       ======================================================================== */
 
     const PERFIS_USUARIOS_PADRAO = [
       { Código: 'musico', Descrição: 'Músico' },
@@ -10148,78 +9839,55 @@
     ];
 
     function obterPerfisUsuarios_(perfisApi) {
-      const lista = (Array.isArray(perfisApi) && perfisApi.length)
-        ? perfisApi.slice()
-        : PERFIS_USUARIOS_PADRAO.slice();
-
-      const temOrg = lista.some(p =>
-        String(p && (p['Código'] || p.Codigo) || '').trim() === 'produtor_organizacional'
-      );
-      if (!temOrg) {
+      const lista = (Array.isArray(perfisApi) && perfisApi.length) ? perfisApi.slice() : PERFIS_USUARIOS_PADRAO.slice();
+      if (!lista.some(p => String(p && (p['Código'] || p.Codigo) || '').trim() === 'produtor_organizacional')) {
         lista.push({ Código: 'produtor_organizacional', Descrição: 'Produtor(a) Organizacional' });
       }
       return lista;
     }
 
     function normalizarTextoBuscaUsuario_(txt) {
-      return String(txt || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
+      return String(txt || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     }
 
     function filtrarTabelaUsuarios_() {
       const termo = normalizarTextoBuscaUsuario_(document.getElementById('flt-usuarios-lista')?.value || '').trim();
       const tbody = document.getElementById('tbody-usuarios-master');
       if (!tbody) return;
-
-      const linhas = tbody.querySelectorAll('tr[data-busca]');
       let visiveis = 0;
-      linhas.forEach(tr => {
+      tbody.querySelectorAll('tr[data-busca]').forEach(tr => {
         const bate = !termo || tr.dataset.busca.includes(termo);
         tr.style.display = bate ? '' : 'none';
         if (bate) visiveis++;
       });
-
       const msgVazio = tbody.querySelector('tr.linha-filtro-vazio');
-      if (msgVazio) msgVazio.classList.toggle('hidden', visiveis > 0 || linhas.length === 0);
+      if (msgVazio) msgVazio.classList.toggle('hidden', visiveis > 0 || tbody.querySelectorAll('tr[data-busca]').length === 0);
     }
 
     async function renderUsuariosMaster(subSecaoId = '') {
       const box = document.getElementById('main-content');
       if (!box || !STATE.usuario) return;
-
       const perfil = STATE.usuario.Perfil;
       const isMaster = perfil === 'master';
       const itemMenu = ITENS_MENU.find(i => i.id === 'usuarios');
       const subsUsr = obterSubmenusVisiveis_(itemMenu, perfil);
       const subAtivo = subSecaoId || (STATE.telaAtual === 'usuarios' ? (STATE.subSecaoAtiva || '') : '');
-
       if (!subAtivo || !subsUsr.some(s => s.id === subAtivo)) {
         if (itemMenu && subsUsr.length) renderHubSubmenus_(itemMenu, subsUsr);
         return;
       }
-
       STATE.subSecaoAtiva = subAtivo;
       box.dataset.subMode = 'single';
       const barraSubmenus = renderBarraSubmenusHtml_(itemMenu, subsUsr, subAtivo);
-
       if (!isMaster) {
-        box.innerHTML = `
-          ${barraSubmenus}
-          <div id="${esc(subAtivo)}" class="card sec-submenu-anchor">
-            <div class="alert alert-danger" style="margin-top:0;">Acesso exclusivo ao Produtor Master.</div>
-          </div>
-        `;
+        box.innerHTML = `${barraSubmenus}<div id="${esc(subAtivo)}" class="card sec-submenu-anchor"><div class="alert alert-danger" style="margin-top:0;">Acesso exclusivo ao Produtor Master.</div></div>`;
         return;
       }
 
-      // 1) CADASTRAR NOVO USUÁRIO (zero chamadas à API ao abrir)
       if (subAtivo === 'sec-usr-novo') {
         const cachedTodos = cacheFrontGet('todosUsuarios');
         const perfis = obterPerfisUsuarios_(cachedTodos && cachedTodos.ok ? cachedTodos.perfis : []);
         const senhaPadrao = (STATE.config && STATE.config.SENHA_PADRAO) ? STATE.config.SENHA_PADRAO : 'reprise123';
-
         box.innerHTML = `
           ${barraSubmenus}
           <div id="sec-usr-novo" class="card sec-submenu-anchor" style="border-left:5px solid var(--reprise-logo-ini);">
@@ -10227,144 +9895,47 @@
               <h3 style="margin:0;">Cadastrar Novo Usuário</h3>
               <button type="button" class="btn btn-outline btn-sm" onclick="navegar('usuarios', 'sec-usr-lista')">Ver Usuários Cadastrados →</button>
             </div>
-            <p style="font-size:0.88rem; color:var(--cor-texto-suave); margin-bottom:12px;">
-              Todos os novos usuários são criados com senha padrão (<strong>${esc(senhaPadrao)}</strong>) e troca obrigatória no 1º acesso.
-            </p>
+            <p style="font-size:0.88rem; color:var(--cor-texto-suave); margin-bottom:12px;">Senha padrão: <strong>${esc(senhaPadrao)}</strong> (troca obrigatória no 1º acesso).</p>
             <form id="form-novo-usuario" class="grid-3">
-              <div class="form-group">
-                <label for="usr-nome">Nome Completo *</label>
-                <input id="usr-nome" required placeholder="Ex.: João da Silva" />
-              </div>
-              <div class="form-group">
-                <label for="usr-cpf">CPF *</label>
-                <input id="usr-cpf" required maxlength="14" inputmode="numeric" placeholder="000.000.000-00" oninput="aplicarMascaraCPF(this)" />
-              </div>
-              <div class="form-group">
-                <label for="usr-perfil">Perfil *</label>
-                <select id="usr-perfil" required onchange="alternarCampoInstrumento(this.value)">
-                  ${perfis.map(p => {
-                    const cod = String(p['Código'] || p.Codigo || '').trim();
-                    const desc = String(p['Descrição'] || p.Descricao || cod).trim();
-                    return `<option value="${esc(cod)}" ${cod === 'musico' ? 'selected' : ''}>${esc(desc)} (${esc(cod)})</option>`;
-                  }).join('')}
-                </select>
-              </div>
-
-              <!-- BOX DE INSTRUMENTO (EXIBIDA AUTOMATICAMENTE QUANDO PERFIL = MUSICO) -->
-              <div class="form-group" id="box-usr-instrumento">
-                <label for="usr-instrumento">Instrumento do Músico *</label>
-                <input id="usr-instrumento" placeholder="Ex.: Bateria, Guitarra, Baixo, Trompete, Vocal..." required />
-              </div>
-
-              <div class="form-group">
-                <label for="usr-email">Email</label>
-                <input type="email" id="usr-email" placeholder="email@banda.com" />
-              </div>
-              <div class="form-group">
-                <label for="usr-tel">Telefone</label>
-                <input id="usr-tel" placeholder="(17) 99999-9999" />
-              </div>
-              <div class="form-group">
-                <label for="usr-emerg">Contato de Emergência</label>
-                <input id="usr-emerg" placeholder="Nome e telefone" />
-              </div>
-              <div class="form-group">
-                <label for="usr-cache">Cachê Base (R$)</label>
-                <input type="number" step="0.01" min="0" id="usr-cache" value="0" />
-              </div>
-              <div class="form-group" style="display:flex; align-items:flex-end;">
-                <button type="submit" class="btn btn-success btn-block">+ Cadastrar Usuário</button>
-              </div>
+              <div class="form-group"><label for="usr-nome">Nome Completo *</label><input id="usr-nome" required /></div>
+              <div class="form-group"><label for="usr-cpf">CPF *</label><input id="usr-cpf" required maxlength="14" inputmode="numeric" oninput="aplicarMascaraCPF(this)" /></div>
+              <div class="form-group"><label for="usr-perfil">Perfil *</label><select id="usr-perfil" required onchange="alternarCampoInstrumento(this.value)">${perfis.map(p => { const cod = String(p['Código'] || p.Codigo || '').trim(); const desc = String(p['Descrição'] || p.Descricao || cod).trim(); return `<option value="${esc(cod)}" ${cod === 'musico' ? 'selected' : ''}>${esc(desc)} (${esc(cod)})</option>`; }).join('')}</select></div>
+              <div class="form-group" id="box-usr-instrumento"><label for="usr-instrumento">Instrumento do Músico *</label><input id="usr-instrumento" required /></div>
+              <div class="form-group"><label for="usr-email">Email</label><input type="email" id="usr-email" /></div>
+              <div class="form-group"><label for="usr-tel">Telefone</label><input id="usr-tel" /></div>
+              <div class="form-group"><label for="usr-emerg">Emergência</label><input id="usr-emerg" /></div>
+              <div class="form-group"><label for="usr-cache">Cachê Base (R$)</label><input type="number" step="0.01" min="0" id="usr-cache" value="0" /></div>
+              <div class="form-group" style="display:flex; align-items:flex-end;"><button type="submit" class="btn btn-success btn-block">+ Cadastrar Usuário</button></div>
             </form>
             <div id="usr-status-box" class="alert alert-info hidden" style="margin-top:12px;"></div>
           </div>
         `;
-
-        const selPerfil = document.getElementById('usr-perfil');
-        if (selPerfil) alternarCampoInstrumento(selPerfil.value);
-
+        alternarCampoInstrumento(document.getElementById('usr-perfil')?.value || 'musico');
         document.getElementById('form-novo-usuario')?.addEventListener('submit', async e => {
           e.preventDefault();
           const perfilSel = document.getElementById('usr-perfil')?.value || 'musico';
           const nomeBase = document.getElementById('usr-nome')?.value.trim() || '';
           const instrumento = document.getElementById('usr-instrumento')?.value.trim() || '';
           const cpf = document.getElementById('usr-cpf')?.value.trim() || '';
-
-          if (!nomeBase || !cpf) {
-            return toast('Preencha Nome Completo e CPF.');
-          }
-          if (perfilSel === 'musico' && !instrumento) {
-            return toast('Informe o instrumento do músico.');
-          }
-
-          const r = await api(
-            'cadastrarUsuario',
-            {
-              Nome: nomeBase,
-              Instrumento: perfilSel === 'musico' ? instrumento : '',
-              CPF: cpf,
-              Perfil: perfilSel,
-              Email: document.getElementById('usr-email')?.value.trim() || '',
-              Telefone: document.getElementById('usr-tel')?.value.trim() || '',
-              Emergencia: document.getElementById('usr-emerg')?.value.trim() || '',
-              Cache: document.getElementById('usr-cache')?.value || 0
-            },
-            false,
-            false,
-            'Cadastrando usuário...'
-          );
-
-          if (r && r.ok) {
-            invalidarCacheFront(['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos']);
-            toast(r.mensagem || 'Usuário cadastrado com sucesso!');
-
-            const form = document.getElementById('form-novo-usuario');
-            if (form) form.reset();
-            if (selPerfil) {
-              selPerfil.value = 'musico';
-              alternarCampoInstrumento('musico');
-            }
-
-            const statusBox = document.getElementById('usr-status-box');
-            if (statusBox) {
-              statusBox.classList.remove('hidden');
-              statusBox.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                  <span>✅ <strong>${esc(nomeBase)}</strong> cadastrado com sucesso!</span>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="navegar('usuarios', 'sec-usr-lista')">Ver Usuários Cadastrados →</button>
-                </div>
-              `;
-            }
-          } else {
-            toast((r && r.erro) || 'Não foi possível cadastrar o usuário.');
-          }
+          if (!nomeBase || !cpf) return toast('Preencha Nome e CPF.');
+          if (perfilSel === 'musico' && !instrumento) return toast('Informe o instrumento.');
+          const r = await api('cadastrarUsuario', { Nome: nomeBase, Instrumento: perfilSel === 'musico' ? instrumento : '', CPF: cpf, Perfil: perfilSel, Email: document.getElementById('usr-email')?.value.trim() || '', Telefone: document.getElementById('usr-tel')?.value.trim() || '', Emergencia: document.getElementById('usr-emerg')?.value.trim() || '', Cache: document.getElementById('usr-cache')?.value || 0 }, false, false, 'Cadastrando usuário...');
+          if (r && r.ok) { invalidarCacheFront(['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos']); toast(r.mensagem || 'Usuário cadastrado!'); document.getElementById('form-novo-usuario')?.reset(); }
+          else toast((r && r.erro) || 'Falha ao cadastrar.');
         });
         return;
       }
 
-      // 2) USUÁRIOS CADASTRADOS (consulta apenas listarTodosUsuarios via cache)
       if (subAtivo === 'sec-usr-lista') {
         const res = await api('listarTodosUsuarios', {}, false, false, 'Carregando usuários...');
         if (!res || !res.ok) {
-          box.innerHTML = `
-            ${barraSubmenus}
-            <div id="sec-usr-lista" class="card sec-submenu-anchor">
-              <div class="alert alert-danger" style="margin-top:0; margin-bottom:10px;">${esc((res && res.erro) || 'Erro ao carregar usuários.')}</div>
-              <button type="button" class="btn btn-outline btn-sm" onclick="recarregarUsuariosListaUI()">🔄 Tentar novamente</button>
-            </div>
-          `;
+          box.innerHTML = `${barraSubmenus}<div id="sec-usr-lista" class="card sec-submenu-anchor"><div class="alert alert-danger">${esc((res && res.erro) || 'Erro ao carregar usuários.')}</div></div>`;
           return;
         }
-
         const usuarios = Array.isArray(res.usuarios) ? res.usuarios : [];
         const perfis = obterPerfisUsuarios_(res.perfis);
-
-        const mapaDescPerfil = {};
-        perfis.forEach(p => {
-          const cod = String(p['Código'] || p.Codigo || '').trim();
-          const desc = String(p['Descrição'] || p.Descricao || cod).trim();
-          if (cod) mapaDescPerfil[cod] = desc;
-        });
+        const mapaDesc = {};
+        perfis.forEach(p => { const cod = String(p['Código'] || p.Codigo || '').trim(); if (cod) mapaDesc[cod] = String(p['Descrição'] || p.Descricao || cod).trim(); });
 
         box.innerHTML = `
           ${barraSubmenus}
@@ -10372,75 +9943,20 @@
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
               <h3 style="margin:0;">Usuários Cadastrados (${usuarios.length})</h3>
               <div class="actions-row">
-                <input
-                  type="search"
-                  id="flt-usuarios-lista"
-                  placeholder="Buscar por nome, CPF, perfil..."
-                  style="max-width:250px; min-height:36px;"
-                  oninput="filtrarTabelaUsuarios_()"
-                />
+                <input type="search" id="flt-usuarios-lista" placeholder="Buscar..." style="max-width:250px; min-height:36px;" oninput="filtrarTabelaUsuarios_()" />
                 <button type="button" class="btn btn-outline btn-sm" onclick="recarregarUsuariosListaUI()">🔄 Atualizar</button>
-                <button type="button" class="btn btn-success btn-sm" onclick="navegar('usuarios', 'sec-usr-novo')">+ Novo Usuário</button>
               </div>
             </div>
             <div class="table-wrap">
               <table>
-                <thead>
-                  <tr>
-                    <th>Nome / Instrumento</th>
-                    <th>CPF</th>
-                    <th>Perfil</th>
-                    <th>Contato</th>
-                    <th>Cachê Base</th>
-                    <th>Status</th>
-                    <th>Ações</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Nome</th><th>CPF</th><th>Perfil</th><th>Contato</th><th>Cachê</th><th>Status</th><th>Ações</th></tr></thead>
                 <tbody id="tbody-usuarios-master">
                   ${usuarios.map(u => {
                     const codP = String(u.Perfil || '').trim();
-                    const descP = mapaDescPerfil[codP] || codP;
-                    const statusTxt = u.Ativo ? 'Ativo' : 'Inativo';
-                    const busca = normalizarTextoBuscaUsuario_(
-                      `${u.Nome || ''} ${u.Instrumento || ''} ${u.CPF || ''} ${codP} ${descP} ${u.Telefone || ''} ${u.Email || ''} ${statusTxt}`
-                    );
-                    return `
-                      <tr data-busca="${esc(busca)}">
-                        <td>
-                          <strong>${esc(u.Nome)}</strong>
-                          ${u.Instrumento ? `<br/><small style="color:var(--cor-texto-suave);">${esc(u.Instrumento)}</small>` : ''}
-                        </td>
-                        <td>${esc(u.CPF)}</td>
-                        <td>
-                          ${esc(descP)}
-                          ${descP !== codP ? `<br/><small style="color:var(--cor-texto-suave);">${esc(codP)}</small>` : ''}
-                        </td>
-                        <td><small>${esc(u.Telefone)}<br/>${esc(u.Email)}</small></td>
-                        <td>${moeda(u.Cache)}</td>
-                        <td><span class="badge ${u.Ativo ? 'badge-ok' : 'badge-off'}">${statusTxt}</span></td>
-                        <td>
-                          <div class="actions-row">
-                            <button
-                              type="button"
-                              class="btn btn-outline btn-sm"
-                              data-id="${esc(u.ID)}"
-                              data-ativo="${!u.Ativo ? '1' : '0'}"
-                              onclick="alternarStatusUsuarioEl(this)"
-                            >${u.Ativo ? 'Inativar' : 'Ativar'}</button>
-                            <button
-                              type="button"
-                              class="btn btn-danger btn-sm"
-                              data-id="${esc(u.ID)}"
-                              onclick="resetarSenhaDiretoEl(this)"
-                            >Resetar Senha</button>
-                          </div>
-                        </td>
-                      </tr>
-                    `;
-                  }).join('') || '<tr><td colspan="7">Nenhum usuário cadastrado até o momento.</td></tr>'}
-                  <tr class="linha-filtro-vazio hidden">
-                    <td colspan="7" style="color:var(--cor-texto-suave);">Nenhum usuário corresponde à busca.</td>
-                  </tr>
+                    const busca = normalizarTextoBuscaUsuario_(`${u.Nome || ''} ${u.CPF || ''} ${codP} ${mapaDesc[codP] || ''}`);
+                    return `<tr data-busca="${esc(busca)}"><td><strong>${esc(u.Nome)}</strong></td><td>${esc(u.CPF)}</td><td>${esc(mapaDesc[codP] || codP)}</td><td><small>${esc(u.Telefone)}<br/>${esc(u.Email)}</small></td><td>${moeda(u.Cache)}</td><td><span class="badge ${u.Ativo ? 'badge-ok' : 'badge-off'}">${u.Ativo ? 'Ativo' : 'Inativo'}</span></td><td><div class="actions-row"><button type="button" class="btn btn-outline btn-sm" data-id="${esc(u.ID)}" data-ativo="${!u.Ativo ? '1' : '0'}" onclick="alternarStatusUsuarioEl(this)">${u.Ativo ? 'Inativar' : 'Ativar'}</button><button type="button" class="btn btn-danger btn-sm" data-id="${esc(u.ID)}" onclick="resetarSenhaDiretoEl(this)">Resetar Senha</button></div></td></tr>`;
+                  }).join('') || '<tr><td colspan="7">Nenhum usuário.</td></tr>'}
+                  <tr class="linha-filtro-vazio hidden"><td colspan="7">Nenhum resultado.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -10449,64 +9965,16 @@
       }
     }
 
-    async function recarregarUsuariosListaUI() {
-      invalidarCacheFront(['todosUsuarios']);
-      await renderUsuariosMaster('sec-usr-lista');
-      toast('Lista de usuários atualizada.');
-    }
-
-    function alternarCampoInstrumento(perfil) {
-      const box = document.getElementById('box-usr-instrumento');
-      const inp = document.getElementById('usr-instrumento');
-      if (!box || !inp) return;
-      const ehMusico = String(perfil) === 'musico';
-      box.classList.toggle('hidden', !ehMusico);
-      inp.required = ehMusico;
-      if (!ehMusico) inp.value = '';
-    }
-
-    function alternarStatusUsuarioEl(el) {
-      if (!el) return;
-      const musicoID = String(el.dataset.id || '').trim();
-      const ativo = el.dataset.ativo === '1';
-      if (!musicoID) return;
-      alternarStatusUsuarioUI(musicoID, ativo);
-    }
-
-    async function alternarStatusUsuarioUI(musicoID, ativo) {
-      const r = await api(
-        'alternarStatusUsuario',
-        { musicoID, ativo },
-        false,
-        false,
-        ativo ? 'Ativando usuário...' : 'Inativando usuário...'
-      );
-      if (r && r.ok) {
-        invalidarCacheFront(['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos']);
-        toast(r.mensagem || 'Status atualizado.');
-        await renderUsuariosMaster('sec-usr-lista');
-      } else {
-        toast((r && r.erro) || 'Não foi possível alterar o status.');
-      }
-    }
-
-    function resetarSenhaDiretoEl(el) {
-      if (!el) return;
-      const musicoID = String(el.dataset.id || '').trim();
-      if (!musicoID) return;
-      resetarSenhaDiretoUI(musicoID);
-    }
-
-    async function resetarSenhaDiretoUI(musicoID) {
-      if (!confirm('Redefinir a senha deste usuário para a senha padrão?')) return;
-      const r = await api('resetarSenhaUsuario', { musicoID }, false, false, 'Redefinindo senha...');
-      if (r && r.ok) toast(r.mensagem || 'Senha redefinida.');
-      else toast((r && r.erro) || 'Não foi possível redefinir a senha.');
-    }
+    async function recarregarUsuariosListaUI() { invalidarCacheFront(['todosUsuarios']); await renderUsuariosMaster('sec-usr-lista'); toast('Lista atualizada.'); }
+    function alternarCampoInstrumento(perfil) { const box = document.getElementById('box-usr-instrumento'); const inp = document.getElementById('usr-instrumento'); if (!box || !inp) return; const eh = String(perfil) === 'musico'; box.classList.toggle('hidden', !eh); inp.required = eh; if (!eh) inp.value = ''; }
+    function alternarStatusUsuarioEl(el) { if (el?.dataset?.id) alternarStatusUsuarioUI(el.dataset.id, el.dataset.ativo === '1'); }
+    async function alternarStatusUsuarioUI(musicoID, ativo) { const r = await api('alternarStatusUsuario', { musicoID, ativo }, false, false, 'Atualizando...'); if (r && r.ok) { invalidarCacheFront(['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos']); toast(r.mensagem || 'Atualizado.'); await renderUsuariosMaster('sec-usr-lista'); } }
+    function resetarSenhaDiretoEl(el) { if (el?.dataset?.id) resetarSenhaDiretoUI(el.dataset.id); }
+    async function resetarSenhaDiretoUI(musicoID) { if (!confirm('Redefinir senha para a padrão?')) return; const r = await api('resetarSenhaUsuario', { musicoID }, false, false, 'Redefinindo...'); if (r && r.ok) toast(r.mensagem || 'Senha redefinida.'); }
 
     /* ========================================================================
-- [BLOCO 20] CONFIGURAÇÕES (MASTER + SYNC TEMPO REAL) E FECHAMENTO
-- ======================================================================== */
+       [BLOCO 20] CONFIGURAÇÕES (MASTER + SYNC TEMPO REAL) E FECHAMENTO
+       ======================================================================== */
 
     function formatarIntervaloSyncTxt_(ms) {
       const n = Number(ms);
