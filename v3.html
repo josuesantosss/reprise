@@ -3982,9 +3982,9 @@
 
       el.disabled = true;
       const res = await api('registrarVisto', { tipo, idItem });
-      if (!res.ok) {
+      if (!res || !res.ok) {
         el.disabled = false;
-        return toast(res.erro || 'Não foi possível registrar o visto.');
+        return toast((res && res.erro) || 'Não foi possível registrar o visto.');
       }
 
       if (res.visto) {
@@ -4342,7 +4342,7 @@
     async function forcarAtualizacaoTela() {
       invalidarCacheFront();
       const res = await api('bootstrap', {}, false, true, 'Atualizando dados...');
-      if (res.ok && res.bootstrap) {
+      if (res && res.ok && res.bootstrap) {
         aplicarBootstrap(res.bootstrap);
         toast('Dados atualizados da planilha!');
       }
@@ -4651,7 +4651,7 @@
     async function renderDashboard() {
       const res = await api('dashboard', {});
       const box = document.getElementById('main-content');
-      if (!res.ok) return (box.innerHTML = `<div class="card">${esc(res.erro)}</div>`);
+      if (!res || !res.ok) return (box.innerHTML = `<div class="card">${esc((res && res.erro) || 'Erro ao carregar dashboard.')}</div>`);
 
       const shows = res.proximosShows || [];
       if (!shows.length) {
