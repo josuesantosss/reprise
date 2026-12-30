@@ -3968,8 +3968,8 @@
     function sincronizarEventosFuturosGcalMaster(op) { return sincronizarEventosFuturosGcalUsuario(op); }
     
     /* ========================================================================
-- [BLOCO 08] NAVEGAÇÃO, HUB SOB DEMANDA, SYNC TEMPO REAL E DASHBOARD COMPACTO
-- ======================================================================== */
+       [BLOCO 08] NAVEGAÇÃO, HUB SOB DEMANDA, SYNC TEMPO REAL E DASHBOARD COMPACTO
+       ======================================================================== */
 
     let _ultimoAvisoSyncPendente = 0;
 
@@ -4131,6 +4131,7 @@
 
       if (boot.arquivos) cacheFrontSet('arquivos', { ok: true, arquivos: boot.arquivos });
       if (boot.comunicados) cacheFrontSet('comunicados', { ok: true, comunicados: boot.comunicados });
+      if (boot.mensagensVoz) cacheFrontSet('mensagensVoz', { ok: true, mensagens: boot.mensagensVoz });
       if (Array.isArray(boot.pagamentos)) {
         STATE.pagamentos = boot.pagamentos;
         cacheFrontSet('pagamentos', { ok: true, pagamentos: boot.pagamentos });
@@ -4219,6 +4220,22 @@
           vistoId: c.ID_Comunicado,
           titulo: `📢 Comunicado: ${c.Titulo}`,
           detalhe: `${c.Autor} • ${c.Data_Envio}`,
+          lida: visto || lidas.includes(nid)
+        });
+      });
+
+      const vozesCache = cacheFrontGet('mensagensVoz');
+      const vozes = (vozesCache && vozesCache.mensagens) ? vozesCache.mensagens : [];
+      vozes.slice(0, 10).forEach(v => {
+        const nid = 'VOZ_' + v.ID_Voz;
+        const visto = jaDeuVisto('VOZ', v.ID_Voz);
+        lista.push({
+          id: nid,
+          tipo: 'arquivos',
+          vistoTipo: 'VOZ',
+          vistoId: v.ID_Voz,
+          titulo: `🎙️ Mensagem de Voz: ${v.Titulo}`,
+          detalhe: `${v.Autor} • ${v.Data_Envio}${v.Duracao ? ' (' + v.Duracao + ')' : ''}`,
           lida: visto || lidas.includes(nid)
         });
       });
@@ -4329,8 +4346,8 @@
       }
 
       if (tela === 'arquivos') {
-        if (sub === 'sec-arq-com-form' || sub === 'sec-arq-upload') return;
-        const mudouArq = setAbas.has('COMUNICADOS') || setAbas.has('ARQUIVOS') || setAbas.has('VISTOS');
+        if (sub === 'sec-arq-com-form' || sub === 'sec-arq-upload' || sub === 'sec-arq-voz-form') return;
+        const mudouArq = setAbas.has('COMUNICADOS') || setAbas.has('ARQUIVOS') || setAbas.has('MENSAGENS_VOZ') || setAbas.has('VISTOS');
         if (!mudouArq) return;
         if (usuarioEstaEditandoFormulario_()) return avisaPendente();
         await navegar('arquivos', sub, true);
@@ -4628,6 +4645,7 @@
     }
 
     async function navegar(tela, subSecaoId = '', ehSyncSilencioso = false) {
+      if (typeof pararGravacaoVozUI === 'function') { try { pararGravacaoVozUI(); } catch (e) {} }
       const perfil = normalizarPerfil_(STATE.usuario ? STATE.usuario.Perfil : '');
       let itemMenu = ITENS_MENU.find(i => i.id === tela);
       if (itemMenu && !perfilPermitidoEmLista_(itemMenu.perfis, perfil)) {
