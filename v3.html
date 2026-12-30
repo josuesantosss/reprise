@@ -1647,8 +1647,8 @@
     })();
     
     /* ========================================================================
-- [BLOCO 04] CONFIGURAÇÃO DA API, CACHE, SYNC TEMPO REAL E SUBMENUS
-- ======================================================================== */
+       [BLOCO 04] CONFIGURAÇÃO DA API, CACHE, SYNC TEMPO REAL E SUBMENUS
+       ======================================================================== */
 
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyT-SY3U1ht4Yn8Q9zylIUV2qNLPYlz1WynooPvLt3cATmOXs6SP8t-q3tdjYqd-tiMFw/exec';
     const LOGO_BANDA_URL = 'https://bandareprise.com.br/wp-content/uploads/2025/06/logo-topo.png';
@@ -1686,6 +1686,8 @@
       uploadArquivo: ['arquivos'],
       enviarComunicado: ['comunicados'],
       deletarComunicado: ['comunicados'],
+      enviarMensagemVoz: ['mensagensVoz'],
+      deletarMensagemVoz: ['mensagensVoz'],
       salvarMesaSomCompleta: ['som_'],
       uploadCenaMesaSom: ['som_'],
       salvarCanalSom: ['som_'],
@@ -1717,6 +1719,8 @@
       uploadArquivo: ['ARQUIVOS'],
       enviarComunicado: ['COMUNICADOS'],
       deletarComunicado: ['COMUNICADOS'],
+      enviarMensagemVoz: ['MENSAGENS_VOZ'],
+      deletarMensagemVoz: ['MENSAGENS_VOZ'],
       registrarPagamento: ['PAGAMENTOS'],
       anexarComprovantePagamento: ['PAGAMENTOS', 'VISTOS'],
       deletarPagamento: ['PAGAMENTOS', 'VISTOS'],
@@ -1747,6 +1751,7 @@
       REUNIOES: ['reunioes'],
       ARQUIVOS: ['arquivos'],
       COMUNICADOS: ['comunicados'],
+      MENSAGENS_VOZ: ['mensagensVoz'],
       PAGAMENTOS: ['pagamentos'],
       EVENTOS_SUGERIDOS: ['eventos', 'eventosSugeridos'],
       VISTOS: ['vistos', 'pagamentos'],
@@ -1898,8 +1903,10 @@
         perfis: ['*'],
         submenus: [
           { id: 'sec-arq-com-form', label: '📝 Publicar Comunicado', desc: 'Enviar aviso em texto para toda a banda', perfis: PERFIS_COMUNICADOS, match: 'Publicar Comunicado' },
+          { id: 'sec-arq-voz-form', label: '🎙️ Gravar Mensagem de Voz', desc: 'Enviar áudio curto para a banda no Drive', perfis: PERFIS_COMUNICADOS, match: 'Gravar Mensagem de Voz' },
           { id: 'sec-arq-upload', label: '⬆️ Enviar Arquivo', desc: 'Subir PDFs, áudios ou mapas ao Drive', perfis: PERFIS_PRODUTORES, match: 'Enviar Arquivo para o Google Drive' },
           { id: 'sec-arq-com-lista', label: '📢 Comunicados da Produção', desc: 'Ler avisos publicados e confirmar visto', perfis: ['*'], match: 'Comunicados da Produção' },
+          { id: 'sec-arq-voz-lista', label: '🎧 Mensagens de Voz', desc: 'Ouvir áudios da produção e confirmar visto', perfis: ['*'], match: 'Mensagens de Voz da Produção' },
           { id: 'sec-arq-lista', label: '📁 Arquivos no Google Drive', desc: 'Acessar documentos compartilhados', perfis: PERFIS_BANDA_GERAL, match: 'Arquivos no Google Drive' }
         ]
       },
@@ -1983,6 +1990,7 @@
         case 'listarEventosSugeridos': return 'eventosSugeridos';
         case 'listarArquivos': return 'arquivos';
         case 'listarComunicados': return 'comunicados';
+        case 'listarMensagensVoz': return 'mensagensVoz';
         case 'listarMesasSom': return 'som_' + (data.nomeMesa || '__PADRAO__');
         case 'carregarMapaLuz': return 'luz_' + (data.idEvento || '');
         case 'listarCenasLuz': return 'luz_cenas_' + (data.idEvento || '__TODAS__');
