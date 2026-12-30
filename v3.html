@@ -1696,9 +1696,6 @@
       salvarCenaMesaLuz: ['luz_'],
       uploadCenaMesaLuz: ['luz_'],
       deletarCenaMesaLuz: ['luz_'],
-      cadastrarUsuario: ['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos'],
-      alternarStatusUsuario: ['usuariosAtivos', 'api_usuariosAtivos', 'todosUsuarios', 'contatos', 'ganhos'],
-      resetarSenhaUsuario: [],
       salvarConfig: []
     };
 
@@ -1812,10 +1809,8 @@
     ];
     const PERFIS_PRODUTORES = ['master', 'produtor_evento', 'produtor_musical'];
     const PERFIS_COMUNICADOS = ['master', 'produtor_evento', 'produtor_musical', 'produtor_organizacional'];
-    const PERFIS_REUNIOES_CONTATOS = ['master', 'produtor_evento'];
     const PERFIS_REUNIOES = ['master', 'produtor_evento', 'produtor_organizacional'];
     const PERFIS_EQUIPES = ['master', 'produtor_evento', 'produtor_organizacional'];
-    const PERFIS_NAO_GESTORES = ['produtor_musical', 'tecnico_som', 'tecnico_luz', 'roadie', 'musico'];
     const PERFIS_AGENDA_USUARIO = ['produtor_musical', 'tecnico_som', 'tecnico_luz', 'roadie', 'musico'];
 
     function normalizarPerfil_(perfil) {
@@ -1827,125 +1822,6 @@
       if (!p || !Array.isArray(perfis)) return false;
       return perfis.includes('*') || perfis.map(normalizarPerfil_).includes(p);
     }
-
-    const ITENS_MENU = [
-      { id: 'dashboard', label: '🏠 Dashboard', perfis: PERFIS_BANDA_GERAL, submenus: [] },
-      {
-        id: 'reunioes',
-        label: '📄 Reuniões / Contratos',
-        perfis: PERFIS_REUNIOES,
-        submenus: [
-          { id: 'sec-reu-briefing', label: '📋 Briefing / Pré-Contrato', desc: 'Contratante, rota, horários, banda e estrutura', perfis: PERFIS_REUNIOES, match: 'Detalhes Antecipados do Evento' },
-          { id: 'sec-reu-editor', label: '📄 Editor A4 / Imprimir', desc: 'Redigir, formatar, salvar e imprimir em A4', perfis: PERFIS_REUNIOES, match: 'Editor de Reuniões / Contratos' },
-          { id: 'sec-reu-salvos', label: '🗂️ Documentos Salvos', desc: 'Abrir atas e pré-contratos salvos', perfis: PERFIS_REUNIOES, match: 'Documentos Salvos' }
-        ]
-      },
-      {
-        id: 'agenda',
-        label: '📅 Agenda de Shows',
-        perfis: [...PERFIS_BANDA_GERAL, 'produtor_organizacional'],
-        submenus: [
-          { id: 'sec-agenda-filtros', label: '🔍 Filtros da Agenda', desc: 'Filtrar shows por mês, status ou cidade', perfis: ['master', 'produtor_evento'], match: 'Filtros da Agenda' },
-          { id: 'sec-agenda-calendario', label: '🗓️ Calendário', desc: 'Visão mensal/semanal clicável de eventos', perfis: [...PERFIS_BANDA_GERAL, 'produtor_organizacional'], match: 'cal-mensal-container' },
-          { id: 'sec-agenda-cadastro', label: '➕ Cadastrar Novo Show', desc: 'Novo show, horários, cachê e participantes', perfis: ['master', 'produtor_evento'], match: 'Cadastrar Novo Show' },
-          { id: 'sec-agenda-particulares', label: '🔒 Eventos Particulares dos Músicos', desc: 'Compromissos adicionados pelos músicos', perfis: ['master'], match: 'Eventos Particulares dos Músicos' },
-          { id: 'sec-agenda-lista', label: '📋 Lista Completa de Shows', desc: 'Todos os shows com edição, visto e links', perfis: ['master', 'produtor_evento'], match: 'Lista Completa de Shows' },
-          { id: 'sec-agenda-novo-usr', label: '➕ Adicionar Novo Evento', desc: 'Criar evento particular (visível só ao Master)', perfis: PERFIS_AGENDA_USUARIO, match: 'Adicionar Novo Evento' },
-          { id: 'sec-agenda-lista', label: '📋 Meus Shows e Eventos', desc: 'Seus shows confirmados e compromissos', perfis: PERFIS_AGENDA_USUARIO, match: 'Meus Shows e Eventos' }
-        ]
-      },
-      {
-        id: 'despesas',
-        label: '⛽ Despesas',
-        perfis: ['master', 'produtor_evento'],
-        submenus: [
-          { id: 'sec-desp-calc', label: 'Calcular Despesas de Viagem', desc: 'Rotas, combustível e pedágios (até 3 carros)', perfis: ['master', 'produtor_evento'], match: 'Calcular Despesas de Viagem' },
-          { id: 'sec-desp-tabela', label: 'Total Consolidado por Evento', desc: 'Histórico de despesas salvas por show', perfis: ['master', 'produtor_evento'], match: 'Total Consolidado por Evento' }
-        ]
-      },
-      {
-        id: 'equipes',
-        label: '👥 Equipes e Horários',
-        labelPorPerfil: { produtor_organizacional: '🗓️ Cronograma' },
-        perfis: PERFIS_EQUIPES,
-        submenus: [
-          { id: 'sec-eq-selecao', label: 'Selecionar Evento', desc: 'Escolher o show e ações de salvar/imprimir', perfis: PERFIS_EQUIPES, match: 'Selecionar Evento para Montar Equipes' },
-          { id: 'equipes-blocos', label: 'Equipes 1, 2 e 3', desc: 'Escalar integrantes, saída e montagem', perfis: PERFIS_EQUIPES, match: 'equipes-blocos' }
-        ]
-      },
-      {
-        id: 'contatos',
-        label: '📞 Contatos & Subs',
-        perfis: ['master', 'produtor_evento'],
-        submenus: [
-          { id: 'sec-cont-banda', label: 'Contatos da Banda', desc: 'Telefones, e-mails e emergência', perfis: ['master', 'produtor_evento'], match: 'Contatos da Banda' },
-          { id: 'sec-cont-subs', label: 'Músicos Substitutos (SUBS)', desc: 'Cadastro e consulta de substitutos', perfis: ['master'], match: 'Músicos Substitutos' }
-        ]
-      },
-      {
-        id: 'caches',
-        label: '💰 Cachês e Ganhos',
-        perfis: ['master'],
-        submenus: [
-          { id: 'sec-cache-base', label: 'Cachê Base — Integrante Fixo', desc: 'Atualizar o cachê fixo por integrante', perfis: ['master'], match: 'Cachê Base — Integrante Fixo' },
-          { id: 'sec-cache-add', label: 'Lançar Cachê de Adicional por Evento', desc: 'Registrar extras e participações por show', perfis: ['master'], match: 'Lançar Cachê de Adicional por Evento' },
-          { id: 'sec-cache-pag', label: '💳 Confirmar Pagamentos e Comprovante', desc: 'Marcar shows pagos, anexar comprovante e avisar', perfis: ['master'], match: 'Confirmar Pagamentos e Enviar Comprovante' },
-          { id: 'sec-cache-hist', label: '📂 Histórico de Pagamentos e Comprovantes', desc: 'Consultar recibos, anexar e ver confirmações', perfis: ['master'], match: 'Histórico de Pagamentos e Comprovantes' },
-          { id: 'sec-cache-ganhos', label: 'Ganhos Automáticos por Integrante', desc: 'Total acumulado por escalas de shows', perfis: ['master'], match: 'Ganhos Automáticos por Integrante' },
-          { id: 'sec-cache-resumo', label: 'Resumo Financeiro por Evento', desc: 'Bruto, fixos, adicionais, despesas e saldo', perfis: ['master'], match: 'Resumo Financeiro por Evento' }
-        ]
-      },
-      { id: 'pagamentos', label: '💳 Meus Pagamentos', perfis: PERFIS_BANDA_GERAL, submenus: [] },
-      {
-        id: 'arquivos',
-        label: '📁 Arquivos & Comunicados',
-        labelPorPerfil: { produtor_organizacional: '📢 Comunicados' },
-        perfis: ['*'],
-        submenus: [
-          { id: 'sec-arq-com-form', label: '📝 Publicar Comunicado', desc: 'Enviar aviso em texto para toda a banda', perfis: PERFIS_COMUNICADOS, match: 'Publicar Comunicado' },
-          { id: 'sec-arq-voz-form', label: '🎙️ Gravar Mensagem de Voz', desc: 'Enviar áudio curto para a banda no Drive', perfis: PERFIS_COMUNICADOS, match: 'Gravar Mensagem de Voz' },
-          { id: 'sec-arq-upload', label: '⬆️ Enviar Arquivo', desc: 'Subir PDFs, áudios ou mapas ao Drive', perfis: PERFIS_PRODUTORES, match: 'Enviar Arquivo para o Google Drive' },
-          { id: 'sec-arq-com-lista', label: '📢 Comunicados da Produção', desc: 'Ler avisos publicados e confirmar visto', perfis: ['*'], match: 'Comunicados da Produção' },
-          { id: 'sec-arq-voz-lista', label: '🎧 Mensagens de Voz', desc: 'Ouvir áudios da produção e confirmar visto', perfis: ['*'], match: 'Mensagens de Voz da Produção' },
-          { id: 'sec-arq-lista', label: '📁 Arquivos no Google Drive', desc: 'Acessar documentos compartilhados', perfis: PERFIS_BANDA_GERAL, match: 'Arquivos no Google Drive' }
-        ]
-      },
-      {
-        id: 'som',
-        label: '🎛️ Mapa de Som',
-        perfis: ['master', 'tecnico_som', 'roadie'],
-        submenus: [
-          { id: 'sec-som-config', label: 'Configuração e Cenas', desc: 'Selecionar mesa, salvar e subir cena', perfis: ['master', 'tecnico_som', 'roadie'], match: 'Configuração da Mesa de Som' },
-          { id: 'sec-som-mesas', label: 'Mesas Cadastradas', desc: 'Comparar mesas e baixar cenas salvas', perfis: ['master', 'tecnico_som', 'roadie'], match: 'Mesas de Som Cadastradas' },
-          { id: 'sec-som-canais', label: '32 Canais de Entrada', desc: 'Patch de instrumentos, cabos e obs', perfis: ['master', 'tecnico_som', 'roadie'], match: '32 Canais de Entrada' },
-          { id: 'sec-som-retornos', label: 'Saídas de Retorno', desc: 'Mixes auxiliares e destinatários', perfis: ['master', 'tecnico_som', 'roadie'], match: 'Saídas de Retorno' }
-        ]
-      },
-      {
-        id: 'luz',
-        label: '💡 Mapa de Iluminação',
-        perfis: ['master', 'tecnico_luz', 'roadie'],
-        submenus: [
-          { id: 'sec-luz-mesas', label: 'Mesas de Luz e Cenas', desc: 'Cadastrar consoles e arquivos de cena', perfis: ['master', 'tecnico_luz', 'roadie'], match: 'Mesas de Luz e Cenas' },
-          { id: 'sec-luz-palco', label: 'Mapa de Palco', desc: 'Planta baixa e vista frontal interativas', perfis: ['master', 'tecnico_luz', 'roadie'], match: 'Mapa de Palco — Iluminação' }
-        ]
-      },
-      {
-        id: 'usuarios',
-        label: '👤 Cadastrar Usuários',
-        perfis: ['master'],
-        submenus: [
-          { id: 'sec-usr-novo', label: 'Cadastrar Novo Usuário', desc: 'Novo integrante, perfil e instrumento', perfis: ['master'], match: 'Cadastrar Novo Usuário' },
-          { id: 'sec-usr-lista', label: 'Usuários Cadastrados', desc: 'Ativar, inativar e resetar senhas', perfis: ['master'], match: 'Usuários Cadastrados' }
-        ]
-      },
-      { id: 'config', label: '⚙️ Configurações', perfis: ['master'], submenus: [] }
-    ];
-
-    const ADICIONAIS_OPCOES = [
-      'Saxofone', 'Trombone', 'Percussão', 'Sanfona', 'Teclado',
-      'Dançarino(a) 1', 'Dançarino(a) 2', 'Dançarino(a) 3', 'Dançarino(a) 4'
-    ];
 
     function obterLabelMenuItem_(item, perfil) {
       if (!item) return '';
@@ -1967,11 +1843,17 @@
     function registrarSyncEstado_(syncObj, modo = 'full', action = '') {
       if (!syncObj || typeof syncObj !== 'object') return;
       const abasSrv = (syncObj.abas && typeof syncObj.abas === 'object') ? syncObj.abas : {};
-      if (modo === 'full') { STATE.syncVersion = Number(syncObj.v || 0); STATE.syncAbas = Object.assign({}, abasSrv); return; }
+      if (modo === 'full') {
+        STATE.syncVersion = Number(syncObj.v || 0);
+        STATE.syncAbas = Object.assign({}, abasSrv);
+        return;
+      }
       const alvos = ABAS_POR_ACAO_SYNC[action] || [];
       if (!STATE.syncAbas || typeof STATE.syncAbas !== 'object') STATE.syncAbas = {};
       alvos.forEach(aba => {
-        if (abasSrv[aba] !== undefined) STATE.syncAbas[aba] = Math.max(Number(STATE.syncAbas[aba] || 0), Number(abasSrv[aba] || 0));
+        if (abasSrv[aba] !== undefined) {
+          STATE.syncAbas[aba] = Math.max(Number(STATE.syncAbas[aba] || 0), Number(abasSrv[aba] || 0));
+        }
       });
     }
 
@@ -2010,8 +1892,11 @@
     function invalidarCacheFront(chaves) {
       if (!chaves) { Object.keys(CACHE_FRONT).forEach(k => delete CACHE_FRONT[k]); return; }
       chaves.forEach(alvo => {
-        if (alvo.endsWith('_')) Object.keys(CACHE_FRONT).forEach(k => { if (k.startsWith(alvo)) delete CACHE_FRONT[k]; });
-        else delete CACHE_FRONT[alvo];
+        if (alvo.endsWith('_')) {
+          Object.keys(CACHE_FRONT).forEach(k => { if (k.startsWith(alvo)) delete CACHE_FRONT[k]; });
+        } else {
+          delete CACHE_FRONT[alvo];
+        }
       });
     }
 
@@ -2130,23 +2015,51 @@
           let json;
           if (usandoGasNativo()) {
             json = await new Promise((resolve, reject) => {
-              google.script.run.withSuccessHandler(resolve).withFailureHandler(err => reject(new Error(err.message || 'Erro GAS'))).rotearAcao(action, STATE.token, data);
+              google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(err => reject(new Error((err && err.message) || 'Erro GAS')))
+                .rotearAcao(action, STATE.token, data);
             });
           } else {
-            if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1) return { ok: false, erro: 'Configure GAS_WEBAPP_URL no [BLOCO 04] do index.html.' };
-            const resp = await fetch(GAS_WEBAPP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, token: STATE.token, data }) });
-            json = await resp.json();
+            if (!GAS_WEBAPP_URL || GAS_WEBAPP_URL.indexOf('COLE_AQUI') !== -1) {
+              return { ok: false, erro: 'Configure GAS_WEBAPP_URL no [BLOCO 04] do index.html.' };
+            }
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 15000);
+            try {
+              const resp = await fetch(GAS_WEBAPP_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action, token: STATE.token, data }),
+                signal: ctrl.signal
+              });
+              const rawText = await resp.text();
+              try {
+                json = JSON.parse(rawText);
+              } catch (e) {
+                return { ok: false, erro: 'Resposta inválida do servidor (não é JSON).' };
+              }
+            } finally {
+              clearTimeout(timer);
+            }
           }
           if (json && json.sessaoExpirada) encerrarSessaoLocal(json.erro || 'Sessão expirada.');
           if (json && json.ok) {
             if (chaveCache && STATE.token) cacheFrontSet(chaveCache, json);
-            if (Object.prototype.hasOwnProperty.call(INVALIDACAO_POR_ACAO, action) && INVALIDACAO_POR_ACAO[action].length) invalidarCacheFront(INVALIDACAO_POR_ACAO[action]);
-            if (json.sync && Object.prototype.hasOwnProperty.call(ABAS_POR_ACAO_SYNC, action)) registrarSyncEstado_(json.sync, 'parcial', action);
+            if (Object.prototype.hasOwnProperty.call(INVALIDACAO_POR_ACAO, action) && INVALIDACAO_POR_ACAO[action].length) {
+              invalidarCacheFront(INVALIDACAO_POR_ACAO[action]);
+            }
+            if (json.sync && Object.prototype.hasOwnProperty.call(ABAS_POR_ACAO_SYNC, action)) {
+              registrarSyncEstado_(json.sync, 'parcial', action);
+            }
           }
           return json;
         } catch (err) {
-          if (!silencioso) toast('Falha de comunicação: ' + err.message);
-          return { ok: false, erro: err.message };
+          const msg = (err && err.name === 'AbortError')
+            ? 'Tempo esgotado ao conectar com o servidor.'
+            : ((err && err.message) || 'Falha de comunicação');
+          if (!silencioso) toast('Falha de comunicação: ' + msg);
+          return { ok: false, erro: msg };
         } finally {
           if (chaveCache) delete IN_FLIGHT[chaveCache];
           if (!silencioso) mostrarLoader(false);
@@ -2158,8 +2071,8 @@
 
     
     /* ========================================================================
-- [BLOCO 05] AUTENTICAÇÃO, BOAS-VINDAS EM TODA ABERTURA E SESSÃO PERSISTENTE
-- ======================================================================== */
+       [BLOCO 05] AUTENTICAÇÃO, BOAS-VINDAS EM TODA ABERTURA E SESSÃO PERSISTENTE
+       ======================================================================== */
 
     let _welcomeTimerAuto = null;
     let _welcomeTimerRemove = null;
@@ -2227,7 +2140,7 @@
         <div class="welcome-funcao" id="welcome-funcao-txt">${esc(formatarFuncaoUsuarioBoasVindas(usuario))}</div>
         <div class="welcome-dica" id="welcome-dica-txt">Toque na tela para entrar agora</div>
       `;
-      _welcomeTimerAuto = setTimeout(() => fecharBoasVindas(false), 2800);
+      _welcomeTimerAuto = setTimeout(() => fecharBoasVindas(true), 2800);
     }
 
     function atualizarBoasVindasUsuario(usuario) {
@@ -2310,7 +2223,11 @@
       try {
         const res = await api('trocarSenha', { novaSenha: s1 }, false, true, 'Salvando nova senha...');
         if (!res || !res.ok) return toast((res && res.erro) || 'Não foi possível atualizar a senha.');
-        if (res.token) { STATE.token = res.token; localStorage.setItem('banda_token', res.token); sessionStorage.setItem('banda_token', res.token); }
+        if (res.token) {
+          STATE.token = res.token;
+          localStorage.setItem('banda_token', res.token);
+          sessionStorage.setItem('banda_token', res.token);
+        }
         if (STATE.usuario) STATE.usuario.SenhaProvisoria = false;
         document.getElementById('modal-troca-senha')?.classList.add('hidden');
         if (s1El) s1El.value = '';
@@ -2389,18 +2306,24 @@
       if (!STATE.token) return;
       const cachedUser = lerCacheUsuarioLocal_();
       if (cachedUser) mostrarBoasVindas(cachedUser, true);
-      const res = await api('validarToken', {}, Boolean(cachedUser), true, 'Validando sessão...');
-      if (res && res.ok && res.usuario) {
-        STATE.usuario = res.usuario;
-        STATE.config = res.config || {};
-        salvarCacheUsuarioLocal_(res.usuario);
-        iniciarApp(res.bootstrap);
-        if (cachedUser) { atualizarBoasVindasUsuario(res.usuario); liberarFechamentoBoasVindas(); }
-        else { mostrarBoasVindas(res.usuario, false); }
-        if (typeof vincularUsuarioPush === 'function') { try { vincularUsuarioPush(res.usuario); } catch (err) {} }
-        if (STATE.usuario.SenhaProvisoria || res.trocaObrigatoria) document.getElementById('modal-troca-senha')?.classList.remove('hidden');
-      } else if (!(res && res.sessaoExpirada)) {
-        encerrarSessaoLocal();
+      try {
+        const res = await api('validarToken', {}, Boolean(cachedUser), true, 'Validando sessão...');
+        if (res && res.ok && res.usuario) {
+          STATE.usuario = res.usuario;
+          STATE.config = res.config || {};
+          salvarCacheUsuarioLocal_(res.usuario);
+          iniciarApp(res.bootstrap);
+          if (cachedUser) { atualizarBoasVindasUsuario(res.usuario); liberarFechamentoBoasVindas(); }
+          else { mostrarBoasVindas(res.usuario, false); }
+          if (typeof vincularUsuarioPush === 'function') { try { vincularUsuarioPush(res.usuario); } catch (err) {} }
+          if (STATE.usuario.SenhaProvisoria || res.trocaObrigatoria) document.getElementById('modal-troca-senha')?.classList.remove('hidden');
+        } else if (!(res && res.sessaoExpirada)) {
+          fecharBoasVindas(true);
+          encerrarSessaoLocal((res && res.erro) || 'Sessão inválida ou expirada.');
+        }
+      } catch (err) {
+        fecharBoasVindas(true);
+        encerrarSessaoLocal('Falha ao validar sessão.');
       }
     });
 
