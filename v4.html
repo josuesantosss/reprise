@@ -8432,6 +8432,16 @@
       });
     }
 
+    function base64ParaBlobVoz_(base64, mimeType) {
+      const limpo = String(base64 || '').indexOf(',') !== -1
+        ? String(base64).split(',')[1]
+        : String(base64 || '');
+      const bin = atob(limpo);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mimeType || 'audio/webm' });
+    }
+
     function alternarModoMensagemUI(modo) {
       _msgModoAtual = modo === 'voz' ? 'voz' : 'texto';
       const btnTexto = document.getElementById('btn-modo-msg-texto');
@@ -8990,7 +9000,7 @@
         return;
       }
 
-      // 6) PLAYER DE MENSAGENS DE VOZ
+      // 6) PLAYER DE MENSAGENS DE VOZ (CARREGAMENTO VIA BLOB + FALLBACK DRIVE)
       if (subAtivo === 'sec-arq-voz-lista') {
         const [vResLista, vResVistos] = await Promise.all([api('listarMensagensVoz', {}), api('listarVistos', {}, true)]);
         if (vResVistos && vResVistos.ok) STATE.vistos = vResVistos.vistos || [];
@@ -9004,7 +9014,7 @@
               ${podeComunicar ? `<button type="button" class="btn btn-danger btn-sm" onclick="_msgModoAtual='voz'; navegar('arquivos', 'sec-arq-com-form')">+ Gravar Voz</button>` : ''}
             </div>
             ${mensagens.length ? mensagens.map(m => {
-              const streamUrl = m.URL_Stream || m.URL_Drive || '';
+              const idVoz = String(m.ID_Voz || '');
               return `
                 <div class="voz-player-card">
                   <div class="comunicado-header">
@@ -9015,12 +9025,17 @@
                       <small style="color:var(--cor-texto-suave);">Gravado por <strong>${esc(m.Autor)}</strong> em ${esc(m.Data_Envio)}</small>
                     </div>
                     <div class="actions-row">
-                      ${renderBotaoVisto('VOZ', m.ID_Voz, 'arquivos')}
-                      ${podeComunicar ? `<button type="button" class="btn btn-danger btn-sm" onclick="excluirMensagemVozUI('${esc(m.ID_Voz)}')">Excluir</button>` : ''}
+                      ${renderBotaoVisto('VOZ', idVoz, 'arquivos')}
+                      ${podeComunicar ? `<button type="button" class="btn btn-danger btn-sm" onclick="excluirMensagemVozUI('${esc(idVoz)}')">Excluir</button>` : ''}
                     </div>
                   </div>
-                  ${streamUrl ? `<audio class="voz-audio-el" controls preload="none" src="${esc(streamUrl)}"></audio>` : '<div class="alert alert-warn">Áudio indisponível.</div>'}
-                  ${renderResumoVistosMaster('VOZ', m.ID_Voz)}
+                  <div class="actions-row" style="margin-top:8px;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="carregarOuvirVozUI('${esc(idVoz)}', true)">▶️ Carregar e Ouvir</button>
+                    ${m.URL_Drive ? `<a href="${esc(m.URL_Drive)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Drive</a>` : ''}
+                    <small id="voz-audio-status-${esc(idVoz)}" style="color:var(--cor-texto-suave);">Toque em "Carregar e Ouvir" para baixar o áudio.</small>
+                  </div>
+                  <audio id="voz-audio-${esc(idVoz)}" class="voz-audio-el" controls preload="none"></audio>
+                  ${renderResumoVistosMaster('VOZ', idVoz)}
                 </div>
               `;
             }).join('') : '<p style="color:#64748B;">Nenhuma mensagem de voz enviada.</p>'}
@@ -9052,6 +9067,34 @@
             </div>
           </div>
         `;
+      }
+    }
+
+    async function carregarOuvirVozUI(idVoz, tocarAutomaticamente = true) {
+      const audioEl = document.getElementById('voz-audio-' + idVoz);
+      const statusEl = document.getElementById('voz-audio-status-' + idVoz);
+      if (!audioEl) return;
+
+      if (audioEl.dataset.carregado === '1') {
+        if (tocarAutomaticamente) audioEl.play().catch(() => {});
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = 'Carregando áudio...';
+      const res = await api('obterAudioVoz', { idVoz }, true, true);
+      if (!res || !res.ok || !res.base64) {
+        if (statusEl) statusEl.textContent = (res && res.erro) || 'Falha ao carregar áudio.';
+        return toast((res && res.erro) || 'Não foi possível carregar o áudio.');
+      }
+
+      const blob = base64ParaBlobVoz_(res.base64, res.mimeType);
+      const urlBlob = URL.createObjectURL(blob);
+      audioEl.src = urlBlob;
+      audioEl.dataset.carregado = '1';
+      audioEl.load();
+      if (statusEl) statusEl.textContent = 'Áudio pronto (' + (res.mimeType || 'audio') + ').';
+      if (tocarAutomaticamente) {
+        try { await audioEl.play(); } catch (e) {}
       }
     }
 
