@@ -1532,6 +1532,17 @@
       gap: 8px;
       margin-bottom: 14px;
     }
+
+    .welcome-versao {
+      margin-top: 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.78);
+      letter-spacing: 0.6px;
+      opacity: 0;
+      animation: welcomeFadeUp 0.55s ease 0.72s forwards;
+    }
+    
   </style>
 
 </head>
@@ -2297,12 +2308,15 @@
       _welcomeAguardandoApp = Boolean(aguardarApp);
       _welcomeFecharAoLiberar = false;
 
+      const versaoTxt = (typeof obterVersaoApp === 'function') ? obterVersaoApp() : '';
+
       overlay.classList.remove('hidden', 'welcome-exit');
       overlay.innerHTML = `
         <div class="welcome-logo-box"><img src="${LOGO_BANDA_URL}" alt="${esc((STATE.config && STATE.config.NOME_BANDA) || 'Banda Reprise')}" /></div>
         <div class="welcome-saudacao">Bem-vindo(a)</div>
         <div class="welcome-nome" id="welcome-nome-txt">${esc(String(usuario.Nome || 'Integrante').trim())}</div>
         <div class="welcome-funcao" id="welcome-funcao-txt">${esc(formatarFuncaoUsuarioBoasVindas(usuario))}</div>
+        ${versaoTxt ? `<div class="welcome-versao" id="welcome-versao-txt">Versão ${esc(versaoTxt)}</div>` : ''}
         <div class="welcome-dica" id="welcome-dica-txt">Toque na tela para entrar agora</div>
       `;
       _welcomeTimerAuto = setTimeout(() => fecharBoasVindas(true), 2800);
