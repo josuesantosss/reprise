@@ -3670,34 +3670,101 @@ function testarDiagnosticoOneSignal(externalIdTeste) {
   return resumo;
 }
 
-function notificarUsuariosPush_(titulo, mensagem, idsExternos, url, fallbackTodos) {
-  try {
-    const ids = Array.isArray(idsExternos) ? idsExternos.filter(Boolean) : [];
-    let res = enviarPushOneSignal_({
-      titulo: titulo,
-      mensagem: mensagem,
-      idsExternos: ids,
-      url: url,
-      enviarParaTodos: ids.length === 0 && Boolean(fallbackTodos)
-    });
+function enviarPushOneSignal_(opts) {
+  const props = PropertiesService.getScriptProperties();
+  const appId = String(
+    props.getProperty('ONESIGNAL_APP_ID') ||
+    (typeof ONESIGNAL_APP_ID !== 'undefined' ? ONESIGNAL_APP_ID : '')
+  ).trim();
+  const apiKeyBruta = String(
+    props.getProperty('ONESIGNAL_API_KEY') ||
+    props.getProperty('ONESIGNAL_REST_API_KEY') ||
+    (typeof ONESIGNAL_API_KEY !== 'undefined' ? ONESIGNAL_API_KEY : '')
+  ).trim();
 
-    if (!res.ok && ids.length > 0 && fallbackTodos) {
-      Logger.log('Fallback para usuários ativos/segmento após falha no alias: ' + JSON.stringify(res.errors));
-      res = enviarPushOneSignal_({
-        titulo: titulo,
-        mensagem: mensagem,
-        url: url,
-        enviarParaTodos: true
-      });
+  if (!appId || !apiKeyBruta) {
+    return {
+      ok: false,
+      status: 0,
+      modo: 'SEM_CREDENCIAIS',
+      errors: ['Configure ONESIGNAL_APP_ID e ONESIGNAL_API_KEY nas Propriedades do Script.']
+    };
+  }
+
+  const chaveLimpa = apiKeyBruta.replace(/^(Basic|Key)\s+/i, '').trim();
+  const ids = Array.isArray(opts.idsExternos) ? opts.idsExternos.filter(Boolean) : [];
+  const enviarTodos = Boolean(opts.enviarParaTodos) || ids.length === 0;
+
+  const payload = {
+    app_id: appId,
+    target_channel: 'push',
+    headings: { pt: String(opts.titulo || 'Banda Reprise'), en: String(opts.titulo || 'Banda Reprise') },
+    contents: { pt: String(opts.mensagem || ''), en: String(opts.mensagem || '') },
+    priority: 10
+  };
+
+  if (opts.url) payload.url = String(opts.url);
+
+  if (enviarTodos) {
+    payload.included_segments = ['Total Subscriptions'];
+  } else {
+    payload.include_aliases = { external_id: ids.map(String) };
+  }
+
+  // Tentativa 1: API v2 (header Key)
+  const respV2 = UrlFetchApp.fetch('https://api.onesignal.com/notifications?c=push', {
+    method: 'post',
+    contentType: 'application/json; charset=utf-8',
+    muteHttpExceptions: true,
+    headers: { Authorization: 'Key ' + chaveLimpa },
+    payload: JSON.stringify(payload)
+  });
+
+  const statusV2 = respV2.getResponseCode();
+  const textoV2 = respV2.getContentText();
+  let jsonV2 = {};
+  try { jsonV2 = JSON.parse(textoV2 || '{}'); } catch (e) {}
+
+  if (statusV2 >= 200 && statusV2 < 300 && !jsonV2.errors) {
+    return { ok: true, status: statusV2, modo: 'V2_KEY', id: jsonV2.id || '', recipients: jsonV2.recipients || 0, raw: jsonV2 };
+  }
+
+  // Tentativa 2: fallback API v1 (header Basic) se der 401/403
+  if (statusV2 === 401 || statusV2 === 403) {
+    const payloadV1 = {
+      app_id: appId,
+      headings: payload.headings,
+      contents: payload.contents,
+      priority: 10
+    };
+    if (opts.url) payloadV1.url = String(opts.url);
+    if (enviarTodos) {
+      payloadV1.included_segments = ['Subscribed Users'];
+    } else {
+      payloadV1.include_external_user_ids = ids.map(String);
     }
 
-    logAcesso('PUSH_GAS', (res.ok ? 'PUSH_OK_' : 'PUSH_ERRO_') + res.modo + '_' + res.status);
-    return res;
-  } catch (e) {
-    Logger.log('Falha ao disparar push OneSignal: ' + e.message);
-    logAcesso('PUSH_GAS', 'PUSH_EXCECAO_' + String(e.message).substring(0, 60));
-    return { ok: false, erro: e.message };
+    const respV1 = UrlFetchApp.fetch('https://onesignal.com/api/v1/notifications', {
+      method: 'post',
+      contentType: 'application/json; charset=utf-8',
+      muteHttpExceptions: true,
+      headers: { Authorization: 'Basic ' + chaveLimpa },
+      payload: JSON.stringify(payloadV1)
+    });
+
+    const statusV1 = respV1.getResponseCode();
+    const textoV1 = respV1.getContentText();
+    let jsonV1 = {};
+    try { jsonV1 = JSON.parse(textoV1 || '{}'); } catch (e) {}
+
+    if (statusV1 >= 200 && statusV1 < 300 && !jsonV1.errors) {
+      return { ok: true, status: statusV1, modo: 'V1_BASIC', id: jsonV1.id || '', recipients: jsonV1.recipients || 0, raw: jsonV1 };
+    }
+
+    return { ok: false, status: statusV1, modo: 'V1_BASIC', errors: jsonV1.errors || [textoV1] };
   }
+
+  return { ok: false, status: statusV2, modo: 'V2_KEY', errors: jsonV2.errors || [textoV2] };
 }
 
 /* ============================================================================
