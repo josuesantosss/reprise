@@ -8393,6 +8393,7 @@
     }
 
     /* ========================================================================
+       /* ========================================================================
        [BLOCO 16] MENSAGENS (TEXTO/VOZ), ENQUETES, LEMBRETES DIÁRIOS E ARQUIVOS
        ======================================================================== */
 
@@ -8607,7 +8608,7 @@
     }
 
     /* ========================================================================
-       [ENQUETES] RESPOSTAS LOCAIS + GATILHO DIÁRIO ATÉ RESPONDER
+       [ENQUETES] RESPOSTAS LOCAIS + GATILHO DIÁRIO + LISTA DE RESPONDENTES
        ======================================================================== */
 
     function chaveEnquetesUsuario_() {
@@ -8652,6 +8653,74 @@
       }
       const locais = lerRespostasEnquetesLocais_();
       return locais[String(enquete.ID_Enquete)] ? Number(locais[String(enquete.ID_Enquete)].opcaoIdx) : null;
+    }
+
+    function renderListaRespondentesEnquete_(enq, opcoes) {
+      const respostas = Array.isArray(enq.Respostas) ? enq.Respostas.slice() : [];
+      const idEnq = String(enq.ID_Enquete || '');
+
+      if (!respostas.length) {
+        return `
+          <div class="vistos-master-box" style="margin-top:12px;">
+            👥 <strong>Respondentes (0):</strong> ninguém respondeu esta enquete ainda.
+          </div>
+        `;
+      }
+
+      respostas.sort((a, b) => String(a.Usuario_Nome || '').localeCompare(String(b.Usuario_Nome || ''), 'pt-BR'));
+
+      const linhas = respostas.map(r => {
+        const idx = Number(r.Opcao_Idx);
+        const escolha = (opcoes && opcoes[idx] !== undefined)
+          ? opcoes[idx]
+          : (r.Opcao_Texto || `Opção ${idx + 1}`);
+        const nome = String(r.Usuario_Nome || r.Usuario_ID || 'Integrante');
+        const dataResp = String(r.Respondido_Em || '');
+        return `
+          <tr data-busca="${esc((nome + ' ' + escolha).toLowerCase())}">
+            <td><strong>${esc(nome)}</strong></td>
+            <td><span class="badge badge-ok">${esc(escolha)}</span></td>
+            <td><small style="color:var(--cor-texto-suave);">${esc(dataResp || '-')}</small></td>
+          </tr>
+        `;
+      }).join('');
+
+      return `
+        <div style="margin-top:12px; padding:12px; background:#FFF; border:1px solid var(--cor-borda); border-radius:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <strong style="color:var(--cor-primaria); font-size:0.9rem;">👥 Quem respondeu (${respostas.length})</strong>
+            <input
+              type="search"
+              placeholder="Filtrar pessoa ou escolha..."
+              style="max-width:240px; min-height:34px; font-size:0.86rem;"
+              oninput="filtrarRespondentesEnquete_('${esc(idEnq)}', this.value)"
+            />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Integrante</th>
+                  <th>Escolha</th>
+                  <th>Respondido em</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-resp-${esc(idEnq)}">
+                ${linhas}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function filtrarRespondentesEnquete_(idEnquete, termo) {
+      const q = String(termo || '').trim().toLowerCase();
+      const tbody = document.getElementById('tbody-resp-' + idEnquete);
+      if (!tbody) return;
+      tbody.querySelectorAll('tr[data-busca]').forEach(tr => {
+        tr.style.display = (!q || tr.dataset.busca.includes(q)) ? '' : 'none';
+      });
     }
 
     function dispararLembreteDiarioEnquetes_() {
@@ -8858,7 +8927,7 @@
         return;
       }
 
-      // 3) ENQUETES ATIVAS (TODOS OS USUÁRIOS RESPONDEM)
+      // 3) ENQUETES ATIVAS (TODOS OS USUÁRIOS RESPONDEM + LISTA DE RESPONDENTES)
       if (subAtivo === 'sec-arq-enquete-lista') {
         const eRes = await api('listarEnquetes', {}, false, false, 'Carregando enquetes...');
         if (!eRes || !eRes.ok) {
@@ -8934,6 +9003,8 @@
                       </div>
                     `;
                   }).join('')}
+
+                  ${renderListaRespondentesEnquete_(enq, opcoes)}
                 </div>
               `;
             }).join('') : '<p style="color:#64748B;">Nenhuma enquete publicada até o momento.</p>'}
@@ -9277,7 +9348,6 @@
       const res = await api('deletarMensagemVoz', { idVoz }, false, false, 'Excluindo...');
       if (res && res.ok) { invalidarCacheFront(['mensagensVoz', 'vistos']); toast('Áudio excluído.'); await renderArquivos('sec-arq-voz-lista'); atualizarNotificacoesComCache(); }
     }
-
     /* ========================================================================
        [BLOCO 16B] MEUS PAGAMENTOS E COMPROVANTES (INDIVIDUAL POR USUÁRIO)
        ======================================================================== */
