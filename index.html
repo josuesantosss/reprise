@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v1.3.x" />
+  <meta name="app-version" content="v1.4.x" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -5608,6 +5608,72 @@
       const isMaster = STATE.usuario && STATE.usuario.Perfil === 'master';
 
       const mapaEventos = {};
+      (eventos || []).forEach(ev => {/* ========================================================================
+       [BLOCO 10] AGENDA — CALENDÁRIOS, MODAL, EDIÇÃO E EXCLUSÃO SOB DEMANDA
+       ======================================================================== */
+
+    function podeVerObservacoesInternasAgenda_() {
+      const perfil = STATE.usuario ? String(STATE.usuario.Perfil || '').trim() : '';
+      return ['master', 'produtor_evento', 'produtor_organizacional'].includes(perfil);
+    }
+
+    function sanitizarObservacoesAgendaFront_(obsRaw) {
+      const texto = String(obsRaw || '').trim();
+      if (!texto) return '';
+      if (podeVerObservacoesInternasAgenda_()) return texto;
+
+      return texto
+        .split(/\s*\|\s*/)
+        .map(parte => parte.trim())
+        .filter(parte => parte && !/^(alimenta[cç][aã]o|forma[cç][aã]o|pagamento|contrato)\s*:/i.test(parte))
+        .join(' | ')
+        .trim();
+    }
+
+    function atualizarVisoesAgenda(eventos, podeEditar) {
+      const listaEventos = Array.isArray(eventos) ? eventos : [];
+      desenharCalendarioMensal(listaEventos);
+      desenharAgendaSemanal(listaEventos);
+      desenharListaAgenda(listaEventos, podeEditar);
+    }
+
+    function mudarMesCalendario(delta) {
+      STATE.calMesRef = new Date(STATE.calMesRef.getFullYear(), STATE.calMesRef.getMonth() + delta, 1);
+      desenharCalendarioMensal(STATE.eventos || []);
+    }
+
+    function mudarSemanaCalendario(deltaDias) {
+      STATE.calSemanaRef = new Date(STATE.calSemanaRef.getFullYear(), STATE.calSemanaRef.getMonth(), STATE.calSemanaRef.getDate() + deltaDias);
+      desenharAgendaSemanal(STATE.eventos || []);
+    }
+
+    function irHojeCalendario() {
+      const agora = new Date();
+      STATE.calMesRef = new Date(agora.getFullYear(), agora.getMonth(), 1);
+      STATE.calSemanaRef = agora;
+      desenharCalendarioMensal(STATE.eventos || []);
+      desenharAgendaSemanal(STATE.eventos || []);
+    }
+
+    function desenharCalendarioMensal(eventos) {
+      const container = document.getElementById('cal-mensal-container');
+      const tituloEl = document.getElementById('cal-mes-titulo');
+      if (!container) return;
+
+      const ano = STATE.calMesRef.getFullYear();
+      const mes = STATE.calMesRef.getMonth();
+      if (tituloEl) {
+        tituloEl.textContent = STATE.calMesRef.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      }
+
+      const primeiroDia = new Date(ano, mes, 1);
+      const ultimoDia = new Date(ano, mes + 1, 0);
+      const inicioGrade = new Date(ano, mes, 1 - primeiroDia.getDay());
+      const totalCelulas = Math.ceil((primeiroDia.getDay() + ultimoDia.getDate()) / 7) * 7;
+      const hojeISO = toISODataLocal(new Date());
+      const isMaster = STATE.usuario && STATE.usuario.Perfil === 'master';
+
+      const mapaEventos = {};
       (eventos || []).forEach(ev => {
         if (!mapaEventos[ev.Data]) mapaEventos[ev.Data] = [];
         mapaEventos[ev.Data].push(ev);
@@ -5635,11 +5701,13 @@
               else if (String(ev.Status || '').toLowerCase() === 'cancelado') cls = 'cancelado';
               else if (String(ev.Status || '').toLowerCase().indexOf('orç') !== -1) cls = 'orcamento';
 
+              const tituloCidade = String(ev.Cidade || ev.Local || '').trim();
               const prefixo = ev.Eh_Evento_Usuario
                 ? (isMaster ? `📝 ${esc(ev.Autor_Nome)}: ` : '📝 ')
                 : `<strong>${esc(ev.Horario_Show_Banda || ev.Horario_Inicio_Evento || '')}</strong> `;
-              return `<button type="button" class="cal-pill ${cls}" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
-                ${prefixo}${esc(ev.Local)}
+              const dica = [tituloCidade, ev.Local].filter(Boolean).join(' — ');
+              return `<button type="button" class="cal-pill ${cls}" title="${esc(dica)}" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
+                ${prefixo}${esc(tituloCidade)}
               </button>`;
             }).join('')}
           </div>
@@ -5681,18 +5749,24 @@
               </span>
             </div>
             ${evsDia.length
-              ? evsDia.map(ev => `
-                  <div style="padding:8px; background:${ev.Eh_Evento_Usuario ? '#F7EEFC' : '#F8FAFC'}; border-radius:6px; margin-bottom:6px; border-left:3px solid ${ev.Eh_Evento_Usuario ? 'var(--reprise-logo-ini)' : 'var(--cor-primaria)'}; cursor:pointer;" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
-                    <strong>${ev.Eh_Evento_Usuario ? '📝 ' : ''}${esc(ev.Local)} — ${esc(ev.Cidade)}</strong>
-                    ${ev.Eh_Evento_Usuario
-                      ? `<span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? esc(ev.Autor_Nome) : 'Meu Evento'}</span>`
-                      : (ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : '')}
-                    ${!ev.Eh_Evento_Usuario && jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
-                    <div style="font-size:0.83rem; color:#475569;">
-                      ${!ev.Eh_Evento_Usuario && ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')}${ev.Eh_Evento_Usuario ? '' : ` | Banda: ${esc(ev.Horario_Show_Banda || '-')}`}
+              ? evsDia.map(ev => {
+                  const tituloCidade = String(ev.Cidade || ev.Local || '').trim();
+                  const subLocal = (ev.Cidade && ev.Local && String(ev.Local).trim() !== String(ev.Cidade).trim())
+                    ? ` — ${esc(ev.Local)}`
+                    : '';
+                  return `
+                    <div style="padding:8px; background:${ev.Eh_Evento_Usuario ? '#F7EEFC' : '#F8FAFC'}; border-radius:6px; margin-bottom:6px; border-left:3px solid ${ev.Eh_Evento_Usuario ? 'var(--reprise-logo-ini)' : 'var(--cor-primaria)'}; cursor:pointer;" onclick="event.stopPropagation(); abrirModalEvento('${esc(ev.ID_Evento)}')">
+                      <strong>${ev.Eh_Evento_Usuario ? '📝 ' : ''}${esc(tituloCidade)}</strong><small style="color:#475569;">${subLocal}</small>
+                      ${ev.Eh_Evento_Usuario
+                        ? `<span class="badge" style="background:#EFE4FA; color:#520488;">${isMaster ? esc(ev.Autor_Nome) : 'Meu Evento'}</span>`
+                        : (ev.Participo ? ` <span class="badge badge-ok">${esc(ev.Minha_Equipe || 'Escalado')}</span>` : '')}
+                      ${!ev.Eh_Evento_Usuario && jaDeuVisto('EVENTO', ev.ID_Evento) ? ' <span style="color:#166534; font-size:0.78rem; font-weight:700;">✅ Visto</span>' : ''}
+                      <div style="font-size:0.83rem; color:#475569;">
+                        ${!ev.Eh_Evento_Usuario && ev.Participo ? `Saída: ${esc(ev.Minha_Saida || '-')} | ` : ''}Início: ${esc(ev.Horario_Inicio_Evento || '-')}${ev.Eh_Evento_Usuario ? '' : ` | Banda: ${esc(ev.Horario_Show_Banda || '-')}`}
+                      </div>
                     </div>
-                  </div>
-                `).join('')
+                  `;
+                }).join('')
               : '<small style="color:#94A3B8;">Toque para adicionar um evento neste dia.</small>'}
           </div>
         `;
