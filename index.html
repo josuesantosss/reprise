@@ -7,7 +7,7 @@
   <!-- ========================================================================
        VERSÃO DO WEBAPP — ALTERE SOMENTE AQUI
        ======================================================================== -->
-  <meta name="app-version" content="v1.2.x" />
+  <meta name="app-version" content="v1.3.x" />
 
   <link rel="icon" type="image/png" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
   <link rel="apple-touch-icon" href="https://www.google.com/s2/favicons?domain=https://bandareprise.com.br/&sz=64" />
@@ -6955,12 +6955,34 @@
     function salvarRascunhoBriefingReuniao_() {
       if (!document.getElementById('sec-reu-briefing')) return;
       garantirEstadoReuniao_();
-      STATE.reuniaoBriefingDraft = coletarDadosBriefingDOM_();
+      const atual = coletarDadosBriefingDOM_();
+      STATE.reuniaoBriefingDraft = Object.assign({}, atual, {
+        rota: STATE.reuniaoRotaAtual || (STATE.reuniaoBriefingDraft && STATE.reuniaoBriefingDraft.rota) || null
+      });
     }
 
-    function extrairBriefingDeHtmlReuniao_(html) {
+    function extrairBriefingDeHtmlReuniao_(registroOuHtml) {
+      const registro = (registroOuHtml && typeof registroOuHtml === 'object') ? registroOuHtml : null;
+      const html = registro ? String(registro.Conteudo_HTML || '') : String(registroOuHtml || '');
+
+      if (registro && registro.Briefing_JSON) {
+        try {
+          const parsed = typeof registro.Briefing_JSON === 'string'
+            ? JSON.parse(registro.Briefing_JSON)
+            : registro.Briefing_JSON;
+          if (parsed && typeof parsed === 'object') {
+            return Object.assign({
+              participantesIds: [],
+              pocketExtras: [],
+              plusExtras: [],
+              rota: null
+            }, parsed);
+          }
+        } catch (e) {}
+      }
+
       const tmp = document.createElement('div');
-      tmp.innerHTML = String(html || '');
+      tmp.innerHTML = html;
       const bloco = tmp.querySelector('#bloco-resumo-briefing');
       if (!bloco) return null;
 
@@ -7102,6 +7124,7 @@
         pag2Data,
         pag2Valor,
         formacao,
+        participantesIds: [],
         pocketExtras,
         plusExtras,
         bateriaTipo: bateria.tipo,
@@ -7110,7 +7133,8 @@
         luzTipo: luz.tipo,
         luzValor: luz.valor,
         alimTipo: alim.tipo,
-        alimValor: alim.valor
+        alimValor: alim.valor,
+        rota: null
       };
     }
 
@@ -7130,7 +7154,7 @@
       const todos = Array.isArray(res.reunioes) ? res.reunioes : [];
       STATE.reunioesLista = todos;
       const briefings = todos
-        .map((r, idx) => ({ r, idx, dados: extrairBriefingDeHtmlReuniao_(r.Conteudo_HTML) }))
+        .map((r, idx) => ({ r, idx, dados: extrairBriefingDeHtmlReuniao_(r) }))
         .filter(item => Boolean(item.dados));
 
       box.classList.remove('hidden');
@@ -7152,6 +7176,7 @@
                 ${dados.nome ? 'Contratante: ' + esc(dados.nome) + ' • ' : ''}
                 ${dados.dataEvento ? 'Evento: ' + esc(formatarDataBR(dados.dataEvento)) + ' • ' : ''}
                 Salvo em ${esc(formatarDataBR(r.Data))} por ${esc(r.Autor || '-')}
+                ${r.Briefing_JSON ? ' • <span style="color:var(--cor-sucesso); font-weight:600;">JSON completo</span>' : ''}
               </small>
             </div>
             <div class="actions-row">
@@ -7167,11 +7192,14 @@
       garantirEstadoReuniao_();
       const r = STATE.reunioesLista[idx];
       if (!r) return;
-      const dados = extrairBriefingDeHtmlReuniao_(r.Conteudo_HTML);
+      const dados = extrairBriefingDeHtmlReuniao_(r);
       if (!dados) return toast('Este documento não contém um bloco de briefing editável.');
 
+      STATE.reuniaoRotaAtual = dados.rota || null;
       STATE.reuniaoBriefingDraft = Object.assign({
-        participantesIds: (STATE.reuniaoBriefingDraft && STATE.reuniaoBriefingDraft.participantesIds) || []
+        participantesIds: [],
+        pocketExtras: [],
+        plusExtras: []
       }, dados);
       STATE.reuniaoRascunho = {
         idEvento: String(r.ID_Evento || 'GERAL'),
@@ -7181,7 +7209,7 @@
       };
       restaurarBriefingReuniaoDOM_();
       document.getElementById('reu-briefings-salvos-box')?.classList.add('hidden');
-      toast('Briefing carregado! Revise os campos e clique em "Inserir / Atualizar Detalhes na Folha A4".');
+      toast('Briefing carregado sem perda de campos! Revise e clique em "Inserir / Atualizar Detalhes na Folha A4".');
     }
 
     function renderizarParticipantesFormacaoReuniao_(selecionados = []) {
@@ -7356,7 +7384,9 @@
         garantirEstadoReuniao_();
         salvarRascunhoBriefingReuniao_();
         const d = coletarDadosBriefingDOM_();
-        STATE.reuniaoBriefingDraft = d;
+        STATE.reuniaoBriefingDraft = Object.assign({}, d, {
+          rota: STATE.reuniaoRotaAtual || null
+        });
 
         const dataEvento = String(d.dataEvento || '').trim();
         const cidade = String(d.cidade || '').trim();
@@ -7986,7 +8016,9 @@
     async function inserirResumoBriefingNoEditor() {
       garantirEstadoReuniao_();
       const d = coletarDadosBriefingDOM_();
-      STATE.reuniaoBriefingDraft = d;
+      STATE.reuniaoBriefingDraft = Object.assign({}, d, {
+        rota: STATE.reuniaoRotaAtual || null
+      });
 
       const nome = d.nome.trim();
       const docTipo = d.docTipo || 'CPF';
@@ -8122,7 +8154,19 @@
       }
       const idEvento = document.getElementById('reu-ev')?.value || 'GERAL';
       const titulo = document.getElementById('reu-titulo')?.value.trim() || 'Contrato / Reunião';
-      const res = await api('salvarReuniao', { idEvento, titulo, html }, false, false, 'Salvando documento...');
+
+      const briefingBase = STATE.reuniaoBriefingDraft || coletarDadosBriefingDOM_();
+      const briefingPayload = Object.assign({}, briefingBase, {
+        rota: STATE.reuniaoRotaAtual || briefingBase.rota || null
+      });
+
+      const res = await api(
+        'salvarReuniao',
+        { idEvento, titulo, html, briefingJson: JSON.stringify(briefingPayload) },
+        false,
+        false,
+        'Salvando documento...'
+      );
       if (res && res.ok) {
         invalidarCacheFront(['reunioes']);
         toast(res.mensagem || 'Documento salvo com sucesso.');
