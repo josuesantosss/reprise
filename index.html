@@ -6958,6 +6958,139 @@
       STATE.reuniaoBriefingDraft = coletarDadosBriefingDOM_();
     }
 
+    function extrairBriefingDeHtmlReuniao_(html) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = String(html || '');
+      const bloco = tmp.querySelector('#bloco-resumo-briefing');
+      if (!bloco) return null;
+
+      const txt = bloco.textContent || '';
+      const pegar = (rx) => {
+        const m = txt.match(rx);
+        return m ? String(m[1] || '').trim() : '';
+      };
+
+      const docCpf = pegar(/CPF:\s*([^\s|]+)/i);
+      const docCnpj = pegar(/CNPJ:\s*([^\s|]+)/i);
+      const docTipo = docCnpj ? 'CNPJ' : 'CPF';
+      const docNum = docCnpj || docCpf;
+      const cep = pegar(/CEP:\s*([0-9-]{8,9})/i);
+      const dataBR = pegar(/Data:\s*(\d{2}\/\d{2}\/\d{4})/i);
+      const dataEvento = dataBR ? dataBR.split('/').reverse().join('-') : '';
+      const tipoEvento = pegar(/Tipo de Evento:\s*([^|\n]+)/i);
+      const hInicio = pegar(/Início do Evento:\s*(\d{2}:\d{2})/i);
+      const hAcustico = pegar(/Acústico\s*\(1:00\):\s*(\d{2}:\d{2})/i);
+      const hBanda = pegar(/Início da Banda:\s*(\d{2}:\d{2})/i);
+      const duracaoHmm = pegar(/Duração Show Banda:\s*([0-9:]+)/i);
+      const valorContrato = pegar(/Valor do Contrato:\s*(R\$\s*[0-9.,]+)/i);
+      const formaPag = pegar(/Forma de Pagamento:\s*([^|\n]+)/i);
+
+      const formacaoTxt = pegar(/Formação:\s*([^\n(]+)/i);
+      let formacao = 'Completa';
+      if (/pocket/i.test(formacaoTxt)) formacao = 'Pocket';
+      else if (/plus/i.test(formacaoTxt)) formacao = 'Plus';
+
+      const estTxt = pegar(/Estrutura de Bateria:\s*([^\n]+)/i);
+      const bateriaTipo = pegar(/Estrutura de Bateria:\s*([^|]+)/i) || 'Acústica';
+      const somTipo = pegar(/Estrutura de Som:\s*([^|(\n]+)/i) || 'Locado pelo contratante';
+      const luzTipo = pegar(/Iluminação:\s*([^|(\n]+)/i) || 'Locado pelo contratante';
+      const alimTipo = pegar(/Alimentação:\s*([^|(\n]+)/i) || 'Fornecida pelo contratante';
+      const somValor = estTxt.match(/Estrutura de Som:\s*[^|(\n]+\((R\$\s*[0-9.,]+)\)/i)?.[1] || '';
+      const luzValor = estTxt.match(/Iluminação:\s*[^|(\n]+\((R\$\s*[0-9.,]+)\)/i)?.[1] || '';
+      const alimValor = estTxt.match(/Alimentação:\s*[^|(\n]+\((R\$\s*[0-9.,]+)\)/i)?.[1] || '';
+
+      return {
+        nome: pegar(/Contratante:\s*([^|]+)/i),
+        docTipo,
+        docNum,
+        cep,
+        dataEvento,
+        tipoEvento,
+        hInicio,
+        hAcustico,
+        hBanda,
+        horasBanda: duracaoHmm,
+        valorContrato,
+        formaPag,
+        formacao,
+        bateriaTipo,
+        somTipo,
+        somValor,
+        luzTipo,
+        luzValor,
+        alimTipo,
+        alimValor
+      };
+    }
+
+    async function toggleBriefingsSalvosReuniaoUI() {
+      const box = document.getElementById('reu-briefings-salvos-box');
+      if (!box) return;
+      if (!box.classList.contains('hidden')) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const res = await api('listarReunioes', {}, false, true, 'Buscando briefings salvos...');
+      if (!res || !res.ok) {
+        return toast((res && res.erro) || 'Não foi possível carregar os briefings salvos.');
+      }
+
+      const todos = Array.isArray(res.reunioes) ? res.reunioes : [];
+      STATE.reunioesLista = todos;
+      const briefings = todos
+        .map((r, idx) => ({ r, idx, dados: extrairBriefingDeHtmlReuniao_(r.Conteudo_HTML) }))
+        .filter(item => Boolean(item.dados));
+
+      box.classList.remove('hidden');
+      if (!briefings.length) {
+        box.innerHTML = '<p style="margin:0; font-size:0.86rem; color:var(--cor-texto-suave);">Nenhum briefing salvo encontrado (apenas documentos salvos após inserir detalhes na folha A4).</p>';
+        return;
+      }
+
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong style="color:var(--cor-primaria); font-size:0.9rem;">Briefings Salvos (${briefings.length})</strong>
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('reu-briefings-salvos-box').classList.add('hidden')">Fechar</button>
+        </div>
+        ${briefings.map(({ r, idx, dados }) => `
+          <div style="padding:10px 0; border-top:1px solid var(--cor-borda); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div style="min-width:0; flex:1;">
+              <strong>${esc(r.Titulo || 'Sem título')}</strong>
+              <small style="display:block; color:var(--cor-texto-suave);">
+                ${dados.nome ? 'Contratante: ' + esc(dados.nome) + ' • ' : ''}
+                ${dados.dataEvento ? 'Evento: ' + esc(formatarDataBR(dados.dataEvento)) + ' • ' : ''}
+                Salvo em ${esc(formatarDataBR(r.Data))} por ${esc(r.Autor || '-')}
+              </small>
+            </div>
+            <div class="actions-row">
+              <button type="button" class="btn btn-primary btn-sm" onclick="carregarBriefingNoFormulario(${idx})">✏️ Carregar e Editar</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="carregarReuniaoNoEditor(${idx})">Abrir A4</button>
+            </div>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    async function carregarBriefingNoFormulario(idx) {
+      garantirEstadoReuniao_();
+      const r = STATE.reunioesLista[idx];
+      if (!r) return;
+      const dados = extrairBriefingDeHtmlReuniao_(r.Conteudo_HTML);
+      if (!dados) return toast('Este documento não contém um bloco de briefing editável.');
+
+      STATE.reuniaoBriefingDraft = Object.assign({}, STATE.reuniaoBriefingDraft || {}, dados);
+      STATE.reuniaoRascunho = {
+        idEvento: String(r.ID_Evento || 'GERAL'),
+        titulo: String(r.Titulo || ''),
+        html: String(r.Conteudo_HTML || ''),
+        iniciado: true
+      };
+      restaurarBriefingReuniaoDOM_();
+      document.getElementById('reu-briefings-salvos-box')?.classList.add('hidden');
+      toast('Briefing carregado! Revise os campos e clique em "Inserir / Atualizar Detalhes na Folha A4".');
+    }
+
     function renderizarParticipantesFormacaoReuniao_(selecionados = []) {
       const box = document.getElementById('reu-participantes-grid');
       if (!box) return;
@@ -7224,8 +7357,12 @@
             <div id="sec-reu-briefing" class="card no-print sec-submenu-anchor">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
                 <h3 style="margin:0;">📋 Detalhes Antecipados do Evento (Briefing / Pré-Contrato)</h3>
-                <button type="button" class="btn btn-outline btn-sm" onclick="limparBriefingReuniaoUI()">Limpar Campos</button>
+                <div class="actions-row">
+                  <button type="button" class="btn btn-outline btn-sm" onclick="toggleBriefingsSalvosReuniaoUI()">📂 Briefings Salvos</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="limparBriefingReuniaoUI()">Limpar Campos</button>
+                </div>
               </div>
+              <div id="reu-briefings-salvos-box" class="hidden" style="margin-bottom:14px; padding:12px; border:1px solid var(--cor-borda); border-radius:10px; background:#FFF;"></div>
 
               <div style="padding:14px; border:1px solid var(--cor-borda); border-radius:10px; background:#F8FAFC; margin-bottom:14px; max-width:100%; min-width:0;">
                 <h4 style="color:var(--cor-primaria); margin-bottom:10px;">1. Dados do Contratante e Localização</h4>
@@ -11114,7 +11251,7 @@
     async function resetarSenhaDiretoUI(musicoID) { if (!confirm('Redefinir senha para a padrão?')) return; const r = await api('resetarSenhaUsuario', { musicoID }, false, false, 'Redefinindo...'); if (r && r.ok) toast(r.mensagem || 'Senha redefinida.'); }
 
     /* ========================================================================
-       [BLOCO 20] CONFIGURAÇÕES (MASTER + SYNC TEMPO REAL) E FECHAMENTO
+       [BLOCO 20] CONFIGURAÇÕES (MASTER + SYNC TEMPO REAL + ENQUETES) E FECHAMENTO
        ======================================================================== */
 
     function formatarIntervaloSyncTxt_(ms) {
@@ -11151,6 +11288,9 @@
       const c = STATE.config || {};
       const syncBruto = Number(c.SYNC_INTERVAL_MS);
       const syncAtual = (!isNaN(syncBruto) && syncBruto >= 10000) ? Math.min(syncBruto, 300000) : 20000;
+      const horaEnqueteAtual = /^\d{2}:\d{2}$/.test(String(c.LEMBRETE_ENQUETES_HORA || '').trim())
+        ? String(c.LEMBRETE_ENQUETES_HORA).trim()
+        : '10:00';
 
       box.innerHTML = `
         <div class="card">
@@ -11166,6 +11306,13 @@
               <input type="number" id="cfg-sync-interval" min="10000" max="300000" step="1000" required value="${esc(syncAtual)}" oninput="atualizarHintSyncConfig_(this.value)" />
               <small id="cfg-sync-hint" style="color:var(--cor-texto-suave); display:block; margin-top:3px;">Verificação atual: <strong>${esc(formatarIntervaloSyncTxt_(syncAtual))}</strong>.</small>
             </div>
+            <div class="form-group">
+              <label for="cfg-enquete-hora">Horário do Lembrete Diário de Enquetes (SP)</label>
+              <input type="time" id="cfg-enquete-hora" required value="${esc(horaEnqueteAtual)}" />
+              <small style="color:var(--cor-texto-suave); display:block; margin-top:3px;">
+                Avisa diariamente apenas quem ainda não respondeu às enquetes abertas. Após salvar, execute <code>configurarGatilhosAutomaticos()</code> no GAS para aplicar o novo horário ao gatilho.
+              </small>
+            </div>
             <div class="form-group actions-row" style="grid-column: 1 / -1;">
               <button type="submit" class="btn btn-primary">💾 Salvar Configurações</button>
             </div>
@@ -11178,13 +11325,15 @@
         const btnSubmit = e.currentTarget.querySelector('button[type="submit"]');
         const syncVal = Number(document.getElementById('cfg-sync-interval')?.value || 0);
         if (isNaN(syncVal) || syncVal < 10000 || syncVal > 300000) return toast('Informe um intervalo entre 10000 e 300000 ms.');
+        const horaEnq = String(document.getElementById('cfg-enquete-hora')?.value || '10:00').trim() || '10:00';
         const dados = {
           NOME_BANDA: document.getElementById('cfg-nome').value.trim(),
           BANNER_URL: document.getElementById('cfg-banner').value.trim(),
           PRECO_GASOLINA: String(parseMoedaBR_(document.getElementById('cfg-gas').value)),
           CONSUMO_KM_L: document.getElementById('cfg-kml').value,
           VALOR_MEDIO_PRACA_PEDAGIO: String(parseMoedaBR_(document.getElementById('cfg-praca').value)),
-          SYNC_INTERVAL_MS: String(Math.round(syncVal))
+          SYNC_INTERVAL_MS: String(Math.round(syncVal)),
+          LEMBRETE_ENQUETES_HORA: horaEnq
         };
         if (btnSubmit) btnSubmit.disabled = true;
         try {
