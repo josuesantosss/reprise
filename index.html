@@ -6964,62 +6964,153 @@
       const bloco = tmp.querySelector('#bloco-resumo-briefing');
       if (!bloco) return null;
 
-      const txt = bloco.textContent || '';
-      const pegar = (rx) => {
-        const m = txt.match(rx);
+      const paragrafos = Array.from(bloco.querySelectorAll('p')).map(p => (p.textContent || '').replace(/\s+/g, ' ').trim());
+      const textoTotal = paragrafos.join('\n');
+
+      const matchGrupo = (rx) => {
+        const m = textoTotal.match(rx);
         return m ? String(m[1] || '').trim() : '';
       };
 
-      const docCpf = pegar(/CPF:\s*([^\s|]+)/i);
-      const docCnpj = pegar(/CNPJ:\s*([^\s|]+)/i);
-      const docTipo = docCnpj ? 'CNPJ' : 'CPF';
-      const docNum = docCnpj || docCpf;
-      const cep = pegar(/CEP:\s*([0-9-]{8,9})/i);
-      const dataBR = pegar(/Data:\s*(\d{2}\/\d{2}\/\d{4})/i);
+      const extrairMoeda = (str) => {
+        const m = String(str || '').match(/R\$\s*[0-9]{1,3}(?:\.[0-9]{3})*,[0-9]{2}|R\$\s*[0-9]+(?:[.,][0-9]{2})?/);
+        return m ? m[0].replace(/\s+/g, ' ').trim() : '';
+      };
+
+      const pContratante = paragrafos.find(p => /Contratante:/i.test(p)) || '';
+      const nome = matchGrupo(/Contratante:\s*([^|]+?)(?=\s*\||$)/i).replace(/^-$/, '');
+      const docMatch = pContratante.match(/\b(CPF|CNPJ)\s*:\s*([^|]+)/i);
+      const docTipo = docMatch ? docMatch[1].toUpperCase() : 'CPF';
+      const docNumRaw = docMatch ? docMatch[2].trim() : '';
+      const docNum = docNumRaw === '-' ? '' : docNumRaw;
+
+      const pEnd = paragrafos.find(p => /Endereço:/i.test(p)) || '';
+      const endLimpo = pEnd.replace(/^Endereço:\s*/i, '').trim();
+      const cep = matchGrupo(/\bCEP\s*:\s*([0-9]{5}-?[0-9]{3})\b/i);
+
+      let rua = '', numero = '', bairro = '', cidade = '', estado = '', pais = 'Brasil';
+      if (endLimpo && endLimpo !== '-') {
+        const partesEnd = endLimpo.replace(/\s*[—–-]\s*CEP\s*:\s*[0-9-]+$/i, '').split(/\s*[—–]\s*/);
+        const ruaNum = (partesEnd[0] || '').trim();
+        const mNum = ruaNum.match(/^(.*?),\s*n[º°]?\s*(.+)$/i);
+        if (mNum) {
+          rua = mNum[1].trim();
+          numero = mNum[2].trim();
+        } else {
+          rua = ruaNum;
+        }
+        bairro = (partesEnd[1] || '').trim();
+        const cidUf = (partesEnd[2] || '').trim();
+        const mCidUf = cidUf.match(/^([^/]+)\/([A-Za-z]{2})$/);
+        if (mCidUf) {
+          cidade = mCidUf[1].trim();
+          estado = mCidUf[2].toUpperCase();
+        } else {
+          cidade = cidUf;
+        }
+        if (partesEnd[3]) pais = partesEnd[3].trim();
+      }
+
+      const dataBR = matchGrupo(/\bData:\s*(\d{2}\/\d{2}\/\d{4})/i);
       const dataEvento = dataBR ? dataBR.split('/').reverse().join('-') : '';
-      const tipoEvento = pegar(/Tipo de Evento:\s*([^|\n]+)/i);
-      const hInicio = pegar(/Início do Evento:\s*(\d{2}:\d{2})/i);
-      const hAcustico = pegar(/Acústico\s*\(1:00\):\s*(\d{2}:\d{2})/i);
-      const hBanda = pegar(/Início da Banda:\s*(\d{2}:\d{2})/i);
-      const duracaoHmm = pegar(/Duração Show Banda:\s*([0-9:]+)/i);
-      const valorContrato = pegar(/Valor do Contrato:\s*(R\$\s*[0-9.,]+)/i);
-      const formaPag = pegar(/Forma de Pagamento:\s*([^|\n]+)/i);
+      const tipoEventoRaw = matchGrupo(/Tipo de Evento:\s*([^|\n]+)/i);
+      const tipoEvento = tipoEventoRaw === '-' ? '' : tipoEventoRaw;
 
-      const formacaoTxt = pegar(/Formação:\s*([^\n(]+)/i);
+      const hInicioRaw = matchGrupo(/Início do Evento:\s*([^|\n]+)/i);
+      const hInicio = /^\d{2}:\d{2}$/.test(hInicioRaw) ? hInicioRaw : '';
+
+      const hAcusticoRaw = matchGrupo(/Acústico\s*\(1:00\):\s*([^|\n]+)/i);
+      const hAcustico = (hAcusticoRaw.match(/\b(\d{2}:\d{2})\b/) || [])[1] || '';
+
+      const pHorarios = paragrafos.find(p => /Início da Banda:/i.test(p)) || '';
+      const hBanda = (pHorarios.match(/Início da Banda:\s*(\d{2}:\d{2})/i) || [])[1] || '';
+      let horasBanda = (pHorarios.match(/Duração Show Banda:\s*([0-9]+:[0-9]{2})/i) || [])[1] || '';
+      if (!horasBanda && hBanda) {
+        const mIntervalo = pHorarios.match(/Início da Banda:\s*(\d{2}:\d{2})\s*às\s*(\d{2}:\d{2})/i);
+        if (mIntervalo) {
+          const [h1, min1] = mIntervalo[1].split(':').map(Number);
+          const [h2, min2] = mIntervalo[2].split(':').map(Number);
+          let diff = (h2 * 60 + min2) - (h1 * 60 + min1);
+          if (diff <= 0) diff += 1440;
+          horasBanda = `${Math.floor(diff / 60)}:${String(diff % 60).padStart(2, '0')}`;
+        }
+      }
+
+      const pContrato = paragrafos.find(p => /Valor do Contrato:/i.test(p)) || '';
+      const valorContrato = extrairMoeda((pContrato.match(/Valor do Contrato:\s*([^|]+)/i) || [])[1] || '');
+      const formaPagRaw = matchGrupo(/Forma de Pagamento:\s*([^|\n]+)/i);
+      const formaPag = formaPagRaw === '-' ? '' : formaPagRaw;
+
+      const pPags = paragrafos.find(p => /Previsão de Pagamento 1:/i.test(p)) || '';
+      const mPag1 = pPags.match(/Previsão de Pagamento 1:\s*(\d{2}\/\d{2}\/\d{4}|-)\s*[—–-]+\s*([^\n]+?)(?=\s*Previsão de Pagamento 2:|$)/i);
+      const mPag2 = pPags.match(/Previsão de Pagamento 2:\s*(\d{2}\/\d{2}\/\d{4}|-)\s*[—–-]+\s*([^\n]+)$/i);
+
+      const pag1Data = (mPag1 && /^\d{2}\/\d{2}\/\d{4}$/.test(mPag1[1])) ? mPag1[1].split('/').reverse().join('-') : '';
+      const pag1Valor = mPag1 ? extrairMoeda(mPag1[2]) : '';
+      const pag2Data = (mPag2 && /^\d{2}\/\d{2}\/\d{4}$/.test(mPag2[1])) ? mPag2[1].split('/').reverse().join('-') : '';
+      const pag2Valor = mPag2 ? extrairMoeda(mPag2[2]) : '';
+
+      const pForm = paragrafos.find(p => /^Formação:/i.test(p)) || '';
       let formacao = 'Completa';
-      if (/pocket/i.test(formacaoTxt)) formacao = 'Pocket';
-      else if (/plus/i.test(formacaoTxt)) formacao = 'Plus';
+      if (/\bpocket\b/i.test(pForm)) formacao = 'Pocket';
+      else if (/\bplus\b/i.test(pForm)) formacao = 'Plus';
 
-      const estTxt = pegar(/Estrutura de Bateria:\s*([^\n]+)/i);
-      const bateriaTipo = pegar(/Estrutura de Bateria:\s*([^|]+)/i) || 'Acústica';
-      const somTipo = pegar(/Estrutura de Som:\s*([^|(\n]+)/i) || 'Locado pelo contratante';
-      const luzTipo = pegar(/Iluminação:\s*([^|(\n]+)/i) || 'Locado pelo contratante';
-      const alimTipo = pegar(/Alimentação:\s*([^|(\n]+)/i) || 'Fornecida pelo contratante';
-      const somValor = estTxt.match(/Estrutura de Som:\s*[^|(\n]+\((R\$\s*[0-9.,]+)\)/i)?.[1] || '';
-      const luzValor = estTxt.match(/Iluminação:\s*[^|(\n]+\((R\$\s*[0-9.,]+)\)/i)?.[1] || '';
-      const alimValor = estTxt.match(/Alimentação:\s*[^|(\n]+\((R\$\s*[0-9.,]+)\)/i)?.[1] || '';
+      const pocketExtras = ['Roadie', 'Técnico de som'].filter(item =>
+        new RegExp('\\b' + item.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(pForm)
+      );
+      const plusExtras = PLUS_EXTRAS_OPCOES.filter(item =>
+        new RegExp('\\b' + item.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(pForm)
+      );
+
+      const pEst = paragrafos.find(p => /Estrutura de Bateria:/i.test(p)) || '';
+      const splitTipoValor = (rotulo, fallback) => {
+        const m = pEst.match(new RegExp(rotulo + '\\s*:\\s*([^|]+?)(?=\\s*\\||$)', 'i'));
+        if (!m) return { tipo: fallback, valor: '' };
+        const raw = m[1].trim();
+        const mVal = raw.match(/^(.*?)\s*\((R\$\s*[^)]+)\)\s*$/);
+        return mVal
+          ? { tipo: mVal[1].trim(), valor: extrairMoeda(mVal[2]) }
+          : { tipo: raw, valor: '' };
+      };
+
+      const bateria = splitTipoValor('Estrutura de Bateria', 'Acústica');
+      const som = splitTipoValor('Estrutura de Som', 'Locado pelo contratante');
+      const luz = splitTipoValor('Iluminação', 'Locado pelo contratante');
+      const alim = splitTipoValor('Alimentação', 'Fornecida pelo contratante');
 
       return {
-        nome: pegar(/Contratante:\s*([^|]+)/i),
+        nome,
         docTipo,
         docNum,
         cep,
+        rua,
+        numero,
+        bairro,
+        cidade,
+        estado,
+        pais,
         dataEvento,
         tipoEvento,
         hInicio,
         hAcustico,
         hBanda,
-        horasBanda: duracaoHmm,
+        horasBanda,
         valorContrato,
         formaPag,
+        pag1Data,
+        pag1Valor,
+        pag2Data,
+        pag2Valor,
         formacao,
-        bateriaTipo,
-        somTipo,
-        somValor,
-        luzTipo,
-        luzValor,
-        alimTipo,
-        alimValor
+        pocketExtras,
+        plusExtras,
+        bateriaTipo: bateria.tipo,
+        somTipo: som.tipo,
+        somValor: som.valor,
+        luzTipo: luz.tipo,
+        luzValor: luz.valor,
+        alimTipo: alim.tipo,
+        alimValor: alim.valor
       };
     }
 
@@ -7079,7 +7170,9 @@
       const dados = extrairBriefingDeHtmlReuniao_(r.Conteudo_HTML);
       if (!dados) return toast('Este documento não contém um bloco de briefing editável.');
 
-      STATE.reuniaoBriefingDraft = Object.assign({}, STATE.reuniaoBriefingDraft || {}, dados);
+      STATE.reuniaoBriefingDraft = Object.assign({
+        participantesIds: (STATE.reuniaoBriefingDraft && STATE.reuniaoBriefingDraft.participantesIds) || []
+      }, dados);
       STATE.reuniaoRascunho = {
         idEvento: String(r.ID_Evento || 'GERAL'),
         titulo: String(r.Titulo || ''),
